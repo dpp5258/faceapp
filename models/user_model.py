@@ -168,3 +168,131 @@ class UserModel:
         user = cursor.fetchone()
         conn.close()
         return user
+
+    # ==============================
+    # 11. 更新用户状态
+    # ==============================
+    @staticmethod
+    def update_user_status(user_id, new_status):
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute("UPDATE users SET status = ? WHERE id = ?", (new_status, user_id))
+        conn.commit()
+        conn.close()
+        return True
+
+    # ==============================
+    # 12. 根据状态查询用户
+    # ==============================
+    @staticmethod
+    def get_users_by_status(status):
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM users WHERE status = ? ORDER BY create_time DESC", (status,))
+        users = cursor.fetchall()
+        conn.close()
+        return users
+
+    # ==============================
+    # 13. 获取所有用户（管理员功能）
+    # ==============================
+    @staticmethod
+    def get_all_users():
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM users ORDER BY create_time DESC")
+        users = cursor.fetchall()
+        conn.close()
+        return users
+
+    # ==============================
+    # 14. 批准用户注册
+    # ==============================
+    @staticmethod
+    def approve_user(user_id):
+        return UserModel.update_user_status(user_id, 'approved')
+
+    # ==============================
+    # 15. 拒绝用户注册
+    # ==============================
+    @staticmethod
+    def reject_user(user_id):
+        return UserModel.update_user_status(user_id, 'rejected')
+
+    # ==============================
+    # 16. 封禁用户
+    # ==============================
+    @staticmethod
+    def ban_user(user_id):
+        return UserModel.update_user_status(user_id, 'banned')
+
+    # ==============================
+    # 17. 解封用户
+    # ==============================
+    @staticmethod
+    def unban_user(user_id):
+        return UserModel.update_user_status(user_id, 'approved')
+
+    # ==============================
+    # 11. 更新用户状态
+    # ==============================
+    @staticmethod
+    def update_user_status(user_id, new_status):
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute("UPDATE users SET status = ? WHERE id = ?", (new_status, user_id))
+        conn.commit()
+        conn.close()
+        return True
+
+    # ==============================
+    # 12. 根据状态查询用户
+    # ==============================
+    @staticmethod
+    def get_users_by_status(status):
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM users WHERE status = ? ORDER BY create_time DESC", (status,))
+        users = cursor.fetchall()
+        conn.close()
+        return users
+
+    # ==============================
+    # 13. 获取所有用户（管理员功能）
+    # ==============================
+    @staticmethod
+    def get_all_users():
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM users ORDER BY create_time DESC")
+        users = cursor.fetchall()
+        conn.close()
+        return users
+
+    # ==============================
+    # 14. 批准用户注册
+    # ==============================
+    @staticmethod
+    def approve_user(user_id):
+        return UserModel.update_user_status(user_id, 'approved')
+
+    # ==============================
+    # 15. 拒绝用户注册
+    # ==============================
+    @staticmethod
+    def reject_user(user_id):
+        return UserModel.update_user_status(user_id, 'rejected')
+
+    # ==============================
+    # 16. 封禁用户
+    # ==============================
+    @staticmethod
+    def ban_user(user_id):
+        return UserModel.update_user_status(user_id, 'banned')
+
+    # ==============================
+    # 17. 解封用户
+    # ==============================
+    @staticmethod
+    def unban_user(user_id):
+        return UserModel.update_user_status(user_id, 'approved')

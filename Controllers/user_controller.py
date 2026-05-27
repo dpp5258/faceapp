@@ -101,6 +101,350 @@ class UserController:
                 return False, "手机号更新失败"
         except Exception as e:
             return False, f"更新失败: {str(e)}"
+
+    @staticmethod
+    def update_user_status(user_id, new_status, admin_id=None):
+        """
+        更新用户状态
+        :param user_id: 用户ID
+        :param new_status: 新状态 ('pending', 'approved', 'banned', 'rejected')
+        :param admin_id: 管理员ID（用于日志记录）
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        valid_statuses = ['pending', 'approved', 'banned', 'rejected']
+        if new_status not in valid_statuses:
+            return False, f"无效的状态值: {new_status}"
+        
+        try:
+            success = UserModel.update_user_status(user_id, new_status)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'update_user_status',
+                        f'更新用户 {user_id} 状态为 {new_status}'
+                    )
+                return True, f"用户状态已更新为 {new_status}"
+            else:
+                return False, "用户状态更新失败"
+        except Exception as e:
+            return False, f"更新失败: {str(e)}"
+
+    @staticmethod
+    def get_users_by_status(status):
+        """
+        根据状态获取用户列表
+        :param status: 用户状态
+        :return: list - 用户列表
+        """
+        return UserModel.get_users_by_status(status)
+
+    @staticmethod
+    def get_all_users():
+        """
+        获取所有用户
+        :return: list - 用户列表
+        """
+        return UserModel.get_all_users()
+
+    @staticmethod
+    def approve_user(user_id, admin_id=None):
+        """
+        批准用户注册
+        :param user_id: 用户ID
+        :param admin_id: 管理员ID
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        try:
+            success = UserModel.approve_user(user_id)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'user_approved',
+                        f'批准用户注册: {user_id}'
+                    )
+                return True, "用户已批准"
+            else:
+                return False, "批准用户失败"
+        except Exception as e:
+            return False, f"批准失败: {str(e)}"
+
+    @staticmethod
+    def reject_user(user_id, admin_id=None):
+        """
+        拒绝用户注册
+        :param user_id: 用户ID
+        :param admin_id: 管理员ID
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        try:
+            success = UserModel.reject_user(user_id)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'user_rejected',
+                        f'拒绝用户注册: {user_id}'
+                    )
+                return True, "用户已拒绝"
+            else:
+                return False, "拒绝用户失败"
+        except Exception as e:
+            return False, f"拒绝失败: {str(e)}"
+
+    @staticmethod
+    def ban_user(user_id, admin_id=None):
+        """
+        封禁用户
+        :param user_id: 用户ID
+        :param admin_id: 管理员ID
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        try:
+            success = UserModel.ban_user(user_id)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'user_banned',
+                        f'封禁用户: {user_id}'
+                    )
+                return True, "用户已封禁"
+            else:
+                return False, "封禁用户失败"
+        except Exception as e:
+            return False, f"封禁失败: {str(e)}"
+
+    @staticmethod
+    def unban_user(user_id, admin_id=None):
+        """
+        解封用户
+        :param user_id: 用户ID
+        :param admin_id: 管理员ID
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        try:
+            success = UserModel.unban_user(user_id)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'user_unbanned',
+                        f'解封用户: {user_id}'
+                    )
+                return True, "用户已解封"
+            else:
+                return False, "解封用户失败"
+        except Exception as e:
+            return False, f"解封失败: {str(e)}"
+
+    @staticmethod
+    def delete_user(user_id, admin_id=None):
+        """
+        删除用户
+        :param user_id: 用户ID
+        :param admin_id: 管理员ID
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        try:
+            success = UserModel.delete_user(user_id)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'user_deleted',
+                        f'删除用户: {user_id}'
+                    )
+                return True, "用户已删除"
+            else:
+                return False, "删除用户失败"
+        except Exception as e:
+            return False, f"删除失败: {str(e)}"
+
+    @staticmethod
+    def update_user_status(user_id, new_status, admin_id=None):
+        """
+        更新用户状态
+        :param user_id: 用户ID
+        :param new_status: 新状态 ('pending', 'approved', 'banned', 'rejected')
+        :param admin_id: 管理员ID（用于日志记录）
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        valid_statuses = ['pending', 'approved', 'banned', 'rejected']
+        if new_status not in valid_statuses:
+            return False, f"无效的状态值: {new_status}"
+        
+        try:
+            success = UserModel.update_user_status(user_id, new_status)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'update_user_status',
+                        f'更新用户 {user_id} 状态为 {new_status}'
+                    )
+                return True, f"用户状态已更新为 {new_status}"
+            else:
+                return False, "用户状态更新失败"
+        except Exception as e:
+            return False, f"更新失败: {str(e)}"
+
+    @staticmethod
+    def get_users_by_status(status):
+        """
+        根据状态获取用户列表
+        :param status: 用户状态
+        :return: list - 用户列表
+        """
+        return UserModel.get_users_by_status(status)
+
+    @staticmethod
+    def get_all_users():
+        """
+        获取所有用户
+        :return: list - 用户列表
+        """
+        return UserModel.get_all_users()
+
+    @staticmethod
+    def approve_user(user_id, admin_id=None):
+        """
+        批准用户注册
+        :param user_id: 用户ID
+        :param admin_id: 管理员ID
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        try:
+            success = UserModel.approve_user(user_id)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'user_approved',
+                        f'批准用户注册: {user_id}'
+                    )
+                return True, "用户已批准"
+            else:
+                return False, "批准用户失败"
+        except Exception as e:
+            return False, f"批准失败: {str(e)}"
+
+    @staticmethod
+    def reject_user(user_id, admin_id=None):
+        """
+        拒绝用户注册
+        :param user_id: 用户ID
+        :param admin_id: 管理员ID
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        try:
+            success = UserModel.reject_user(user_id)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'user_rejected',
+                        f'拒绝用户注册: {user_id}'
+                    )
+                return True, "用户已拒绝"
+            else:
+                return False, "拒绝用户失败"
+        except Exception as e:
+            return False, f"拒绝失败: {str(e)}"
+
+    @staticmethod
+    def ban_user(user_id, admin_id=None):
+        """
+        封禁用户
+        :param user_id: 用户ID
+        :param admin_id: 管理员ID
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        try:
+            success = UserModel.ban_user(user_id)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'user_banned',
+                        f'封禁用户: {user_id}'
+                    )
+                return True, "用户已封禁"
+            else:
+                return False, "封禁用户失败"
+        except Exception as e:
+            return False, f"封禁失败: {str(e)}"
+
+    @staticmethod
+    def unban_user(user_id, admin_id=None):
+        """
+        解封用户
+        :param user_id: 用户ID
+        :param admin_id: 管理员ID
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        try:
+            success = UserModel.unban_user(user_id)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'user_unbanned',
+                        f'解封用户: {user_id}'
+                    )
+                return True, "用户已解封"
+            else:
+                return False, "解封用户失败"
+        except Exception as e:
+            return False, f"解封失败: {str(e)}"
+
+    @staticmethod
+    def delete_user(user_id, admin_id=None):
+        """
+        删除用户
+        :param user_id: 用户ID
+        :param admin_id: 管理员ID
+        :return: (bool, str) - 是否成功, 提示信息
+        """
+        try:
+            success = UserModel.delete_user(user_id)
+            
+            if success:
+                # 记录安全日志
+                if admin_id:
+                    SecurityLogModel.create_log(
+                        admin_id,
+                        'user_deleted',
+                        f'删除用户: {user_id}'
+                    )
+                return True, "用户已删除"
+            else:
+                return False, "删除用户失败"
+        except Exception as e:
+            return False, f"删除失败: {str(e)}"
     
     @staticmethod
     def update_password(user_id, old_password, new_password):
