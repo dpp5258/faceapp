@@ -100,16 +100,10 @@ class AnnouncementManagementPage(QWidget):
             return
         
         # 调用控制器发布公告
-        success, message = AnnouncementController.create_announcement(title, content)
+        success, message = AnnouncementController.create_announcement(title, content, self.admin_id)
         
         if success:
-            # 记录操作日志
-            if self.admin_id:
-                SecurityLogModel.create_log(
-                    self.admin_id,
-                    'publish_announcement',
-                    f'发布新公告: {title}'
-                )
+            # 操作日志已在控制器中记录
             
             QMessageBox.information(self, "成功", message)
             
@@ -229,16 +223,10 @@ class AnnouncementManagementPage(QWidget):
             QMessageBox.warning(dialog, "提示", "请填写标题和内容")
             return
         
-        success, message = AnnouncementController.update_announcement(ann_id, new_title, new_content)
+        success, message = AnnouncementController.update_announcement(ann_id, new_title, new_content, self.admin_id)
         
         if success:
-            # 记录操作日志
-            if self.admin_id:
-                SecurityLogModel.create_log(
-                    self.admin_id,
-                    'edit_announcement',
-                    f'编辑公告 ID:{ann_id}'
-                )
+            # 操作日志已在控制器中记录
             
             QMessageBox.information(dialog, "成功", message)
             dialog.close()
@@ -256,16 +244,10 @@ class AnnouncementManagementPage(QWidget):
         )
         
         if reply == QMessageBox.StandardButton.Yes:
-            success, message = AnnouncementController.delete_announcement(ann_id)
+            success, message = AnnouncementController.delete_announcement(ann_id, self.admin_id)
             
             if success:
-                # 记录操作日志
-                if self.admin_id:
-                    SecurityLogModel.create_log(
-                        self.admin_id,
-                        'delete_announcement',
-                        f'删除公告 ID:{ann_id}'
-                    )
+                # 操作日志已在控制器中记录
                 
                 QMessageBox.information(self, "成功", message)
                 self.load_announcements()  # 刷新列表

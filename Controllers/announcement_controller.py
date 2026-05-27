@@ -9,6 +9,7 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from models.announcements_model import AnnouncementModel
+from models.security_logs_model import SecurityLogModel
 
 
 class AnnouncementController:
@@ -57,11 +58,12 @@ class AnnouncementController:
         return None
     
     @staticmethod
-    def create_announcement(title, content):
+    def create_announcement(title, content, operator_id=None):
         """
         创建新公告（管理员功能）
         :param title: 公告标题
         :param content: 公告内容
+        :param operator_id: 操作者ID（用于日志记录）
         :return: (bool, str) - 是否成功, 提示信息
         """
         if not title or not content:
@@ -70,6 +72,13 @@ class AnnouncementController:
         try:
             success = AnnouncementModel.create_announcement(title, content)
             if success:
+                # 记录安全日志
+                if operator_id:
+                    SecurityLogModel.create_log(
+                        operator_id,
+                        'publish_announcement',
+                        f'发布新公告: {title}'
+                    )
                 return True, "公告发布成功"
             else:
                 return False, "公告发布失败"
@@ -77,12 +86,13 @@ class AnnouncementController:
             return False, f"公告发布失败: {str(e)}"
     
     @staticmethod
-    def update_announcement(ann_id, new_title, new_content):
+    def update_announcement(ann_id, new_title, new_content, operator_id=None):
         """
         更新公告（管理员功能）
         :param ann_id: 公告ID
         :param new_title: 新标题
         :param new_content: 新内容
+        :param operator_id: 操作者ID（用于日志记录）
         :return: (bool, str) - 是否成功, 提示信息
         """
         if not new_title or not new_content:
@@ -91,6 +101,13 @@ class AnnouncementController:
         try:
             success = AnnouncementModel.update_announcement(ann_id, new_title, new_content)
             if success:
+                # 记录安全日志
+                if operator_id:
+                    SecurityLogModel.create_log(
+                        operator_id,
+                        'edit_announcement',
+                        f'编辑公告 ID:{ann_id}'
+                    )
                 return True, "公告更新成功"
             else:
                 return False, "公告更新失败"
@@ -98,15 +115,23 @@ class AnnouncementController:
             return False, f"公告更新失败: {str(e)}"
     
     @staticmethod
-    def delete_announcement(ann_id):
+    def delete_announcement(ann_id, operator_id=None):
         """
         删除公告（管理员功能）
         :param ann_id: 公告ID
+        :param operator_id: 操作者ID（用于日志记录）
         :return: (bool, str) - 是否成功, 提示信息
         """
         try:
             success = AnnouncementModel.delete_announcement(ann_id)
             if success:
+                # 记录安全日志
+                if operator_id:
+                    SecurityLogModel.create_log(
+                        operator_id,
+                        'delete_announcement',
+                        f'删除公告 ID:{ann_id}'
+                    )
                 return True, "公告删除成功"
             else:
                 return False, "公告删除失败"
