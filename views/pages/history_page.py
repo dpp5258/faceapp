@@ -183,8 +183,11 @@ class HistoryPage(QWidget):
         
         # 如果有图片，加载预览
         if image_path:
+            from utils.image_handler import get_full_image_path
+            abs_image_path = get_full_image_path(image_path)
+            
             dialog.selected_image_path = image_path
-            pixmap = QPixmap(image_path)
+            pixmap = QPixmap(abs_image_path)
             scaled_pixmap = pixmap.scaled(
                 150, 150, 
                 Qt.AspectRatioMode.KeepAspectRatio, 

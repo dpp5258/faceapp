@@ -95,6 +95,8 @@ class PublishDialog(QDialog):
     
     def select_image(self):
         """选择本地图片并预览"""
+        from utils.image_handler import save_uploaded_image
+        
         file_path, _ = QFileDialog.getOpenFileName(
             self,
             "选择图片",
@@ -103,16 +105,23 @@ class PublishDialog(QDialog):
         )
         
         if file_path:
-            self.selected_image_path = file_path
-            # 加载并显示图片
-            pixmap = QPixmap(file_path)
-            scaled_pixmap = pixmap.scaled(
-                150, 150, 
-                Qt.AspectRatioMode.KeepAspectRatio, 
-                Qt.TransformationMode.SmoothTransformation
-            )
-            self.image_preview.setPixmap(scaled_pixmap)
-            print(f"[INFO] 已选择图片: {file_path}")
+            # 使用工具函数保存图片并获取相对路径
+            relative_path = save_uploaded_image(file_path, 'posts')
+            
+            if relative_path:
+                self.selected_image_path = relative_path
+                # 加载并显示图片
+                pixmap = QPixmap(file_path)
+                scaled_pixmap = pixmap.scaled(
+                    150, 150, 
+                    Qt.AspectRatioMode.KeepAspectRatio, 
+                    Qt.TransformationMode.SmoothTransformation
+                )
+                self.image_preview.setPixmap(scaled_pixmap)
+                print(f"[INFO] 已选择图片: {file_path} -> 上传至: {relative_path}")
+            else:
+                from PyQt6.QtWidgets import QMessageBox
+                QMessageBox.warning(self, "错误", "图片上传失败")
     
     def remove_image(self):
         """移除已选择的图片"""

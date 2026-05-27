@@ -69,15 +69,16 @@ class SquarePage(QWidget):
         
         # ==================== 动态列表（表格） ====================
         self.post_table = QTableWidget()
-        self.post_table.setColumnCount(4)
-        self.post_table.setHorizontalHeaderLabels(["用户", "内容", "发布时间", "操作"])
+        self.post_table.setColumnCount(5)
+        self.post_table.setHorizontalHeaderLabels(["用户", "内容", "图片", "发布时间", "操作"])
         
         # 设置列宽
         header = self.post_table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)  # 用户列自适应
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)          # 内容列拉伸
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)  # 时间列自适应
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)  # 操作列自适应
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)  # 图片列自适应
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)  # 时间列自适应
+        header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)  # 操作列自适应
         
         # 硬编码假数据（后续从数据库动态加载）
         self.post_table.setRowCount(3)
@@ -171,15 +172,21 @@ class SquarePage(QWidget):
                 content_item = QTableWidgetItem(content)
                 self.post_table.setItem(i, 1, content_item)
                 
+                # 图片状态
+                has_image = "🖼️ 有" if post.get('image_path') else "❌ 无"
+                image_item = QTableWidgetItem(has_image)
+                image_item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                self.post_table.setItem(i, 2, image_item)
+                
                 # 发布时间
                 time_item = QTableWidgetItem(str(post['create_time']))
-                self.post_table.setItem(i, 2, time_item)
+                self.post_table.setItem(i, 3, time_item)
                 
                 # 点赞按钮（预留）
                 btn_like = QPushButton(f"❤️ 0")
                 btn_like.setFixedWidth(80)
                 # TODO: 绑定点赞事件
-                self.post_table.setCellWidget(i, 3, btn_like)
+                self.post_table.setCellWidget(i, 4, btn_like)
             
             print(f"[INFO] 加载了 {len(posts)} 条动态")
         except Exception as e:
