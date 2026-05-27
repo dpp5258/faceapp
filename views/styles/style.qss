@@ -1,0 +1,124 @@
+/* ================== 暗夜紫金 · 轻奢贵族主题 · 全局样式 ================== */
+QWidget {
+    font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-size: 10pt;
+    color: #EAEAEA;
+    background-color: #121212;
+}
+
+QMainWindow, QDialog {
+    background-color: #121212;
+}
+
+/* ================== 容器与卡片 ================== */
+QFrame {
+    background-color: transparent;
+    border: none;
+}
+
+QFrame#card_frame {
+    background-color: #1E1E1E;
+    border-radius: 12px;
+    border: 1px solid #333333;
+}
+
+QFrame#top_bar {
+    background-color: #1A1A1A;
+    border-bottom: 1px solid #333333;
+}
+
+/* ================== 文字标签 ================== */
+QLabel {
+    color: #EAEAEA;
+    background-color: transparent;
+}
+
+QLabel#title_label {
+    font-size: 18pt;
+    font-weight: bold;
+    color: #B89BFF;
+}
+
+QLabel#subtitle_label {
+    font-size: 12pt;
+    color: #999999;
+}
+
+/* ================== 头像样式 ================== */
+QLabel#avatar_placeholder {
+    border: 4px solid #9368E9;
+    border-radius: 50%;
+    padding: 2px;
+    background-color: #333333; /* 图片加载前的底色 */
+    qproperty-alignment: AlignCenter;
+}
+
+/* ================== 输入框 ================== */
+QLineEdit, QTextEdit, QPlainTextEdit {
+    border: 1px solid #444444;
+    border-radius: 6px;
+    padding: 8px 12px;
+    background-color: #1E1E1E;
+    color: #FFFFFF;
+    selection-background-color: #9368E9;
+}
+
+QLineEdit:focus, QTextEdit:focus {
+    border: 1px solid #B89BFF;
+    background-color: #242424;
+}
+
+/* ================== 按钮 ================== */
+QPushButton {
+    background-color: #9368E9;
+    color: #ffffff;
+    border: 1px solid #7A52CC;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-weight: bold;
+    min-height: 36px;
+}
+
+QPushButton:hover {
+    background-color: #AB86F0;
+}
+
+QPushButton:pressed {
+    background-color: #7A52CC;
+}
+
+QPushButton#danger_btn { background-color: #FF4444; border-color: #CC3333; }
+QPushButton#success_btn { background-color: #00FF9C; color: #121212; border-color: #00CC7D; }
+
+/* ================== 菜单与标签页 ================== */
+QMenuBar { background-color: #1A1A1A; border-bottom: 1px solid #333333; }
+QMenuBar::item:selected { background-color: #333333; border-radius: 4px; }
+QMenu { background-color: #1E1E1E; border: 1px solid #444444; }
+QMenu::item:selected { background-color: #333333; }
+
+QTabWidget::pane { border: 1px solid #333333; background-color: #1A1A1A; border-radius: 6px; }
+QTabBar::tab { background-color: #1E1E1E; padding: 8px 16px; border-top-left-radius: 6px; border-top-right-radius: 6px; color: #999; }
+QTabBar::tab:selected { background-color: #242424; color: #B89BFF; border-bottom: 2px solid #9368E9; }
+
+/* ================== 列表 / 表格 ================== */
+QTreeWidget, QTableWidget, QListWidget {
+    border: 1px solid #333333; background-color: #1A1A1A; border-radius: 6px; gridline-color: #333333;
+}
+QHeaderView::section { background-color: #222222; color: #CCC; padding: 5px; border: none; border-bottom: 1px solid #333333; }
+QTableWidget::item { padding: 8px; border-bottom: 1px solid #292929; }
+QTableWidget::item:selected { background-color: #333333; color: #B89BFF; }
+
+/* ================== 补充控件：复选框、进度条、滑块 ================== */
+QCheckBox::indicator, QRadioButton::indicator { width: 18px; height: 18px; border-radius: 4px; border: 1px solid #444; background-color: #1E1E1E; }
+QCheckBox::indicator:checked { background-color: #9368E9; border-color: #9368E9; }
+
+QProgressBar { border: 1px solid #333; border-radius: 5px; text-align: center; background-color: #1E1E1E; height: 10px; }
+QProgressBar::chunk { background-color: #9368E9; border-radius: 4px; }
+
+QSlider::groove:horizontal { background: #1E1E1E; height: 6px; border-radius: 3px; }
+QSlider::handle:horizontal { background: #9368E9; width: 16px; margin: -5px 0; border-radius: 8px; }
+
+/* ================== 滚动条 ================== */
+QScrollBar:vertical { background: #1A1A1A; width: 10px; border-radius: 5px; margin: 0; }
+QScrollBar::handle:vertical { background: #555; border-radius: 5px; min-height: 20px; }
+QScrollBar::handle:vertical:hover { background: #9368E9; }
