@@ -23,6 +23,17 @@ class MainWindow(QMainWindow):
         # 存储当前登录用户信息
         self.user_info = user_info or {}
         
+        # 初始化背景音乐管理器
+        try:
+            from utils.bgm_manager import BGMManager
+            self.bgm_manager = BGMManager()
+            # 如果用户设置了开启背景音乐，则开始播放
+            if self.bgm_manager.is_enabled():
+                self.bgm_manager.play()
+        except ImportError:
+            # 如果BGMManager不可用，跳过初始化
+            pass
+        
         # 应用全局样式
         apply_global_style(self)
         

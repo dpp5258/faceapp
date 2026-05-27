@@ -101,7 +101,18 @@ class ProfilePage(QWidget):
         btn_view_history.clicked.connect(self.view_history)
         btn_layout.addWidget(btn_view_history)
         
+        # 添加背景音乐控制按钮
+        from utils.bgm_manager import BGMManager
+        self.bgm_manager = BGMManager()
+        self.btn_bgm_control = QPushButton("🎵 背景音乐")
+        self.btn_bgm_control.setFixedHeight(40)
+        self.btn_bgm_control.clicked.connect(self.toggle_bgm)
+        btn_layout.addWidget(self.btn_bgm_control)
+        
         layout.addLayout(btn_layout)
+        
+        # 初始化背景音乐按钮状态
+        self.update_bgm_button_state()
         
         # ==================== 功能列表 ====================
         list_title = QLabel("⚙️ 功能菜单")
@@ -215,7 +226,8 @@ class ProfilePage(QWidget):
             elif "帮助与反馈" in text:
                 QMessageBox.information(self, "帮助", "如有问题请联系系统管理员")
             elif "背景音乐" in text:
-                QMessageBox.information(self, "提示", "背景音乐功能后续添加")
+                self.toggle_bgm()
+                self.update_bgm_button_state()
             elif "退出登录" in text:
                 self.logout()
         else:
@@ -229,12 +241,33 @@ class ProfilePage(QWidget):
             elif "帮助与反馈" in text:
                 QMessageBox.information(self, "帮助", "如有问题请联系管理员")
             elif "背景音乐" in text:
-                QMessageBox.information(self, "提示", "背景音乐功能后续添加")
+                self.toggle_bgm()
+                self.update_bgm_button_state()
             elif "退出登录" in text:
                 self.logout()
 
+    def toggle_bgm(self):
+        """切换背景音乐状态"""
+        if self.bgm_manager.is_enabled():
+            self.bgm_manager.set_enabled(False)
+            self.btn_bgm_control.setText("🔇 背景音乐: 关")
+        else:
+            self.bgm_manager.set_enabled(True)
+            self.btn_bgm_control.setText("🔊 背景音乐: 开")
+    
+    def update_bgm_button_state(self):
+        """更新背景音乐按钮状态"""
+        if self.bgm_manager.is_enabled():
+            self.btn_bgm_control.setText("🔊 背景音乐: 开")
+        else:
+            self.btn_bgm_control.setText("🔇 背景音乐: 关")
+    
     def logout(self):
         """退出登录"""
+        # 停止背景音乐
+        if hasattr(self, 'bgm_manager'):
+            self.bgm_manager.stop()
+            
         reply = QMessageBox.question(
             self,
             "确认退出",
