@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QTabWidget, QLabe
 from .pages.content_audit_page import ContentAuditPage
 from .pages.user_audit_page import UserAuditPage
 from .pages.profile_page import ProfilePage
+from .pages.announcement_management_page import AnnouncementManagementPage
 from .styles.style_manager import apply_global_style
 
 class AdminWindow(QMainWindow):
@@ -57,5 +58,10 @@ class AdminWindow(QMainWindow):
         # Tab 3: 管理员个人中心
         self.admin_profile_page = ProfilePage(self.user_info)
         self.tab_widget.addTab(self.admin_profile_page, "👤 个人中心")
+        
+        # Tab 4: 公告管理
+        from .pages.announcement_management_page import AnnouncementManagementPage
+        self.announcement_management_page = AnnouncementManagementPage(admin_info=self.user_info)
+        self.tab_widget.addTab(self.announcement_management_page, "📢 公告管理")
         
         main_layout.addWidget(self.tab_widget)
