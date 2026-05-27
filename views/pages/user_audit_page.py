@@ -234,12 +234,41 @@ class UserAuditPage(QWidget):
     
     def edit_user(self, user_id, row_index):
         """编辑用户信息"""
-        # 弹出编辑对话框
-        from dialogs.edit_profile_dialog import EditProfileDialog
-        dialog = EditProfileDialog(user_id, is_admin=True)
+        # 获取用户信息
+        from models.user_model import UserModel
+        from models.security_logs_model import SecurityLogModel
+        from ..dialogs.edit_profile_dialog import EditProfileDialog
+
+        # 获取用户详细信息
+        user_data = UserModel.get_user_by_id(user_id)
+        if not user_data:
+            QMessageBox.warning(self, "错误", "用户不存在")
+            return
+
+        # 构造用户信息字典
+        user_info = {
+            'id': user_data[0],
+            'username': user_data[1],
+            'phone': user_data[3],
+            'role': user_data[5],
+            'status': user_data[6],
+            'create_time': user_data[7]
+        }
+
+        # 弹出编辑对话框，操作者是管理员
+        admin_id = self.admin_info.get('id') if self.admin_info else None
+        dialog = EditProfileDialog(user_info, self, operator_id=admin_id)
         if dialog.exec():
             # 编辑成功后刷新数据
             self.load_users_data()
+            
+            # 记录管理员编辑用户信息的日志
+            if admin_id:
+                SecurityLogModel.create_log(
+                    admin_id,
+                    'admin_edit_user',
+                    f'管理员编辑了用户 {user_id} 的信息'
+                )
     
     def ban_user(self, user_id, row_index):
         """封禁用户"""

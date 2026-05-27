@@ -38,11 +38,12 @@ class UserController:
         return None
     
     @staticmethod
-    def update_username(user_id, new_username):
+    def update_username(user_id, new_username, operator_id=None):
         """
         更新用户名/昵称
         :param user_id: 用户ID
         :param new_username: 新用户名
+        :param operator_id: 操作者ID（用于日志记录，默认为被修改用户自己）
         :return: (bool, str) - 是否成功, 提示信息
         """
         if not new_username or len(new_username) < 2:
@@ -59,15 +60,21 @@ class UserController:
             
             old_username = old_user[1]
             
-            # 更新用户名
-            success = UserModel.update_username(old_username, new_username)
+            # 检查用户名是否已存在
+            existing_user = UserModel.get_user_by_username(new_username)
+            if existing_user and existing_user[0] != user_id:  # 排除当前用户自己
+                return False, "用户名已被占用"
+            
+            # 更新用户名（按ID更新）
+            success = UserModel.update_username_by_id(user_id, new_username)
             
             if success:
                 # 记录安全日志
+                op_id = operator_id if operator_id else user_id  # 如果没有指定操作者ID，则默认为用户自己
                 SecurityLogModel.create_log(
-                    user_id,
+                    op_id,
                     'update_username',
-                    f'修改用户名: {old_username} -> {new_username}'
+                    f'修改用户 {user_id} 的用户名: {old_username} -> {new_username}'
                 )
                 return True, "用户名修改成功"
             else:
@@ -76,11 +83,12 @@ class UserController:
             return False, f"修改失败: {str(e)}"
     
     @staticmethod
-    def update_phone(user_id, new_phone):
+    def update_phone(user_id, new_phone, operator_id=None):
         """
         更新手机号
         :param user_id: 用户ID
         :param new_phone: 新手机号
+        :param operator_id: 操作者ID（用于日志记录，默认为被修改用户自己）
         :return: (bool, str) - 是否成功, 提示信息
         """
         if new_phone and len(new_phone) != 11:
@@ -91,10 +99,12 @@ class UserController:
             
             if success:
                 # 记录安全日志
+                op_id = operator_id if operator_id else user_id  # 如果没有指定操作者ID，则默认为用户自己
+                phone_display = new_phone if new_phone else "空"
                 SecurityLogModel.create_log(
-                    user_id,
+                    op_id,
                     'update_phone',
-                    f'修改手机号: {new_phone}'
+                    f'修改用户 {user_id} 的手机号: {phone_display}'
                 )
                 return True, "手机号更新成功"
             else:

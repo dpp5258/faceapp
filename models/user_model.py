@@ -234,6 +234,23 @@ class UserModel:
         return UserModel.update_user_status(user_id, 'approved')
 
     # ==============================
+    # 18. 按ID更新用户名
+    # ==============================
+    @staticmethod
+    def update_username_by_id(user_id, new_username):
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        try:
+            cursor.execute("UPDATE users SET username = ? WHERE id = ?", (new_username, user_id))
+            conn.commit()
+            return True
+        except Exception as e:
+            print(f"[ERROR] 更新用户名失败: {e}")
+            return False
+        finally:
+            conn.close()
+
+    # ==============================
     # 11. 更新用户状态
     # ==============================
     @staticmethod

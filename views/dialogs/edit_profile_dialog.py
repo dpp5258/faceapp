@@ -12,11 +12,12 @@ from Controllers.user_controller import UserController
 
 
 class EditProfileDialog(QDialog):
-    def __init__(self, user_info, parent=None):
+    def __init__(self, user_info, parent=None, operator_id=None):
         super().__init__(parent)
         
         self.user_info = user_info
         self.user_id = user_info.get('id')
+        self.operator_id = operator_id  # 操作者ID，用于记录日志
         
         self.setWindowTitle("✏️ 编辑资料")
         self.setFixedSize(400, 280)
@@ -56,7 +57,7 @@ class EditProfileDialog(QDialog):
         self.phone_input = QLineEdit()
         self.phone_input.setPlaceholderText("请输入11位手机号（可选）")
         self.phone_input.setFixedHeight(35)
-        # 预填充当前手机号
+        # 预填当前手机号
         from Controllers.user_controller import UserController
         user_data = UserController.get_user_info(self.user_id)
         if user_data and user_data.get('phone'):
