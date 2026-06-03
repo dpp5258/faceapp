@@ -5,7 +5,7 @@ import os
 # 获取当前脚本所在目录的上一级（即项目根目录）
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 拼接数据库的绝对路径
-DB_PATH = os.path.join(BASE_DIR, 'datebases', 'face_system.db')
+DB_PATH = os.path.join(BASE_DIR, 'databases', 'face_system.db')
 
 class AssessmentModel:
     """人脸测评记录数据模型层"""

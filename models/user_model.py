@@ -5,7 +5,7 @@ import os
 # 获取当前脚本所在目录的上一级（即项目根目录）
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # 拼接数据库的绝对路径
-DB_PATH = os.path.join(BASE_DIR, 'datebases', 'face_system.db')
+DB_PATH = os.path.join(BASE_DIR, 'databases', 'face_system.db')
 
 class UserModel:
 
@@ -137,7 +137,9 @@ class UserModel:
         return True
 
 
-    # 获取用户手机号
+    # ==============================
+    # 11. 获取用户手机号
+    # ==============================
     @staticmethod
     def get_user_phone(user_id):
         conn = sqlite3.connect(DB_PATH)
@@ -147,7 +149,9 @@ class UserModel:
         conn.close()
         return res[0] if res else None
 
-    # 获取用户人脸特征向量
+    # ==============================
+    # 12. 获取用户人脸特征向量
+    # ==============================
     @staticmethod
     def get_user_face_vector(user_id):
         conn = sqlite3.connect(DB_PATH)
@@ -158,7 +162,7 @@ class UserModel:
         return res[0] if res else None
 
     # ==============================
-    # 辅助：根据ID查用户
+    # 13. 根据ID查询用户
     # ==============================
     @staticmethod
     def get_user_by_id(user_id):
@@ -170,7 +174,7 @@ class UserModel:
         return user
 
     # ==============================
-    # 11. 更新用户状态
+    # 14. 更新用户状态
     # ==============================
     @staticmethod
     def update_user_status(user_id, new_status):
@@ -182,7 +186,7 @@ class UserModel:
         return True
 
     # ==============================
-    # 12. 根据状态查询用户
+    # 15. 根据状态查询用户
     # ==============================
     @staticmethod
     def get_users_by_status(status):
@@ -194,7 +198,7 @@ class UserModel:
         return users
 
     # ==============================
-    # 13. 获取所有用户（管理员功能）
+    # 16. 获取所有用户（管理员功能）
     # ==============================
     @staticmethod
     def get_all_users():
@@ -206,35 +210,35 @@ class UserModel:
         return users
 
     # ==============================
-    # 14. 批准用户注册
+    # 17. 批准用户注册
     # ==============================
     @staticmethod
     def approve_user(user_id):
         return UserModel.update_user_status(user_id, 'approved')
 
     # ==============================
-    # 15. 拒绝用户注册
+    # 18. 拒绝用户注册
     # ==============================
     @staticmethod
     def reject_user(user_id):
         return UserModel.update_user_status(user_id, 'rejected')
 
     # ==============================
-    # 16. 封禁用户
+    # 19. 封禁用户
     # ==============================
     @staticmethod
     def ban_user(user_id):
         return UserModel.update_user_status(user_id, 'banned')
 
     # ==============================
-    # 17. 解封用户
+    # 20. 解封用户
     # ==============================
     @staticmethod
     def unban_user(user_id):
         return UserModel.update_user_status(user_id, 'approved')
 
     # ==============================
-    # 18. 按ID更新用户名
+    # 21. 按ID更新用户名
     # ==============================
     @staticmethod
     def update_username_by_id(user_id, new_username):
@@ -250,66 +254,3 @@ class UserModel:
         finally:
             conn.close()
 
-    # ==============================
-    # 11. 更新用户状态
-    # ==============================
-    @staticmethod
-    def update_user_status(user_id, new_status):
-        conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        cursor.execute("UPDATE users SET status = ? WHERE id = ?", (new_status, user_id))
-        conn.commit()
-        conn.close()
-        return True
-
-    # ==============================
-    # 12. 根据状态查询用户
-    # ==============================
-    @staticmethod
-    def get_users_by_status(status):
-        conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM users WHERE status = ? ORDER BY create_time DESC", (status,))
-        users = cursor.fetchall()
-        conn.close()
-        return users
-
-    # ==============================
-    # 13. 获取所有用户（管理员功能）
-    # ==============================
-    @staticmethod
-    def get_all_users():
-        conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        cursor.execute("SELECT * FROM users ORDER BY create_time DESC")
-        users = cursor.fetchall()
-        conn.close()
-        return users
-
-    # ==============================
-    # 14. 批准用户注册
-    # ==============================
-    @staticmethod
-    def approve_user(user_id):
-        return UserModel.update_user_status(user_id, 'approved')
-
-    # ==============================
-    # 15. 拒绝用户注册
-    # ==============================
-    @staticmethod
-    def reject_user(user_id):
-        return UserModel.update_user_status(user_id, 'rejected')
-
-    # ==============================
-    # 16. 封禁用户
-    # ==============================
-    @staticmethod
-    def ban_user(user_id):
-        return UserModel.update_user_status(user_id, 'banned')
-
-    # ==============================
-    # 17. 解封用户
-    # ==============================
-    @staticmethod
-    def unban_user(user_id):
-        return UserModel.update_user_status(user_id, 'approved')
