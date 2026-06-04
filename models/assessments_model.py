@@ -47,3 +47,18 @@ class AssessmentModel:
         data = cur.fetchone()
         conn.close()
         return data
+
+    # 4. 获取用户最新一条测评记录
+    @staticmethod
+    def get_latest_assessment_by_user(user_id):
+        conn = sqlite3.connect(DB_PATH)
+        cur = conn.cursor()
+        cur.execute('''
+            SELECT * FROM assessments
+            WHERE user_id = ?
+            ORDER BY create_time DESC
+            LIMIT 1
+        ''', (user_id,))
+        data = cur.fetchone()
+        conn.close()
+        return data  # 返回 None 表示该用户尚无测评记录

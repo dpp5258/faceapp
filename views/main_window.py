@@ -70,7 +70,7 @@ class MainWindow(QMainWindow):
         
         # 页面堆叠器
         self.stacked_widget = QStackedWidget()
-        self.stacked_widget.addWidget(HomePage())
+        self.stacked_widget.addWidget(HomePage(self.user_info))
         self.stacked_widget.addWidget(SquarePage(self.user_info))  # 传递用户信息
         self.stacked_widget.addWidget(FunPage())
         self.stacked_widget.addWidget(ProfilePage(self.user_info))  # 传递用户信息

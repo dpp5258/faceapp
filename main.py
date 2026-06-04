@@ -3,7 +3,15 @@
 负责启动 PyQt6 应用并展示登录窗口
 """
 
+import os
 import sys
+from dotenv import load_dotenv
+
+# 显式指定 .env 路径，避免 CWD 变化导致找不到
+_env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")
+load_dotenv(dotenv_path=_env_path, override=True)
+print(f"[启动] .env 加载: {_env_path}")
+print(f"[启动] API Key: {'已配置' if os.getenv('DASHSCOPE_API_KEY') else '未配置'}")
 from PyQt6.QtWidgets import QApplication
 from views.login_window import LoginWindow
 
