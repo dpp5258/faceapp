@@ -25,16 +25,21 @@ from .models import AnalysisReport, RegionResult
 
 
 # ====================== 1. 面部关键点提取 ======================
-def get_landmarks(img, face_mesh):
+def get_landmarks(img, detector):
+    """MediaPipe Tasks API: 使用 FaceLandmarker 提取 478 个面部关键点"""
     try:
         if img is None or img.size == 0:
             return None, 0, 0
         h, w = img.shape[:2]
         img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
-        results = face_mesh.process(img_rgb)
-        if not results.multi_face_landmarks:
+
+        import mediapipe as mp
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=img_rgb)
+        result = detector.detect(mp_image)
+
+        if not result.face_landmarks:
             return None, h, w
-        landmarks = results.multi_face_landmarks[0].landmark
+        landmarks = result.face_landmarks[0]
         pts = np.array([[int(lm.x * w), int(lm.y * h)] for lm in landmarks], dtype=np.int32)
         return pts, h, w
     except Exception as e:

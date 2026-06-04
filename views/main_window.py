@@ -3,8 +3,11 @@
 包含顶部/底部导航栏、页面切换逻辑
 """
 
-from PyQt6.QtWidgets import QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QStackedWidget, QLabel
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtWidgets import (
+    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
+    QPushButton, QStackedWidget, QLabel,
+)
+from PyQt6.QtCore import Qt, pyqtSignal
 from .pages.home_page import HomePage
 from .pages.square_page import SquarePage
 from .pages.fun_page import FunPage
@@ -72,7 +75,9 @@ class MainWindow(QMainWindow):
         self.stacked_widget = QStackedWidget()
         self.stacked_widget.addWidget(HomePage(self.user_info))
         self.stacked_widget.addWidget(SquarePage(self.user_info))  # 传递用户信息
-        self.stacked_widget.addWidget(FunPage(self.user_info))
+        self.fun_page = FunPage(self.user_info)
+        self.fun_page.set_main_window(self)  # 注入引用，让 fun_page 能调用 setup_privacy_guard
+        self.stacked_widget.addWidget(self.fun_page)
         self.stacked_widget.addWidget(ProfilePage(self.user_info))  # 传递用户信息
         
         main_layout.addWidget(top_bar)
@@ -83,7 +88,58 @@ class MainWindow(QMainWindow):
         self.btn_square.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(1))
         self.btn_fun.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(2))
         self.btn_profile.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(3))
+
+        # ── 全屏模糊遮罩层（防窥使用，默认隐藏）──
+        self.blur_overlay = QLabel(self)
+        self.blur_overlay.setGeometry(0, 0, self.width(), self.height())
+        self.blur_overlay.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.blur_overlay.setStyleSheet(
+            "background-color: rgba(20, 20, 35, 230);"
+            "color: #FF6B6B; font-size: 22px; font-weight: bold;"
+        )
+        self.blur_overlay.setText("🛡️ 屏幕已锁定\n\n检测到未经授权的人员")
+        self.blur_overlay.hide()
+        self.blur_overlay.raise_()  # 置于最顶层
+
+        # ── 连接防窥控制器（由 fun_page 调用 setup_privacy_guard）──
+        self.privacy_controller = None
     
+    # ═══════════════════════════════════════════
+    # 防窥接口
+    # ═══════════════════════════════════════════
+
+    def setup_privacy_guard(self, controller):
+        """连接防窥控制器的信号到主窗口遮罩层"""
+        self.privacy_controller = controller
+        controller.blur_show_requested.connect(self._on_show_blur)
+        controller.blur_hide_requested.connect(self._on_hide_blur)
+        controller.lock_screen_requested.connect(self._on_lock_screen)
+
+    def _on_show_blur(self, reason: str):
+        """显示全屏模糊遮罩"""
+        self.blur_overlay.setText(f"🛡️ {reason}")
+        self.blur_overlay.show()
+        self.blur_overlay.raise_()
+
+    def _on_hide_blur(self):
+        """隐藏全屏模糊遮罩"""
+        self.blur_overlay.hide()
+
+    def _on_lock_screen(self):
+        """触发 Windows 锁屏"""
+        import ctypes
+        ctypes.windll.user32.LockWorkStation()
+
+    def resizeEvent(self, event):
+        """窗口大小变化时同步调整遮罩层"""
+        super().resizeEvent(event)
+        if hasattr(self, 'blur_overlay'):
+            self.blur_overlay.setGeometry(0, 0, self.width(), self.height())
+
+    # ═══════════════════════════════════════════
+    # 退出登录
+    # ═══════════════════════════════════════════
+
     def logout(self):
         """退出登录，关闭主窗口并发送信号"""
         from PyQt6.QtWidgets import QMessageBox

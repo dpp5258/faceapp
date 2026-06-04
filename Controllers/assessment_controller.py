@@ -83,12 +83,12 @@ class AssessmentController(QObject):
                 return
             print(f"[Controller] 图片加载成功, 尺寸={img.shape[1]}x{img.shape[0]}, 通道={img.shape[2]}")
 
-            print("[Controller] 初始化MediaPipe FaceMesh模型...")
-            face_mesh = self._get_face_mesh()
-            print("[Controller] FaceMesh模型加载成功")
+            print("[Controller] 初始化MediaPipe FaceLandmarker模型...")
+            detector = self._get_face_detector()
+            print("[Controller] FaceLandmarker模型加载成功")
 
             print("[Controller] 开始人脸关键点检测...")
-            pts, h, w = get_landmarks(img, face_mesh)
+            pts, h, w = get_landmarks(img, detector)
             if pts is None:
                 print("[Controller] 未检测到人脸")
                 on_error("未检测到人脸，请换一张正脸清晰照片")
@@ -199,20 +199,37 @@ class AssessmentController(QObject):
 
         return os.path.relpath(new_path, BASE_DIR)
 
-    def _get_face_mesh(self):
-        """延迟初始化 MediaPipe FaceMesh（避免导入时加载）"""
+    def _get_face_detector(self):
+        """延迟初始化 MediaPipe FaceLandmarker（Tasks API，兼容 mediapipe>=0.10.30）
+
+        注意：使用 model_asset_buffer 传内存数据绕开中文路径问题，
+        MediaPipe C++ 底层在 Windows 上无法处理含中文的路径。
+        """
         try:
             import mediapipe as mp
-            face_mesh = mp.solutions.face_mesh.FaceMesh(
-                static_image_mode=True,
-                max_num_faces=1,
-                refine_landmarks=True,
-                min_detection_confidence=0.5
+            from mediapipe.tasks.python import BaseOptions
+            from mediapipe.tasks.python.vision import FaceLandmarker, FaceLandmarkerOptions, RunningMode
+
+            model_path = os.path.join(BASE_DIR, 'features', 'models', 'face_landmarker.task')
+            print(f"[Controller] FaceLandmarker 模型路径: {model_path}")
+            print(f"[Controller] 模型文件存在: {os.path.exists(model_path)}")
+
+            # 读取模型到内存（避免中文路径）
+            with open(model_path, 'rb') as f:
+                model_data = f.read()
+            print(f"[Controller] 模型文件已加载到内存: {len(model_data)} bytes")
+
+            options = FaceLandmarkerOptions(
+                base_options=BaseOptions(model_asset_buffer=model_data),
+                running_mode=RunningMode.IMAGE,
+                num_faces=1,
+                min_face_detection_confidence=0.5,
             )
-            print("[Controller] MediaPipe FaceMesh 加载成功")
-            return face_mesh
+            detector = FaceLandmarker.create_from_options(options)
+            print("[Controller] MediaPipe FaceLandmarker (Tasks API) 加载成功")
+            return detector
         except Exception as e:
-            print(f"[Controller] MediaPipe FaceMesh 加载失败: {e}")
+            print(f"[Controller] MediaPipe FaceLandmarker 加载失败: {e}")
             raise
 
     def _format_report(self, report):

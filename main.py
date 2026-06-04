@@ -5,6 +5,16 @@
 
 import os
 import sys
+
+# ═══════════════════════════════════════════════════════════════
+# 必须在所有 import 之前：强制禁用 CUDA
+# 否则 dlib（通过 face_recognition）会尝试调用 CUDA，
+# 在无 NVIDIA GPU 的机器上每帧都抛 cudaGetDevice 异常
+# 注意：必须用 ""（空字符串），不能用 "-1"
+# "-1" 是 TensorFlow 约定，CUDA 原生 runtime 只认空字符串 = 无设备
+# ═══════════════════════════════════════════════════════════════
+os.environ["CUDA_VISIBLE_DEVICES"] = ""
+
 from dotenv import load_dotenv
 
 # 显式指定 .env 路径，避免 CWD 变化导致找不到
