@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import QApplication
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
 
-from features.privacy_guard import PrivacyMatcher
+from features.face.privacy_guard import PrivacyMatcher
 
 
 # ═══════════════════════════════════════════

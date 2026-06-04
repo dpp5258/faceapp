@@ -23,10 +23,10 @@ sys.path.insert(0, BASE_DIR)
 
 from PyQt6.QtCore import QObject
 
-from features.analyzer_core import get_landmarks, create_face_region_masks, build_analysis_report
-from features.skin_agent import SkinAnalysisAgent
-from features.face_encoder import extract_face_encoding
-from features.config import DEFAULT_LLM_MODEL
+from features.skin_analysis.analyzer import get_landmarks, create_face_region_masks, build_analysis_report
+from features.skin_analysis.agent import SkinAnalysisAgent
+from features.face.encoder import extract_face_encoding
+from features.skin_analysis.config import DEFAULT_LLM_MODEL
 from models.assessments_model import AssessmentModel
 from models.security_logs_model import SecurityLogModel
 from models.user_model import UserModel
@@ -210,7 +210,7 @@ class AssessmentController(QObject):
             from mediapipe.tasks.python import BaseOptions
             from mediapipe.tasks.python.vision import FaceLandmarker, FaceLandmarkerOptions, RunningMode
 
-            model_path = os.path.join(BASE_DIR, 'features', 'models', 'face_landmarker.task')
+            model_path = os.path.join(BASE_DIR, 'features', 'model_assets', 'face_landmarker.task')
             print(f"[Controller] FaceLandmarker 模型路径: {model_path}")
             print(f"[Controller] 模型文件存在: {os.path.exists(model_path)}")
 

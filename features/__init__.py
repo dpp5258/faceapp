@@ -1,3 +1,6 @@
-# Features 功能模块包
-# 包含：CV 皮肤分析引擎 (analyzer_core)、AI 护肤建议 (skin_agent)、
-#       人脸特征提取 (face_encoder)、配置常量 (config)、共享数据类型 (models)
+"""Features 功能模块包
+子包:
+  skin_analysis/ — CV 皮肤分析引擎 + LLM Agent + 配置 + 数据类型
+  face/          — 128维人脸特征提取 + 余弦相似度匹配 + 防窥帧比对
+  eat_apple/     — 吃苹果面部体感游戏引擎
+"""

@@ -10,7 +10,7 @@ from typing import Optional
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
 
-from features.face_matcher import find_similar_users
+from features.face.matcher import find_similar_users
 from models.user_model import UserModel
 
 
