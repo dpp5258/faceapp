@@ -254,3 +254,22 @@ class UserModel:
         finally:
             conn.close()
 
+    # ==============================
+    # 22. 获取所有已录入人脸特征的用户
+    # ==============================
+    @staticmethod
+    def get_users_with_face_vectors():
+        """
+        返回所有 face_vector 不为空的用户。
+
+        返回格式: [(id, username, phone, face_vector), ...]
+        """
+        conn = sqlite3.connect(DB_PATH)
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, username, phone, face_vector FROM users "
+            "WHERE face_vector IS NOT NULL AND face_vector != ''"
+        )
+        users = cursor.fetchall()
+        conn.close()
+        return users
