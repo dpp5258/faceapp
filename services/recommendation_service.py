@@ -124,29 +124,93 @@ def rule_based(metrics: dict, regions: dict | None = None) -> dict:
         'skin_type': skin_type,
         'suggestions': suggestions,
         'region_notes': region_notes,
+        # ★ 与 AI 模式统一的 `detail` 字段：一段可直接落库/展示的完整建议文本。
+        # 之前规则模式只有 `suggestions`（结构化列表），调用方要自己拼；
+        # 结果"A 路径有 detail、B 路径没有"，落库与 SSE 输出两处都得写分支，
+        # 一不留神就把规则兜底存成了空字符串。
+        'detail': _render_detail(suggestions, region_notes),
         'disclaimer': '以上为基于图像统计的护肤参考建议，不构成医学诊断。',
     }
 
 
+def _render_detail(suggestions: list, region_notes: list) -> str:
+    """把结构化建议渲染成一段纯文本（与 LLM 输出的 `## suggestion` 段落同用途）。"""
+    lines = []
+    if suggestions:
+        lines.append('### 指标建议')
+        for s in suggestions:
+            lines.append(f'- {s["name"]}（{s["score"]} 分）：{s["advice"]}')
+    if region_notes:
+        lines.append('')
+        lines.append('### 区域提示')
+        lines.extend(f'- {n}' for n in region_notes)
+    lines.append('')
+    lines.append('以上为基于图像统计的护肤参考建议，不构成医学诊断。')
+    return '\n'.join(lines)
+
+
 def ai_suggest(skin_data: dict, api_key: str | None = None,
                metrics: dict | None = None, regions: dict | None = None,
-               model: str = 'qwen-plus') -> dict:
-    """在线 AI 建议；任何失败都自动回退规则模式（绝不返回空建议）。"""
+               model: str | None = None, provider: str | None = None,
+               base_url: str | None = None, on_chunk=None) -> dict:
+    """在线 AI 建议；任何失败都自动回退规则模式（绝不返回空建议）。
+
+    Args:
+        model / provider / base_url: 留空则由 agent 从 `.env` 解析
+        on_chunk: 可选 `callable(str)`，每收到一个增量文本块就回调一次
+                  （SSE 推流用）。回调里抛异常会中断整个生成过程 —— 调用方
+                  据此感知"手机已经断开了，别再烧 token"。
+
+    Returns:
+        dict，`source` 为 `'ai'` 或 `'rule'`；失败时额外带 `ai_error`。
+        `truncated=True` 表示内容触发了长度上限。
+    """
     if api_key:
         try:
-            from features.skin_analysis.agent import SkinAnalysisAgent
-            agent = SkinAnalysisAgent(api_key=api_key, model=model)
-            result = agent.analyze_stream(skin_data)
+            from features.skin_analysis.agent import (
+                MAX_OUTPUT_CHARS, SkinAnalysisAgent, TRUNCATED_SUFFIX,
+            )
+            agent = SkinAnalysisAgent(api_key=api_key, model=model,
+                                      provider=provider, base_url=base_url)
+            result = agent.analyze_stream(skin_data, chunk_callback=on_chunk)
+
+            detail = (result.suggestion_detail or '').strip()
+            summary = (result.core_summary or '').strip()
+            skin_type = (result.skin_type or '').strip()
+
+            # 落库前再截一次：agent 已在接收阶段限过，但这里是最后一道闸，
+            # 不能依赖上游。历史上 AI 文本单条膨胀到 12~26 万字符正是
+            # 在"没有任何一处截断"的情况下发生的。
+            truncated = False
+            if len(detail) > MAX_OUTPUT_CHARS:
+                detail = detail[:MAX_OUTPUT_CHARS] + TRUNCATED_SUFFIX
+                truncated = True
+            if len(summary) > 200:
+                summary = summary[:200] + '…'
+                truncated = True
+            if len(skin_type) > 300:
+                skin_type = skin_type[:300] + '…'
+                truncated = True
+
+            # 三项全空 = AI 什么也没给出来，等同于失败，走规则兜底，
+            # 否则用户会看到一条"有 AI 标记但内容为空"的记录。
+            if not (detail or summary or skin_type):
+                raise RuntimeError('AI 返回内容为空')
+
             return {
                 'source': 'ai',
-                'core_summary': result.core_summary or '',
-                'skin_type': result.skin_type or '',
-                'detail': result.suggestion_detail or '',
+                'core_summary': summary,
+                'skin_type': skin_type,
+                'detail': detail,
                 'raw_len': len(result.raw or ''),
+                'truncated': truncated,
             }
         except Exception as e:                        # noqa: BLE001
             print(f'[recommendation] AI 建议失败，回退规则模式: {e}', flush=True)
             fallback = rule_based(metrics or {}, regions)
             fallback['ai_error'] = str(e)
+            fallback['truncated'] = False
             return fallback
-    return rule_based(metrics or {}, regions)
+    fallback = rule_based(metrics or {}, regions)
+    fallback['truncated'] = False
+    return fallback

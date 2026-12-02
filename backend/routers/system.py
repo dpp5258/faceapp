@@ -123,7 +123,12 @@ def info():
     return {
         "service": "faceapp-backend",
         "algorithm_version": config.ALGORITHM_VERSION,
-        "llm_model": config.LLM_MODEL,
+        "llm_model": config.ai_settings()['model'],
+        # AI 是否真的可用只看"Key 是否配了"，不在这里打网络请求：
+        # Key 配错/过期时仍然会显示 True，真正的失败会在
+        # `POST /api/assessments/{id}/ai` 的 done 事件里带 ai_error。
+        "ai_enabled": config.ai_enabled(),
+        "ai_provider": config.ai_settings()['provider'],
         "scoring": {"calibration": calib, "anchors": anchors},
         "database": _db_status(),
         "upload": {"max_bytes": config.MAX_UPLOAD_BYTES,

@@ -27,7 +27,7 @@ class Assessment {
   bool get eligible =>
       time != null &&
       score != null &&
-      data['data_status'] == 'ok' &&
+      okDataStatus.contains(data['data_status']) &&
       data['is_demo'] == 0 &&
       data['quality_flag'] == 'ok' &&
       metrics.every((m) => metric(m.key) != null) &&
@@ -43,6 +43,17 @@ class Assessment {
     'capture_source',
     'quality_flag'
   ];
+
+  /// 可用于趋势的 data_status 取值。
+  ///
+  /// 与后端 `services/history_service.py: BASE_ELIGIBLE` 严格对齐：
+  ///   · `ok`        正常
+  ///   · `legacy_bad` P0 修复前的错误分数 → 排除
+  ///   · `ai_failed` 只是 AI 建议没生成，CV 指标完好 → **不能排除**
+  ///
+  /// 原来这里写的是 `== 'ok'`，会把"AI 超时"当成"检测数据坏了"，
+  /// 用户明明测得没问题，一次模型失败就从趋势里消失。
+  static const okDataStatus = {'ok', 'ai_failed'};
 }
 
 class MetricSpec {

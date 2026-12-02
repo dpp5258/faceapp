@@ -1,0 +1,227 @@
+"""AI 建议生成 — backend/routers/ai.py
+
+    POST /api/assessments/{record_id}/ai     生成护肤建议（SSE 推流）
+
+## 为什么是"后补"而不是上传时一起算
+
+CV 评分只要 0.2 秒，AI 要十几秒。如果绑在一次请求里，用户每次检测都得干等，
+而且 AI 一超时就连分数都拿不到。所以顺序固定为：
+
+    CV 出分并落库（已完成） → 用户点「生成建议」 → AI 后补文本
+
+AI 任何失败都**不影响已有分数与趋势**：`update_data_status()` 只改运维状态，
+一个 CV 指标字段都不碰。
+
+## SSE 为什么需要队列 + 工作线程
+
+`recommendation_service.ai_suggest()` 是**同步阻塞**的，它的 `on_chunk` 回调
+也在同一个线程里被调用 —— 而回调里没法 `yield`。所以：
+
+    工作线程：跑 AI，把每个增量块塞进 Queue
+    生成器  ：从 Queue 取，转成 SSE 事件 yield 出去
+
+不这样的话就只能等 AI 全部跑完再一次性返回，手机端要空白转十几秒。
+
+## 幂等
+
+已有建议且未失败 → 直接回放（`cached: true`），不重复烧 token。
+`?force=1` 才强制重新生成。
+"""
+
+from __future__ import annotations
+
+import json
+import queue
+import threading
+import time
+from typing import Optional
+
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import StreamingResponse
+
+from backend import config
+from backend.auth import current_user
+from services import assessment_service as svc
+from services import history_service
+from services import recommendation_service
+
+router = APIRouter(prefix="/api/assessments", tags=["ai"])
+
+PING_INTERVAL = 10          # 秒；SSE 注释行保活，避免中间设备掐断空闲连接
+
+
+def _sse(event: str, payload: dict) -> str:
+    return f'event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n'
+
+
+def _err(status: int, code: str, message: str):
+    from fastapi import HTTPException
+    return HTTPException(status, detail={'code': code, 'message': message})
+
+
+def _persist(record_id: int, result: dict) -> dict:
+    """把生成结果写回记录，并返回落库后的状态摘要。
+
+    ⚠️ 只写 `skin_type` / `suggestion` / `data_status` 三处，
+    **绝不碰任何 CV 指标**（acne_score 等）。
+    """
+    detail = (result.get('detail') or '').strip()
+    skin_type = (result.get('skin_type') or '').strip()
+    source = result.get('source')
+
+    # 规则兜底也给内容：用户要的是能照着做的建议，不是"AI 挂了"的通知。
+    # 兜底顺序：detail → core_summary，两者都空才算真的没内容。
+    if not detail:
+        detail = (result.get('core_summary') or '').strip()
+
+    svc.update_ai_content(record_id, skin_type=skin_type or None,
+                          suggestion=detail or None)
+
+    failed = source != 'ai'
+    svc.update_data_status(record_id, 'ai_failed' if failed else 'ok')
+    return {
+        'persisted': True,
+        'data_status': 'ai_failed' if failed else 'ok',
+        'suggestion_len': len(detail),
+        # 回传**真正落库的那段文本**：调用方要以它为准，
+        # 不能用 result['detail']（规则模式历史上没有这个字段，会输出空串）
+        'detail': detail,
+        'skin_type': skin_type,
+    }
+
+
+@router.post("/{record_id}/ai", summary="为一条已有检测记录生成护肤建议（SSE 推流）")
+def generate_ai(
+    record_id: int,
+    force: bool = Query(False, description="已存在建议时强制重新生成"),
+    user: dict = Depends(current_user),
+):
+    """对**已落库**的检测记录生成 AI 建议。
+
+    记录必须属于当前用户；不存在与不属于当前用户统一返回 404（不泄露存在性）。
+    """
+    rec = history_service.get_assessment_owned(record_id, user['id'])
+    if rec is None:
+        raise _err(404, 'NOT_FOUND', '记录不存在')
+
+    existing = (rec.get('suggestion') or '').strip()
+    already_failed = rec.get('data_status') == 'ai_failed'
+    cached = bool(existing) and not already_failed and not force
+
+    skin_data = svc.ai_input_from_record(rec)
+    metrics = {
+        'acne_score': rec.get('acne_score'),
+        'pore_score': rec.get('pore_score'),
+        'redness_score': rec.get('redness_score'),
+        'uniform_score': rec.get('uniform_score'),
+        'skin_score': rec.get('skin_score'),
+    }
+    regions = rec.get('region_metrics') or {}
+    if not isinstance(regions, dict):
+        regions = {}
+
+    key = config.api_key()
+    ai_cfg = config.ai_settings()
+    model = ai_cfg['model']
+    deadline = time.time() + config.AI_TIMEOUT_S + 10
+
+    def stream():
+        yield _sse('meta', {
+            'record_id': record_id,
+            'provider': ai_cfg['provider'],
+            'model': model,
+            'ai_enabled': bool(key),
+            'cached': cached,
+        })
+
+        # ── 幂等命中：直接回放，不调模型 ──
+        if cached:
+            yield _sse('done', {
+                'source': 'cached',
+                'skin_type': rec.get('skin_type') or '',
+                'core_summary': '',
+                'detail': existing,
+                'cached': True,
+                'persisted': True,
+                'data_status': rec.get('data_status') or 'ok',
+                'truncated': False,
+                'suggestion_len': len(existing),
+            })
+            return
+
+        q: queue.Queue = queue.Queue()
+        DONE, CHUNK = object(), object()
+
+        def worker():
+            try:
+                res = recommendation_service.ai_suggest(
+                    skin_data, api_key=key or None,
+                    metrics=metrics, regions=regions, model=model,
+                    provider=ai_cfg['provider'], base_url=ai_cfg['base_url'],
+                    on_chunk=lambda c: q.put((CHUNK, c)),
+                )
+                q.put((DONE, res))
+            except BaseException as e:            # noqa: BLE001
+                q.put((DONE, {'source': 'rule', 'ai_error': str(e),
+                              'detail': '', 'skin_type': '', 'core_summary': '',
+                              'truncated': False}))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+        while True:
+            try:
+                kind, value = q.get(timeout=PING_INTERVAL)
+            except queue.Empty:
+                if time.time() > deadline:
+                    yield _sse('done', {
+                        'source': 'rule', 'ai_error': 'AI 生成超时',
+                        'detail': '', 'skin_type': '', 'core_summary': '',
+                        'truncated': False, 'persisted': False,
+                        'data_status': 'ai_failed',
+                    })
+                    return
+                yield ': ping\n\n'                 # SSE 注释行，保活不算数据
+                continue
+
+            if kind is CHUNK:
+                yield _sse('chunk', {'text': value})
+                continue
+
+            result = value if isinstance(value, dict) else {}
+            # 工作线程整体崩掉且没拿到任何内容时，退回规则模式
+            if not (result.get('detail') or result.get('core_summary')
+                    or result.get('skin_type')):
+                fallback = recommendation_service.rule_based(metrics, regions)
+                fallback['ai_error'] = result.get('ai_error') or 'AI 未返回内容'
+                fallback['truncated'] = False
+                result = fallback
+
+            try:
+                persisted = _persist(record_id, result)
+            except Exception as e:                  # noqa: BLE001
+                persisted = {'persisted': False, 'data_status': 'ok',
+                             'detail': '', 'skin_type': '', 'error': str(e)}
+
+            yield _sse('done', {
+                'source': result.get('source'),
+                # 以落库结果为准（_persist 会把规则模式的 detail 归一化出来）
+                'skin_type': persisted.get('skin_type') or result.get('skin_type') or '',
+                'core_summary': result.get('core_summary') or '',
+                'detail': persisted.get('detail') or '',
+                'cached': False,
+                'truncated': bool(result.get('truncated')),
+                'ai_error': result.get('ai_error'),
+                **{k: v for k, v in persisted.items() if k not in ('detail', 'skin_type')},
+            })
+            return
+
+    return StreamingResponse(
+        stream(),
+        media_type='text/event-stream',
+        headers={
+            'Cache-Control': 'no-cache',
+            'Connection': 'keep-alive',
+            # 关掉 nginx 之类的缓冲（当前是 uvicorn 直连，留着以防将来加反代）
+            'X-Accel-Buffering': 'no',
+        },
+    )

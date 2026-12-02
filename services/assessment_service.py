@@ -628,6 +628,54 @@ def update_ai_content(record_id: int, skin_type: str | None = None,
     return AssessmentModel.update_ai_content(record_id, skin_type, suggestion)
 
 
+def update_data_status(record_id: int, status: str) -> bool:
+    """只改数据运维状态（`ok` / `legacy_bad` / `ai_failed`），不碰 CV 指标。"""
+    from models.assessments_model import AssessmentModel
+    return AssessmentModel.update_data_status(record_id, status)
+
+
+# 库里的 region_metrics 字段名 → AI 提示词里用的中文键名
+# **必须与桌面端 `AnalysisReport.to_display_dict()` 完全一致**，
+# 否则同一个模型在"桌面端"和"手机端后补"两条链路上会拿到两种表述，
+# 生成出的建议风格和口径会对不上。
+AI_INPUT_FIELDS = (
+    ('痘痘(越低越好)', 'acne_raw'),
+    ('毛孔(越低越好)', 'pore_raw'),
+    ('泛红(越低越好)', 'red_raw'),
+    ('均匀(越低越好)', 'even_raw'),
+    ('痘痘评分', 'acne_score'),
+    ('毛孔评分', 'pore_score'),
+    ('泛红评分', 'red_score'),
+    ('均匀评分', 'even_score'),
+    ('综合皮肤评分', 'total_score'),
+)
+
+
+def ai_input_from_record(record: dict) -> dict:
+    """把库里一条已落库的记录还原成 AI 需要的分区数据形状。
+
+    只依赖 `region_metrics`（JSON 列），不需要重新跑 CV、也不需要图片，
+    所以"给历史记录补生成 AI 建议"是零成本的。
+    """
+    region_metrics = record.get('region_metrics')
+    if isinstance(region_metrics, str):
+        try:
+            region_metrics = json.loads(region_metrics)
+        except (json.JSONDecodeError, TypeError):
+            region_metrics = None
+    if not isinstance(region_metrics, dict):
+        region_metrics = {}
+
+    out = {}
+    for name in ('forehead', 'right_cheek', 'left_cheek', 'chin'):
+        cell = region_metrics.get(name)
+        if not isinstance(cell, dict) or not cell.get('valid'):
+            out[name] = {'无效': '区域像素不足'}
+            continue
+        out[name] = {label: cell.get(key) for label, key in AI_INPUT_FIELDS}
+    return out
+
+
 def update_face_vector(img: np.ndarray, user_id: int) -> bool:
     """提取 128 维人脸特征并写回 users.face_vector（可选步骤，失败不影响评分）。"""
     from models.user_model import UserModel

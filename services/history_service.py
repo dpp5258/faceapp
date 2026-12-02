@@ -10,8 +10,17 @@ from __future__ import annotations
 from models import db
 
 # 趋势可用条件：数据链路健康 + 指标齐全 + 版本一致（版本一致性由调用方按需追加）
+#
+# ⚠️ `data_status` 的取值语义（见 `04-功能实现方法设计.md` §2.1——
+#    「只表达数据运维状态，不参与趋势」）：
+#   · `ok`        正常
+#   · `legacy_bad` P0 修复前的记录，分数口径是错的 → **必须**排除
+#   · `ai_failed` 只是 AI 建议没生成出来，**CV 指标完好** → 不能排除
+#
+# 所以这里不能用 `data_status = 'ok'`，那会把"AI 挂了"当成"检测数据坏了"，
+# 用户明明测得好好的，一遇到模型超时就从趋势里消失。
 BASE_ELIGIBLE = (
-    "data_status = 'ok' "
+    "data_status IN ('ok','ai_failed') "
     "AND acne_score IS NOT NULL "
     "AND quality_flag IN ('ok','partial') "
     "AND is_demo = 0"

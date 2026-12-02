@@ -18,6 +18,8 @@ ENV/
 .env
 .env.*
 *.env
+# 但模板要进库：它只含变量名和说明，不含任何密钥
+!.env.example
 
 # IDE
 .idea/

@@ -66,6 +66,18 @@ class AssessmentModel:
         ''', (skin_type, suggestion, record_id))
         return True
 
+    # ── P5-3 新增：AI 链路状态标记 ──
+    @staticmethod
+    def update_data_status(record_id, status):
+        """只改数据运维状态，**不碰任何 CV 指标**。
+
+        AI 失败绝不能污染检测数据：acne_score 等字段一个都不许动，
+        否则一次模型超时就会让用户的趋势出现断点。
+        """
+        db.execute('UPDATE assessments SET data_status = ? WHERE id = ?',
+                   (status, record_id))
+        return True
+
     @staticmethod
     def parse_regions(record):
         """把 region_metrics JSON 解析出来（失败返回 None）。"""
