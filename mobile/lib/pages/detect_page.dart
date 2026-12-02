@@ -121,7 +121,7 @@ class _DetectPageState extends State<DetectPage> {
       widget.onBusy?.call(false);
       widget.onSaved();
       await Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => ReportPage(result: data)));
+          .push(MaterialPageRoute(builder: (_) => ReportPage(result: data, api: widget.api)));
     } catch (e) {
       if (mounted) setState(() => _error = friendlyError(e));
     } finally {

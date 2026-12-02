@@ -3,13 +3,18 @@
 // 契约与后端 `backend/routers/*` 一一对应：
 //   POST /api/user/login              登录拿令牌
 //   POST /api/assessments             上传检测（带 Idempotency-Key，弱网重试不重复建记录）
+//   POST /api/assessments/burst       连拍多帧（服务端取指标中位数降噪）
 //   GET  /api/assessments             我的历史
 //   GET  /api/assessments/{id}        详情
 //   GET  /api/assessments/{id}/image  原图（需令牌）
+//   GET  /api/trend                   趋势报告（服务端是唯一真源）
+//   POST /api/assessments/{id}/ai     生成护肤建议（SSE 推流）
 //
 // 错误统一是 {code, message}，调用方按 code 显示中文提示（见 ApiException）。
 
+import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
@@ -199,6 +204,128 @@ class ApiClient {
       throw ApiException('IMAGE_UNAVAILABLE', '图片获取失败', r.statusCode);
     }
     return r.data as List<int>;
+  }
+
+  // ── 趋势（服务端是唯一真源）──
+  /// 趋势报告。
+  ///
+  /// 服务端返回**结论 + 原因 + 计数**，不是光秃秃一个点数组：
+  /// `status` / `reason` / `points` / `protocol` / `protocol_label` / `counts`。
+  /// 判定规则（含 `quality_flag='ok'`、最少 3 点、时间窗区分）全在
+  /// `services/history_service.py: trend_report()`，客户端不要自己再算一遍。
+  ///
+  /// `days` 为空表示全部时间。
+  Future<Map<String, dynamic>> trend({int? days}) async {
+    final r = await _dio.get('$baseUrl/api/trend',
+        queryParameters: days == null ? null : {'days': days});
+    return _ok(r);
+  }
+
+  // ── AI 建议（SSE 推流）──
+  /// 为一条**已落库**的检测记录生成护肤建议，边收边显示。
+  ///
+  /// 事件流每项形如 `{'event': 'meta'|'chunk'|'done', 'data': {...}}`。
+  /// 服务端保证：AI 失败会降级成规则建议，`done.data.detail` 永远非空。
+  ///
+  /// `force` 为 true 时忽略已有建议强制重新生成。
+  Stream<Map<String, dynamic>> aiSuggestion(int id, {bool force = false}) async* {
+    final r = await _dio.post(
+      '$baseUrl/api/assessments/$id/ai',
+      queryParameters: force ? {'force': 1} : null,
+      options: Options(
+        responseType: ResponseType.stream,
+        headers: {'Accept': 'text/event-stream'},
+      ),
+    );
+
+    final status = r.statusCode ?? 0;
+    final body = r.data is ResponseBody ? r.data as ResponseBody : null;
+
+    if (status < 200 || status >= 300) {
+      // 错误体是普通 JSON，必须先读出来才能拿到 code/message
+      final text = body == null ? '' : await _readAll(body.stream);
+      throw _errorFromBody(status, text);
+    }
+    if (body == null) {
+      throw ApiException('AI_NO_STREAM', '服务端没有返回事件流', status);
+    }
+    yield* _sseEvents(body.stream);
+  }
+
+  Future<String> _readAll(Stream<List<int>> stream) async {
+    final buf = BytesBuilder(copy: false);
+    await for (final chunk in stream) {
+      buf.add(chunk);
+    }
+    return utf8.decode(buf.takeBytes(), allowMalformed: true);
+  }
+
+  ApiException _errorFromBody(int status, String text) {
+    var code = 'HTTP_$status';
+    var message = '请求失败（$status）';
+    try {
+      final d = jsonDecode(text);
+      if (d is Map && d['detail'] is Map) {
+        code = (d['detail']['code'] ?? code).toString();
+        message = (d['detail']['message'] ?? message).toString();
+      } else if (d is Map && d['detail'] is String) {
+        message = d['detail'] as String;
+      }
+    } catch (_) {
+      // 非 JSON 错误体：保留默认文案
+    }
+    return ApiException(code, message, status);
+  }
+
+  /// 把 SSE 字节流切成一帧帧事件。
+  ///
+  /// 手写而不是用现成包：只要 `event:`/`data:` 两种行，额外依赖不值得
+  /// （曾经为了加一个扫码功能引入 6.6MB 的 Google 依赖，不重复那个决定）。
+  Stream<Map<String, dynamic>> _sseEvents(Stream<List<int>> stream) async* {
+    var buf = '';
+    // `.cast<List<int>>()` 不能省：dio 的 ResponseBody.stream 是
+    // `Stream<Uint8List>`，而 `utf8.decoder` 要求输入类型严格是 `List<int>`，
+    // 直接 transform 会在运行时抛 "Utf8Decoder is not a subtype of
+    // StreamTransformer<Uint8List, String>"（泛型不变性）。
+    await for (final chunk in stream.cast<List<int>>().transform(utf8.decoder)) {
+      buf += chunk.replaceAll('\r\n', '\n');
+      var idx = buf.indexOf('\n\n');
+      while (idx >= 0) {
+        final block = buf.substring(0, idx);
+        buf = buf.substring(idx + 2);
+        final ev = _sseEvent(block);
+        if (ev != null) yield ev;
+        idx = buf.indexOf('\n\n');
+      }
+    }
+    // 结尾没有空行时的残留
+    final tail = _sseEvent(buf);
+    if (tail != null) yield tail;
+  }
+
+  Map<String, dynamic>? _sseEvent(String block) {
+    String? event;
+    final data = <String>[];
+    for (final line in block.split('\n')) {
+      if (line.isEmpty || line.startsWith(':')) continue; // 冒号是 SSE 注释（保活）
+      if (line.startsWith('event:')) {
+        event = line.substring(6).trim();
+      } else if (line.startsWith('data:')) {
+        data.add(line.substring(5).trim());
+      }
+    }
+    if (event == null) return null;
+    final raw = data.join('\n');
+    Object? parsed;
+    try {
+      parsed = raw.isEmpty ? <String, dynamic>{} : jsonDecode(raw);
+    } catch (_) {
+      parsed = <String, dynamic>{'raw': raw};
+    }
+    return {
+      'event': event,
+      'data': parsed is Map<String, dynamic> ? parsed : {'value': parsed},
+    };
   }
 
   // ── 内部 ──

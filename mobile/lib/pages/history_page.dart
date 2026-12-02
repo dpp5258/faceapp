@@ -31,10 +31,20 @@ class _HistoryPageState extends State<HistoryPage> {
   int? _opening;
   int _navigationGeneration = 0;
 
+  /// 服务端趋势报告（`GET /api/trend`）。
+  ///
+  /// 服务端是趋势判定的**唯一真源** —— 它把 status/reason/points 一起给出，
+  /// 客户端不再自己判定"能不能画"（两份逻辑必然漂，已经漂过一次）。
+  /// 请求失败时保持 null，界面自动回退到本地计算，不至于因为一次网络抖动
+  /// 就让趋势页变成空白。
+  Map<String, dynamic>? _trend;
+  bool _trendLoading = false;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _loadTrend();
   }
 
   @override
@@ -78,6 +88,40 @@ class _HistoryPageState extends State<HistoryPage> {
     if (mounted) setState(() => _allLoading = false);
   }
 
+  /// 拉服务端趋势报告。失败就静默保持 null（界面回退本地计算）。
+  Future<void> _loadTrend() async {
+    if (_trendLoading) return;
+    setState(() => _trendLoading = true);
+    try {
+      final d = await widget.api.trend(days: _days);
+      if (mounted) setState(() => _trend = d);
+    } catch (_) {
+      // 服务端不可用时用本地同规则计算兜底，不要因为网络问题让趋势页空白
+      if (mounted) setState(() => _trend = null);
+    } finally {
+      if (mounted) setState(() => _trendLoading = false);
+    }
+  }
+
+  /// 把服务端的点映射成 `Assessment`，供 `TrendChart` 复用。
+  ///
+  /// 这些记录服务端**已经**按口径筛过，所以不再走 `eligible` 判定
+  /// （服务端不返回 `data_status`/`is_demo`，重复判定只会误杀）。
+  List<Assessment> _serverPoints() {
+    final raw = _trend?['points'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => Assessment(Map<String, dynamic>.from(e)))
+        .toList();
+  }
+
+  /// 选择时间范围后重新拉趋势（服务端按 `days` 过滤）。
+  void _setDays(int? days) {
+    setState(() => _days = days);
+    _loadTrend();
+  }
+
   Future<void> _refresh() async {
     if (_loading || _allLoading) return;
     // 失败时保留旧记录；新第一页到达后才替换。
@@ -113,7 +157,7 @@ class _HistoryPageState extends State<HistoryPage> {
           generation == _navigationGeneration &&
           ModalRoute.of(context)?.isCurrent == true) {
         await Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => ReportPage(result: data)));
+            .push(MaterialPageRoute(builder: (_) => ReportPage(result: data, api: widget.api)));
       }
     } catch (e) {
       if (mounted && widget.isActive && generation == _navigationGeneration) {
@@ -133,7 +177,24 @@ class _HistoryPageState extends State<HistoryPage> {
         .where((e) =>
             start == null || (e.time != null && !e.time!.isBefore(start)))
         .toList();
-    final points = comparableSeries(_items, days: _days);
+    // 优先用服务端结果（唯一真源）；拿不到才退回本地同规则计算
+    final trend = _trend;
+    final List<Assessment> points;
+    if (trend != null && trend['status'] == 'ok') {
+      points = _serverPoints();
+    } else if (trend != null) {
+      points = const [];
+    } else {
+      points = comparableSeries(_items, days: _days);
+    }
+    String emptyReason() {
+      if (trend != null) {
+        final r = '${trend['reason'] ?? ''}'.trim();
+        if (r.isNotEmpty) return r;
+      }
+      return trendDiagnosis(_items, days: _days);
+    }
+
     return RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
@@ -169,7 +230,7 @@ class _HistoryPageState extends State<HistoryPage> {
                   ChoiceChip(
                       label: Text(e.value),
                       selected: _days == e.key,
-                      onSelected: (_) => setState(() => _days = e.key))
+                      onSelected: (_) => _setDays(e.key))
               ]),
               const SizedBox(height: 16),
               if (_error != null) ...[
@@ -250,7 +311,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 else if (points.isEmpty)
                   MessageCard(
                       title: '让时间慢慢给出答案',
-                      message: trendDiagnosis(_items, days: _days))
+                      message: emptyReason())
                 else ...[
                   DropdownButtonFormField<String>(
                       initialValue: _metric,

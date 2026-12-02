@@ -177,7 +177,7 @@ class _DashboardState extends State<_Dashboard> {
           generation == _navigationGeneration &&
           ModalRoute.of(context)?.isCurrent == true) {
         await Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => ReportPage(result: data)));
+            .push(MaterialPageRoute(builder: (_) => ReportPage(result: data, api: widget.api)));
       }
     } catch (e) {
       if (mounted && widget.isActive && generation == _navigationGeneration) {
