@@ -247,6 +247,7 @@ String friendlyError(Object error) {
   if (error is ApiException) {
     return switch (error.code) {
       'NO_FACE' => '未找到清晰的人脸，请正对镜头，露出额头和下巴后重拍。',
+      'MULTIPLE_FACES' => '照片里有多张人脸，这一张不能用。请确保画面里只有你自己后重拍。',
       'REGION_TOO_SMALL' => '面部区域太小，请靠近一些并保持光线均匀。',
       'BAD_PASSWORD' || 'USER_NOT_FOUND' => '用户名或密码不正确，请检查后重试。',
       'INTERNAL' => '电脑暂时未能完成检测，请稍后重试。',

@@ -1,4 +1,4 @@
-﻿"""检测接口 — backend/routers/assessment.py
+"""检测接口 — backend/routers/assessment.py
 
 **全部接口都需要令牌**，并且对"某一条记录"的访问必须做**归属校验**：
 只校验令牌是不够的 —— 拿着自己的合法令牌去改 id 就能看别人的脸，是典型越权。
@@ -193,6 +193,10 @@ async def create_assessment(
             payload = await run_in_threadpool(func)
         except svc.NoFaceError as e:
             raise _err(422, e.code, str(e))
+        except svc.MultipleFacesError as e:
+            # 多脸必须是 422「你的输入有问题」（可重拍纠正），
+            # 不能落进 AssessmentError 的 500「服务器出错」。
+            raise _err(422, e.code, str(e))
         except svc.RegionTooSmallError as e:
             raise _err(422, e.code, str(e))
         except svc.DecodeError as e:
@@ -272,6 +276,10 @@ async def create_assessment_burst(
         try:
             payload = await run_in_threadpool(func)
         except svc.NoFaceError as e:
+            raise _err(422, e.code, str(e))
+        except svc.MultipleFacesError as e:
+            # 多脸必须是 422「你的输入有问题」（可重拍纠正），
+            # 不能落进 AssessmentError 的 500「服务器出错」。
             raise _err(422, e.code, str(e))
         except svc.RegionTooSmallError as e:
             raise _err(422, e.code, str(e))

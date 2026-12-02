@@ -22,7 +22,10 @@ MAX_ROLL_DEG = 20.0           # 左右眼连线倾角上限
 
 MESSAGES = {
     'no_face': ('NO_FACE', '未检测到人脸。请正对镜头、光线均匀、不要遮挡面部。'),
-    'multiple_faces': ('MULTIPLE_FACES', '画面里有多张人脸。请保证只有你自己在取景框内。'),
+    'multiple_faces': ('MULTIPLE_FACES',
+                       '照片里检测到 {count} 张人脸，这一张不能用。'
+                       '皮肤检测只分析单人正脸，请确保画面里只有你自己'
+                       '（包括避免镜子、海报、屏幕里出现人脸）后重拍。'),
     'too_small': ('IMAGE_TOO_SMALL', '图片分辨率过低（短边需 ≥ {min} 像素）。请靠近或换更高清的照片。'),
     'blurry': ('IMAGE_BLURRY', '照片偏糊（清晰度 {value:.0f} < {min:.0f}）。请拿稳手机、对焦后重拍。'),
     'overexposed': ('OVEREXPOSED', '画面过曝（高光像素占 {value:.0%}）。请避开强光或背对光源。'),
@@ -80,7 +83,8 @@ def check(img, landmarks=None, face_count: int | None = None) -> dict:
             violations.append({'code': code, 'key': 'face', 'message': msg})
         elif face_count > 1:
             code, msg = MESSAGES['multiple_faces']
-            violations.append({'code': code, 'key': 'multiple_faces', 'message': msg})
+            violations.append({'code': code, 'key': 'multiple_faces',
+                               'message': msg.format(count=face_count)})
 
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
 

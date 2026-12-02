@@ -118,6 +118,10 @@ class AssessmentController(QObject):
 
         except svc.NoFaceError as e:
             on_error(str(e))
+        except svc.MultipleFacesError as e:
+            # 多人照片是用户可纠正的输入问题，不能落进下面的通用异常
+            # 变成「分析过程异常」——那样用户不知道该怎么改。
+            on_error(str(e))
         except svc.RegionTooSmallError as e:
             on_error(str(e))
         except svc.DecodeError as e:

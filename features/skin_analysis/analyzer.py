@@ -45,11 +45,23 @@ def _anchors():
 
 
 # ====================== 1. 面部关键点提取 ======================
-def get_landmarks(img, detector):
-    """MediaPipe Tasks API: 使用 FaceLandmarker 提取 478 个面部关键点"""
+def detect_faces(img, detector):
+    """MediaPipe Tasks API: 提取面部关键点 **并返回真实人脸数**。
+
+    返回 `(pts, h, w, face_count)`：
+      · `pts` 为**第一张**人脸的 478 个点（多脸时调用方必须先拒绝，不能直接用）
+      · `face_count` 是检测器在画面里找到的人脸总数
+
+    之所以单独开这个函数而不是改 `get_landmarks` 的返回值：后者被测试与
+    其他调用方按三元组解包，改签名会连带打断它们。`get_landmarks` 现在只是
+    本函数的薄包装。
+
+    ⚠️ `face_count` 受检测器 `num_faces` 上限约束：若检测器配成 `num_faces=1`，
+    这里永远只会返回 1，多脸就永远发现不了（这正是本次修复前的状态）。
+    """
     try:
         if img is None or img.size == 0:
-            return None, 0, 0
+            return None, 0, 0, 0
         h, w = img.shape[:2]
         img_rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
@@ -57,15 +69,25 @@ def get_landmarks(img, detector):
         mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=img_rgb)
         result = detector.detect(mp_image)
 
-        if not result.face_landmarks:
-            return None, h, w
-        landmarks = result.face_landmarks[0]
+        faces = getattr(result, 'face_landmarks', None) or []
+        if not faces:
+            return None, h, w, 0
+        landmarks = faces[0]
         pts = np.array([[int(lm.x * w), int(lm.y * h)] for lm in landmarks], dtype=np.int32)
-        return pts, h, w
+        return pts, h, w, len(faces)
     except Exception as e:
         _safe_print(f"[CV引擎] 人脸关键点检测失败: {e}")
         _safe_print(traceback.format_exc())
-        return None, 0, 0
+        return None, 0, 0, 0
+
+
+def get_landmarks(img, detector):
+    """兼容旧签名的包装：只取关键点，丢弃人脸数。
+
+    需要判断"画面里有几个人"时必须用 `detect_faces`，不要用这个。
+    """
+    pts, h, w, _face_count = detect_faces(img, detector)
+    return pts, h, w
 
 
 # ====================== 2. 精准面部区域分割 ======================

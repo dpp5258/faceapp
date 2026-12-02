@@ -34,10 +34,11 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from features.skin_analysis.analyzer import (          # noqa: E402
-    analyze_skin, build_analysis_report, calculate_score, create_face_region_masks, get_landmarks,
+    analyze_skin, build_analysis_report, calculate_score, create_face_region_masks,
+    detect_faces, get_landmarks,
 )
 from features.skin_analysis.config import (            # noqa: E402
-    NORMALIZE_LONG_EDGE, REGION_WEIGHTS, WEIGHTS,
+    DETECT_NUM_FACES, NORMALIZE_LONG_EDGE, REGION_WEIGHTS, WEIGHTS,
 )
 from features.skin_analysis.schemas import AnalysisReport, RegionResult   # noqa: E402
 from features.skin_analysis import calibration as _calibration   # noqa: E402
@@ -64,6 +65,18 @@ class NoFaceError(AssessmentError):
     code = 'NO_FACE'
 
 
+class MultipleFacesError(AssessmentError):
+    """画面里不止一张脸 —— 必须**拒绝**，不能挑一张打分。
+
+    皮肤检测的四区域是按"第一张脸"的关键点划分的。画面里有别人时，
+    第一张脸可能是路人、也可能是侧脸更小的那个人，分出来的区域对不上
+    用户自己的脸；更关键的是，库里这条记录会被当成"这个人的一次测量"，
+    从而污染他的趋势曲线。所以这里一律拒绝，不做"取最大脸"之类的猜测。
+    """
+
+    code = 'MULTIPLE_FACES'
+
+
 class RegionTooSmallError(AssessmentError):
     code = 'REGION_TOO_SMALL'
 
@@ -74,6 +87,13 @@ class DecodeError(AssessmentError):
 
 class LowQualityError(AssessmentError):
     code = 'LOW_QUALITY'
+
+
+def _multiple_faces_msg(face_count: int) -> str:
+    """多人照片的统一中文提示（服务层与 API 层共用同一句，避免两处措辞不一致）。"""
+    n = f'{face_count} 张' if face_count > 1 else '多张'
+    return (f'照片里检测到 {n}人脸，这一张不能用。皮肤检测只分析单人正脸，'
+            f'请确保画面里只有你自己（包括避免镜子、海报、屏幕里出现人脸），然后重拍。')
 
 
 # ══════════════════════════════════════════════════════════
@@ -111,7 +131,7 @@ def get_detector():
         options = FaceLandmarkerOptions(
             base_options=BaseOptions(model_asset_buffer=model_bytes),
             running_mode=RunningMode.IMAGE,
-            num_faces=1,
+            num_faces=DETECT_NUM_FACES,
             min_face_detection_confidence=0.5,
         )
         _detector = FaceLandmarker.create_from_options(options)
@@ -253,7 +273,7 @@ def score(img: np.ndarray, gender: str = 'female', normalize: bool = True,
     Returns:
         {'scores', 'image', 'analysis_edge', 'landmarks', 'quality', 'report'}
     Raises:
-        NoFaceError / RegionTooSmallError / AssessmentError
+        NoFaceError / MultipleFacesError / RegionTooSmallError / AssessmentError
     """
     if gender not in ('male', 'female'):
         gender = 'female'
@@ -262,9 +282,11 @@ def score(img: np.ndarray, gender: str = 'female', normalize: bool = True,
 
     detector = get_detector()                  # 必须在推理锁之前
     with _infer_lock:
-        pts, gh, gw = get_landmarks(analysis_image, detector)
+        pts, gh, gw, face_count = detect_faces(analysis_image, detector)
         if pts is None or len(pts) == 0:
             raise NoFaceError('未检测到人脸，请使用正脸、清晰、光线均匀的照片')
+        if face_count > 1:
+            raise MultipleFacesError(_multiple_faces_msg(face_count))
         region_mask = create_face_region_masks(pts, gh, gw)
         if region_mask is None:
             raise RegionTooSmallError('面部区域分割失败')
@@ -274,7 +296,7 @@ def score(img: np.ndarray, gender: str = 'female', normalize: bool = True,
         raise AssessmentError(f'皮肤分析整体失败：{report.error}')
 
     scores = _effective_scores(report)
-    quality = quality_service.check(analysis_image, landmarks=pts, face_count=1) \
+    quality = quality_service.check(analysis_image, landmarks=pts, face_count=face_count) \
         if with_quality else None
 
     return {'scores': scores, 'image': analysis_image, 'analysis_edge': edge,
@@ -298,11 +320,18 @@ def frame_raws(img: np.ndarray, gender: str = 'female') -> dict | None:
     """单帧 → {区域: {指标: raw}}。
 
     四区域不全 / 无人脸 / 整体失败都返回 None（这一帧被跳过，不参与中位数）。
+
+    **多脸是例外：直接抛 `MultipleFacesError`，不返回 None。**
+    因为返回 None 会被 `analyze_burst` 当成"这帧质量不行"静默跳过，
+    3 帧全是双人照时会退化成"所有帧都没能检测出完整人脸"，
+    用户看到的原因完全跑偏。
     """
     analysis_image, _edge = prepare_image(img)
     detector = get_detector()
     with _infer_lock:
-        pts, gh, gw = get_landmarks(analysis_image, detector)
+        pts, gh, gw, face_count = detect_faces(analysis_image, detector)
+        if face_count > 1:
+            raise MultipleFacesError(_multiple_faces_msg(face_count))
         if pts is None or len(pts) == 0:
             return None
         mask = create_face_region_masks(pts, gh, gw)
@@ -371,6 +400,7 @@ def analyze_burst(images: list, user_id: int, gender: str = 'female',
         images: 多张图片的原始字节（建议 3~5 张，同一姿势连拍）
         filenames: 与 images 对应的文件名（用于取扩展名）
     Raises:
+        MultipleFacesError: **任意一帧**出现多张人脸（整组拒绝，不做部分采用）
         NoFaceError: 一帧都没检测到人脸
         RegionTooSmallError: 有效帧数不足一半
     """
