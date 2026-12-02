@@ -30,6 +30,11 @@ ENV/
 
 # 数据库文件（含用户数据）
 databases/*.db
+# SQLite WAL 模式的运行时旁路文件：会随写入变化，且含未 checkpoint 的数据。
+# 只写 *.db 是不够的 —— `git add -A` 会把这两个一起提交（曾误提交过一次）。
+databases/*.db-shm
+databases/*.db-wal
+databases/*.db-journal
 
 # 用户上传文件
 uploads/*
