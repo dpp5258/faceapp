@@ -17,7 +17,7 @@ from views.register_window import RegisterWindow
 class LoginWindow(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("AI颜值社交 - 登录")
+        self.setWindowTitle("皮肤检测 · 登录")
         self.resize(400, 500)
         
         # 应用全局样式
@@ -40,7 +40,10 @@ class LoginWindow(QWidget):
         card_layout.addWidget(title)
         
         # 副标题
-        subtitle = QLabel("人脸识别 · 颜值测评 · 安全社交")
+        # P5-7：原文案是「人脸识别 · 颜值测评 · 安全社交」，
+        # 三处都在说已不存在的东西 —— 人脸登录从未实现（见 03 文档 A4）、
+        # 产品从颜值转向皮肤检测、社交功能已在 P5-5 裁掉。
+        subtitle = QLabel("局域网协同 · 手机拍摄 · 电脑分析")
         subtitle.setObjectName("subtitle_label")
         subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
         card_layout.addWidget(subtitle)

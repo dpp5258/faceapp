@@ -1,11 +1,16 @@
 """
 个人中心页（普通用户）
-功能：头像展示、个人信息管理、历史记录入口
+功能：个人信息展示、编辑资料、修改密码、背景音乐开关、退出登录
+
+P5-7 清理掉的死 UI：
+  · 「📜 历史记录」按钮 —— 对应页面已在 P5-5 删除，点下去只会弹「功能开发中」
+  · 「我的发布 / 我的收藏 / 消息通知」三个菜单项 —— 同属已裁掉的社交功能，全是空壳
+  · admin 专属菜单分支 —— 管理员进 AdminWindow，不会走到这里
 """
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QLabel, QPushButton, QHBoxLayout, 
-    QListWidget, QFrame, QMessageBox, QFileDialog
+    QListWidget, QFrame, QMessageBox
 )
 from PyQt6.QtCore import Qt
 from ..styles.style_manager import apply_global_style
@@ -96,11 +101,6 @@ class ProfilePage(QWidget):
         btn_change_password.clicked.connect(self.change_password)
         btn_layout.addWidget(btn_change_password)
         
-        btn_view_history = QPushButton("📜 历史记录")
-        btn_view_history.setFixedHeight(40)
-        btn_view_history.clicked.connect(self.view_history)
-        btn_layout.addWidget(btn_view_history)
-        
         # 添加背景音乐控制按钮
         from utils.bgm_manager import BGMManager
         self.bgm_manager = BGMManager()
@@ -121,13 +121,10 @@ class ProfilePage(QWidget):
         
         self.function_list = QListWidget()
 
-        # P5-6：管理员登录后会进入 AdminWindow，不会走到这里，
-        # 所以原来的 admin 专属菜单（系统公告历史等）连同 handle_menu_click
-        # 里的 admin 分支一并删掉了 —— 那几项删除后只剩"功能开发中…"的空壳。
+        # P5-7：只剩三项真正能用的。
+        # 原来还有「我的发布 / 我的收藏 / 消息通知」，对应的社交功能已在 P5-5 删除，
+        # 点下去只会弹「功能开发中…」，属于纯空壳，已移除。
         self.function_list.addItems([
-            "📝 我的发布",
-            "⭐ 我的收藏",
-            "🔔 消息通知",
             "❓ 帮助与反馈",
             "🎵 背景音乐开关",
             "🚪 退出登录"
@@ -201,21 +198,11 @@ class ProfilePage(QWidget):
         dialog = ChangePasswordDialog(self.user_info['id'], self)
         dialog.exec()
     
-    def view_history(self):
-        """查看历史记录"""
-        QMessageBox.information(self, "提示", "历史记录功能开发中...")
-    
     def handle_menu_click(self, item):
-        """处理菜单点击事件（P5-6：已无 admin 分支，管理员走 AdminWindow）"""
+        """处理菜单点击事件（只有三项真正可用）"""
         text = item.text()
 
-        if "我的发布" in text:
-            QMessageBox.information(self, "提示", "我的发布功能开发中...")
-        elif "我的收藏" in text:
-            QMessageBox.information(self, "提示", "收藏功能开发中...")
-        elif "消息通知" in text:
-            QMessageBox.information(self, "提示", "消息通知功能开发中...")
-        elif "帮助与反馈" in text:
+        if "帮助与反馈" in text:
             QMessageBox.information(self, "帮助", "如有问题请联系管理员")
         elif "背景音乐" in text:
             self.toggle_bgm()

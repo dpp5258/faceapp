@@ -1,6 +1,6 @@
 """
 首页组件（普通用户）
-功能：面部颜值测评 + 上次测评结果
+功能：皮肤检测 + 上次测评结果
 """
 
 import os
@@ -108,7 +108,7 @@ class HomePage(QWidget):
         self.last_result_card.setObjectName("card_frame")
         last_layout = QHBoxLayout(self.last_result_card)
         last_layout.addWidget(QLabel("上次测评结果"))
-        self.last_score_label = QLabel("颜值分: --")
+        self.last_score_label = QLabel("综合分: --")
         self.last_skin_label = QLabel("肤质: --")
         self.last_time_label = QLabel("时间: --")
         last_layout.addWidget(self.last_score_label)
@@ -262,11 +262,11 @@ class HomePage(QWidget):
                     else record['beauty_score']
                 skin_type = record['skin_type'] or '暂无'
                 created = record['create_time']
-                self.last_score_label.setText(f"颜值分: {score if score is not None else '暂无'}")
+                self.last_score_label.setText(f"综合分: {score if score is not None else '暂无'}")
                 self.last_skin_label.setText(f"肤质: {skin_type}")
                 self.last_time_label.setText(f"时间: {str(created)[:19] if created else '--'}")
             else:
-                self.last_score_label.setText("颜值分: 暂无")
+                self.last_score_label.setText("综合分: 暂无")
                 self.last_skin_label.setText("肤质: 暂无")
                 self.last_time_label.setText("时间: --")
         except Exception as e:

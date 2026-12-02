@@ -17,7 +17,7 @@ from Controllers.auth_controller import AuthController
 class RegisterWindow(QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("AI颜值社交 - 注册")
+        self.setWindowTitle("皮肤检测 · 注册")
         self.resize(400, 550)
         
         # 应用全局样式
@@ -40,8 +40,8 @@ class RegisterWindow(QWidget):
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         card_layout.addWidget(title)
         
-        # 副标题
-        subtitle = QLabel("加入 AI 颜值社交，开启美丽之旅")
+        # 副标题（P5-7：原为「加入 AI 颜值社交，开启美丽之旅」——社交与颜值均已不在定位内）
+        subtitle = QLabel("创建账号后即可在手机端同步你的皮肤记录")
         subtitle.setObjectName("subtitle_label")
         subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
         card_layout.addWidget(subtitle)

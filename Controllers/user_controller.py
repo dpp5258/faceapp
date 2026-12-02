@@ -1,26 +1,32 @@
 """用户控制器 (User Controller) — Controllers/user_controller.py
 
-P5-5 裁剪后**只保留仍被界面调用的 5 个方法**：
+只保留**仍被界面调用**的 3 个方法：
 
-    get_user_info      ← profile_page / edit_profile_dialog
+    get_user_info      ← profile_page / edit_profile_dialog / change_password_dialog
     update_username    ← edit_profile_dialog
     update_phone       ← edit_profile_dialog
-    update_password    ← change_password_dialog
-    update_avatar      ← 个人页头像
 
-原文 551 行里有：
-  · 8 个管理端方法（approve/reject/ban/unban/delete/update_status/get_all/
-    get_users_by_status）—— 对应管理/审核界面已删除，且这 8 个函数在原文件里
-    **每一个都定义了两遍**（约 148 行纯死代码）
-  · `update_face_vector` —— 面部匹配功能已裁掉
+## 删掉的两个方法（P5-7 清理）
 
-⚠️ 字段仍按**位置**取用（user[0..7]）。这是因为 `models.user_model.get_user_by_id`
-返回的是 `SELECT *` 的元组。**不要删 users.face_vector 列**，否则整条元组前移，
-role 会被当成 status 读。
+| 方法 | 为什么删 |
+|---|---|
+| `update_password` | 直接拿 `user[2] != old_password` 做**明文比对**。密码早已是 PBKDF2 哈希，哈希账号即使输对旧密码也会提示「旧密码错误」。Q4 起界面已改走 `AuthController.handle_change_password` → `auth_service.change_password`（哈希校验 + `token_version` 自增让旧令牌失效）。留着只会让人再踩一次 |
+| `update_avatar` | 全项目 0 处调用，且它依赖的 `UserModel.update_avatar` 会写**不存在的 `avatar` 列**，一调就 `no such column`。个人页也没有头像控件 |
+
+## 历史（P5-5 裁剪）
+
+原文 551 行里还有 8 个管理端方法（approve/reject/ban/unban/delete/
+update_status/get_all/get_users_by_status），对应界面已删除，且**每个都定义了两遍**
+（约 148 行纯死代码）。管理端在 P5-6 按最小范围重建，
+数据访问走 `Controllers/admin_controller.py`，不回到这里。
+
+⚠️ 字段仍按**位置**取用（`user[0..7]`），因为 `UserModel.get_user_by_id`
+返回 `SELECT *` 元组。**不要删 `users.face_vector` 列**，否则整条元组前移，
+`role` 会被当成 `status` 读。
 """
 
-import sys
 import os
+import sys
 
 # 将项目根目录添加到路径，确保能导入 models
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -91,7 +97,7 @@ class UserController:
                 )
                 return True, "用户名修改成功"
             return False, "用户名修改失败"
-        except Exception as e:
+        except Exception as e:                                # noqa: BLE001
             return False, f"修改失败: {str(e)}"
 
     @staticmethod
@@ -119,62 +125,5 @@ class UserController:
                 )
                 return True, "手机号更新成功"
             return False, "手机号更新失败"
-        except Exception as e:
-            return False, f"更新失败: {str(e)}"
-
-    @staticmethod
-    def update_password(user_id, old_password, new_password):
-        """
-        修改密码
-        :param user_id: 用户ID
-        :param old_password: 旧密码
-        :param new_password: 新密码
-        :return: (bool, str) - 是否成功, 提示信息
-        """
-        if not old_password or not new_password:
-            return False, "密码不能为空"
-
-        if len(new_password) < 6:
-            return False, "新密码至少需要6个字符"
-
-        try:
-            user = UserModel.get_user_by_id(user_id)
-            if not user:
-                return False, "用户不存在"
-
-            if user[2] != old_password:  # user[2] 是 password
-                return False, "旧密码错误"
-
-            success = UserModel.update_password(user_id, new_password)
-
-            if success:
-                SecurityLogModel.create_log(user_id, 'change_password', '修改密码')
-                return True, "密码修改成功"
-            return False, "密码修改失败"
-        except Exception as e:
-            return False, f"修改失败: {str(e)}"
-
-    @staticmethod
-    def update_avatar(user_id, avatar_path):
-        """
-        更新头像
-        :param user_id: 用户ID
-        :param avatar_path: 头像路径
-        :return: (bool, str) - 是否成功, 提示信息
-        """
-        if not avatar_path:
-            return False, "请选择头像图片"
-
-        try:
-            success = UserModel.update_avatar(user_id, avatar_path)
-
-            if success:
-                SecurityLogModel.create_log(
-                    user_id,
-                    'update_avatar',
-                    f'更新头像: {avatar_path}'
-                )
-                return True, "头像更新成功"
-            return False, "头像更新失败"
-        except Exception as e:
+        except Exception as e:                                # noqa: BLE001
             return False, f"更新失败: {str(e)}"
