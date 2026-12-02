@@ -152,7 +152,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       subtitle: const Text('每一次记录，都有迹可循'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _info('关于 SkinTrack',
-                          'SkinTrack · 肌肤长期记录\n\n基于照片中的痘痘、纹理、泛红和均匀度特征进行评分，手机负责拍摄与展示，电脑负责计算与保存。\n\n持续记录时请保持光线、距离、采集帧数和算法版本一致。单次分数会受到拍摄条件影响。\n\n移动端版本 0.3.0'))),
+                          'SkinTrack · 肌肤长期记录\n\n基于照片中的痘痘、纹理、泛红和均匀度特征进行评分，手机负责拍摄与展示，电脑负责计算与保存。\n\n持续记录时请保持光线、距离、采集帧数和算法版本一致。单次分数会受到拍摄条件影响。\n\n移动端版本 0.4.0'))),
               const SizedBox(height: 32),
               OutlinedButton(
                   onPressed: _busy ? null : _logout,

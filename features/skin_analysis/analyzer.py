@@ -91,6 +91,27 @@ def get_landmarks(img, detector):
 
 
 # ====================== 2. 精准面部区域分割 ======================
+
+# MediaPipe FaceMesh 唇部关键点（外环 + 内环合并）。
+#
+# 为什么必须扣掉：下巴的多边形是按关键点围出来的，**会把嘴唇包进去**。
+# 而嘴唇恰好满足痘痘/泛红的判据（比周围皮肤"又红又暗"），于是被当成
+# 一片炎症性丘疹 —— 实测下巴痘痘 raw 长期落在 7.4~11.6，
+# 而人群最差锚点才 7.36，导致下巴痘痘分**恒为 0**。
+#
+# 用 `cv2.convexHull` 而不是按环顺序 fillPoly：凸包与顶点排列无关，
+# 绝不会画出自交的越界形状（第一版试验就是因为环顺序错，扣嘴唇时
+# 把脸颊一起扣掉了，反而让脸颊指标也变差）。
+LIP_LANDMARKS = (
+    # 外环
+    61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291,
+    409, 270, 269, 267, 0, 37, 39, 40, 185,
+    # 内环
+    78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308,
+    95, 88, 178, 87, 14, 317, 402, 318, 324,
+)
+
+
 def create_face_region_masks(pts, h, w):
     try:
         mask = np.zeros((h, w), dtype=np.uint8)
@@ -116,6 +137,11 @@ def create_face_region_masks(pts, h, w):
         cv2.fillPoly(mask, [chin], 4)
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+
+        # 扣掉嘴唇：必须放在形态学闭运算**之后**，
+        # 否则闭运算会把刚挖掉的洞重新填回一部分。
+        lip = cv2.convexHull(pts[list(LIP_LANDMARKS)].astype(np.int32))
+        cv2.fillPoly(mask, [lip], 0)
         return mask
     except Exception as e:
         _safe_print(f"[CV引擎] 区域分割失败: {e}")

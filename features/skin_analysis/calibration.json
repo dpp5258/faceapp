@@ -1,6 +1,6 @@
 {
-  "algorithm_version": "cv-1.3.0",
-  "source": "temp\\archive\\skin_type_classification_dataset (1136 张四区域完整样本)",
+  "algorithm_version": "cv-1.4.0",
+  "source": "temp\\archive\\skin_type_classification_dataset (3863 张四区域完整样本)",
   "confidence": "multi-subject-population",
   "mode": "population-p10/p90",
   "note": "人群模式：good/bad 取样本 p10/p90，分数≈人群百分位（50≈人群中间）。样本量足够但**不含同人多时段**，因此不能用于验证趋势，只能用于让分数跨人可解释。",
@@ -8,52 +8,52 @@
     "good": 10.0,
     "bad": 90.0
   },
-  "sample_count": 1136,
-  "created_at": "2026-12-02 00:56:36",
+  "sample_count": 3863,
+  "created_at": "2026-12-02 23:58:48",
   "metrics": {
     "acne": {
-      "good": 0.7025,
-      "median": 2.9365,
-      "bad": 7.3607,
+      "good": 0.1158,
+      "median": 1.61,
+      "bad": 6.2943,
       "direction": "lower_is_better",
-      "noise_p10": 0.7025,
-      "noise_p90": 7.3607,
+      "noise_p10": 0.1158,
+      "noise_p90": 6.2943,
       "mode": "population-p10/p90",
       "expected_noise_points": 50.0,
-      "n": 1136
+      "n": 3863
     },
     "pore": {
-      "good": 0.8332,
-      "median": 1.3058,
-      "bad": 2.319,
+      "good": 0.8185,
+      "median": 1.269,
+      "bad": 2.2885,
       "direction": "lower_is_better",
-      "noise_p10": 0.8332,
-      "noise_p90": 2.319,
+      "noise_p10": 0.8185,
+      "noise_p90": 2.2885,
       "mode": "population-p10/p90",
       "expected_noise_points": 50.0,
-      "n": 1136
+      "n": 3863
     },
     "red": {
-      "good": 8.487,
-      "median": 13.5227,
-      "bad": 19.5023,
+      "good": 7.3981,
+      "median": 12.6815,
+      "bad": 18.7314,
       "direction": "lower_is_better",
-      "noise_p10": 8.487,
-      "noise_p90": 19.5023,
+      "noise_p10": 7.3981,
+      "noise_p90": 18.7314,
       "mode": "population-p10/p90",
       "expected_noise_points": 50.0,
-      "n": 1136
+      "n": 3863
     },
     "even": {
-      "good": 15.3592,
-      "median": 23.1568,
-      "bad": 38.447,
+      "good": 14.9944,
+      "median": 22.655,
+      "bad": 38.3985,
       "direction": "lower_is_better",
-      "noise_p10": 15.3592,
-      "noise_p90": 38.447,
+      "noise_p10": 14.9944,
+      "noise_p90": 38.3985,
       "mode": "population-p10/p90",
       "expected_noise_points": 50.0,
-      "n": 1136
+      "n": 3863
     }
   }
 }

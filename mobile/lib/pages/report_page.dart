@@ -27,6 +27,22 @@ class ReportPage extends StatelessWidget {
             children: [
               ScoreSummary(item),
               const SizedBox(height: 12),
+              // 区域不全时必须明说「这个分数不能和以往比」。
+              // 综合分是按**有效区域**重归一化的：缺的正好是低分区域时总分会被抬高
+              // （实测缺最低分的左脸颊 58.5 → 70.7）。不提示的话，用户会以为皮肤变好了。
+              if (result['quality_flag'] == 'partial' ||
+                  result['quality_flag'] == 'low_quality')
+                Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: MessageCard(
+                        title: '这次的分数不能和以往比较',
+                        icon: Icons.info_outline,
+                        message: result['quality_flag'] == 'partial'
+                            ? '本次只完整测到 ${result['valid_regions'] ?? '—'} 个区域（共 4 个）。'
+                                '缺区域时综合分只按测到的区域重算，数值会偏高，'
+                                '不会进入趋势。建议在相同光线下重拍一次。'
+                            : '本次有区域或指标计算失败，分数仅供参考，不进入趋势。'
+                                '建议换到均匀光线、正对镜头重拍。')),
               Wrap(spacing: 12, runSpacing: 4, children: [
                 QuietLabel('记录 #${item.id ?? '—'}'),
                 QuietLabel('${result['frame_count'] ?? 1} 帧采集'),
