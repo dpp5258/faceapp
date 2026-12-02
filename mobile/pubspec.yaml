@@ -1,0 +1,22 @@
+name: faceapp_mobile
+description: FaceApp 手机端（皮肤检测局域网客户端）
+publish_to: "none"
+version: 0.2.0+2
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.4.0                # HTTP + 上传进度 + 拦截器
+  image_picker: ^1.0.7       # 拍照 / 相册（自带 maxWidth/imageQuality，够用来压体积）
+  shared_preferences: ^2.2.2 # 存服务器地址与令牌
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true

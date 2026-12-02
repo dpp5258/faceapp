@@ -17,11 +17,19 @@ class RegionResult:
     red_score: float = 0.0      # 泛红评分 (0-100)
     even_score: float = 0.0     # 均匀度评分 (0-100)
     total_score: float = 0.0    # 该区域加权综合分
+    detected: bool = False      # 该区域是否**成功检测**（与"得分高低"无关）
+    failed_metrics: tuple = ()  # 计算失败的指标名，如 ('acne',)；空表示四项都成功
+    pixel_count: int = 0        # 该区域有效像素数
 
     @property
     def is_valid(self) -> bool:
-        """该区域是否成功检测"""
-        return self.total_score > 0
+        """该区域是否可用于评分。
+
+        ⚠️ 语义已修正：原实现用 `total_score > 0` 判断，会把
+        「计算异常被吞→得分凑巧为 0」和「区域确实没检测到」混为一谈；
+        现在只看显式的 `detected` 标记。
+        """
+        return bool(self.detected)
 
 
 @dataclass
@@ -34,10 +42,14 @@ class AnalysisReport:
     face_score: float = 0.0      # 整张面部加权综合分
     gender: str = "female"
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
+    error: str = ""              # 非空表示整体分析失败，调用方**不得**当成有效结果入库
+    failed_regions: tuple = ()   # 整区失败的区域名（区域内指标计算全部失败）
 
     @property
     def is_valid(self) -> bool:
-        """是否四个区域都检测成功"""
+        """是否四个区域都检测成功且无整体错误"""
+        if self.error:
+            return False
         return all([
             self.forehead is not None,
             self.right_cheek is not None,

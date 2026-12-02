@@ -1,0 +1,635 @@
+{
+  "tag": "v4_p05_final",
+  "algorithm_version": "cv-1.2.0",
+  "gender": "female",
+  "created_at": "2026-12-01 22:54:25",
+  "fixture_subdir": "same_person",
+  "stability": {
+    "sample_count": 12,
+    "skin_score": {
+      "min": 44.9,
+      "max": 56.5,
+      "mean": 50.06,
+      "range": 11.6,
+      "std": 2.92
+    },
+    "acne_score": {
+      "min": 43.1,
+      "max": 58.5,
+      "mean": 50.63,
+      "range": 15.4,
+      "std": 3.83
+    },
+    "pore_score": {
+      "min": 44.0,
+      "max": 57.6,
+      "mean": 49.75,
+      "range": 13.6,
+      "std": 3.7
+    },
+    "redness_score": {
+      "min": 33.9,
+      "max": 56.5,
+      "mean": 48.53,
+      "range": 22.6,
+      "std": 5.44
+    },
+    "uniform_score": {
+      "min": 42.3,
+      "max": 68.9,
+      "mean": 51.22,
+      "range": 26.6,
+      "std": 6.27
+    }
+  },
+  "items": [
+    {
+      "file": "sp01_20261111175958.png",
+      "sha256": "4490f6d618ba5e7a1a338df2367b81bfecb2f9cada88b3ee16618229fa811852",
+      "w": 517,
+      "h": 580,
+      "skin_score": 49.4,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 51.8,
+        "pore_score": 47.7,
+        "redness_score": 49.3,
+        "uniform_score": 48.3
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 60.9,
+          "pore_score": 47.9,
+          "red_score": 56.4,
+          "even_score": 40.7,
+          "total_score": 52.1
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 57.2,
+          "pore_score": 43.7,
+          "red_score": 45.1,
+          "even_score": 37.2,
+          "total_score": 46.7
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 64.8,
+          "pore_score": 52.6,
+          "red_score": 55.8,
+          "even_score": 70.6,
+          "total_score": 60.5
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 0.0,
+          "pore_score": 45.6,
+          "red_score": 32.7,
+          "even_score": 38.6,
+          "total_score": 27.9
+        }
+      }
+    },
+    {
+      "file": "sp02_20261111180256.png",
+      "sha256": "039b96ab10fc9add41d0eb3388de49cfcb452165a7d920539ecba175dee02ae8",
+      "w": 826,
+      "h": 948,
+      "skin_score": 47.8,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 53.5,
+        "pore_score": 44.3,
+        "redness_score": 50.1,
+        "uniform_score": 42.3
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 60.9,
+          "pore_score": 41.8,
+          "red_score": 52.8,
+          "even_score": 36.3,
+          "total_score": 48.6
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 61.0,
+          "pore_score": 37.2,
+          "red_score": 50.3,
+          "even_score": 30.4,
+          "total_score": 45.6
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 65.8,
+          "pore_score": 52.8,
+          "red_score": 57.4,
+          "even_score": 59.7,
+          "total_score": 59.0
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 1.4,
+          "pore_score": 46.0,
+          "red_score": 30.6,
+          "even_score": 41.3,
+          "total_score": 28.6
+        }
+      }
+    },
+    {
+      "file": "sp03_20261111180302.png",
+      "sha256": "36f8b84975a7030563e932b5227bb1828c09bebc015492af5a89cfe03e6f3744",
+      "w": 826,
+      "h": 997,
+      "skin_score": 49.0,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 51.8,
+        "pore_score": 44.0,
+        "redness_score": 50.2,
+        "uniform_score": 51.1
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 61.7,
+          "pore_score": 52.0,
+          "red_score": 55.4,
+          "even_score": 59.0,
+          "total_score": 57.0
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 58.1,
+          "pore_score": 30.4,
+          "red_score": 46.1,
+          "even_score": 36.3,
+          "total_score": 43.0
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 56.7,
+          "pore_score": 49.2,
+          "red_score": 55.2,
+          "even_score": 60.6,
+          "total_score": 54.9
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 12.7,
+          "pore_score": 47.2,
+          "red_score": 39.9,
+          "even_score": 48.8,
+          "total_score": 35.7
+        }
+      }
+    },
+    {
+      "file": "sp04_20261111180525.png",
+      "sha256": "6793798cd99c5e4b37a8f92a77eabc8e0d9dfc433781a551fdd00acc5a9578dd",
+      "w": 798,
+      "h": 979,
+      "skin_score": 48.1,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 48.5,
+        "pore_score": 47.0,
+        "redness_score": 49.9,
+        "uniform_score": 47.2
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 62.3,
+          "pore_score": 53.0,
+          "red_score": 60.2,
+          "even_score": 50.1,
+          "total_score": 56.6
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 39.7,
+          "pore_score": 36.0,
+          "red_score": 44.3,
+          "even_score": 31.4,
+          "total_score": 37.9
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 65.8,
+          "pore_score": 52.9,
+          "red_score": 55.2,
+          "even_score": 60.8,
+          "total_score": 58.8
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 8.4,
+          "pore_score": 47.3,
+          "red_score": 33.3,
+          "even_score": 46.7,
+          "total_score": 32.7
+        }
+      }
+    },
+    {
+      "file": "sp05_20261111181515.png",
+      "sha256": "edf856561d96f6e979aaa1013e47a81af352b12484cb9a4fc676a1af500af29c",
+      "w": 810,
+      "h": 1021,
+      "skin_score": 50.2,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 50.6,
+        "pore_score": 49.3,
+        "redness_score": 47.4,
+        "uniform_score": 53.8
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 60.0,
+          "pore_score": 46.6,
+          "red_score": 54.0,
+          "even_score": 43.3,
+          "total_score": 51.4
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 56.2,
+          "pore_score": 43.2,
+          "red_score": 51.9,
+          "even_score": 44.5,
+          "total_score": 49.1
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 62.4,
+          "pore_score": 57.0,
+          "red_score": 51.0,
+          "even_score": 74.9,
+          "total_score": 61.0
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 0.0,
+          "pore_score": 50.6,
+          "red_score": 20.0,
+          "even_score": 47.5,
+          "total_score": 28.7
+        }
+      }
+    },
+    {
+      "file": "sp06_20261111181642.png",
+      "sha256": "08400f22b0c6f0e9f569fb94feedb4faccafb4b78a86e3cdbdeecd60b5b0cb64",
+      "w": 811,
+      "h": 1087,
+      "skin_score": 51.3,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 52.5,
+        "pore_score": 50.7,
+        "redness_score": 51.4,
+        "uniform_score": 50.2
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 64.2,
+          "pore_score": 57.8,
+          "red_score": 57.0,
+          "even_score": 39.3,
+          "total_score": 55.9
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 52.0,
+          "pore_score": 42.2,
+          "red_score": 46.3,
+          "even_score": 47.6,
+          "total_score": 47.0
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 61.6,
+          "pore_score": 53.9,
+          "red_score": 60.6,
+          "even_score": 65.1,
+          "total_score": 59.8
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 16.0,
+          "pore_score": 49.4,
+          "red_score": 33.9,
+          "even_score": 44.1,
+          "total_score": 35.2
+        }
+      }
+    },
+    {
+      "file": "sp07_20261111181652.png",
+      "sha256": "88b80706c0f9ae5fd107f9000318441839a5900215c105013673636b6ba8c952",
+      "w": 826,
+      "h": 1027,
+      "skin_score": 50.5,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 49.9,
+        "pore_score": 53.0,
+        "redness_score": 45.1,
+        "uniform_score": 53.0
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 59.4,
+          "pore_score": 55.7,
+          "red_score": 51.6,
+          "even_score": 40.5,
+          "total_score": 53.0
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 55.0,
+          "pore_score": 48.0,
+          "red_score": 45.3,
+          "even_score": 55.2,
+          "total_score": 51.0
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 56.5,
+          "pore_score": 55.5,
+          "red_score": 50.9,
+          "even_score": 65.2,
+          "total_score": 56.8
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 10.8,
+          "pore_score": 53.7,
+          "red_score": 22.4,
+          "even_score": 45.2,
+          "total_score": 32.9
+        }
+      }
+    },
+    {
+      "file": "sp08_20261111182031.png",
+      "sha256": "ef2ddcb83651e02c7928419d6dd8f33404681cd5e68cfd72f4fcc866a1dd3e75",
+      "w": 813,
+      "h": 979,
+      "skin_score": 49.8,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 52.7,
+        "pore_score": 47.9,
+        "redness_score": 52.1,
+        "uniform_score": 46.2
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 63.1,
+          "pore_score": 45.0,
+          "red_score": 56.7,
+          "even_score": 30.0,
+          "total_score": 49.8
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 52.2,
+          "pore_score": 42.1,
+          "red_score": 48.3,
+          "even_score": 40.6,
+          "total_score": 46.1
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 65.1,
+          "pore_score": 55.1,
+          "red_score": 61.5,
+          "even_score": 64.8,
+          "total_score": 61.3
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 11.4,
+          "pore_score": 50.1,
+          "red_score": 33.0,
+          "even_score": 47.4,
+          "total_score": 34.5
+        }
+      }
+    },
+    {
+      "file": "sp09_20261111182046.png",
+      "sha256": "8cda23181c6239e76e291072cdce2ed35104e24fc256b0e5d7710f72bafdb3ee",
+      "w": 819,
+      "h": 819,
+      "skin_score": 56.5,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 49.8,
+        "pore_score": 57.6,
+        "redness_score": 52.5,
+        "uniform_score": 68.9
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 64.4,
+          "pore_score": 54.5,
+          "red_score": 58.7,
+          "even_score": 68.5,
+          "total_score": 61.1
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 43.2,
+          "pore_score": 54.4,
+          "red_score": 51.9,
+          "even_score": 43.7,
+          "total_score": 48.4
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 65.0,
+          "pore_score": 65.4,
+          "red_score": 59.5,
+          "even_score": 100.0,
+          "total_score": 71.0
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 8.5,
+          "pore_score": 53.4,
+          "red_score": 29.6,
+          "even_score": 57.6,
+          "total_score": 36.0
+        }
+      }
+    },
+    {
+      "file": "sp10_20261111183343.png",
+      "sha256": "e63110dbca755651ae34fb092d17526a4de59a0b0f4b33eb84722adefa9a92db",
+      "w": 771,
+      "h": 1012,
+      "skin_score": 54.5,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 58.5,
+        "pore_score": 52.3,
+        "redness_score": 56.5,
+        "uniform_score": 49.8
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 62.0,
+          "pore_score": 62.0,
+          "red_score": 61.3,
+          "even_score": 41.5,
+          "total_score": 57.8
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 57.4,
+          "pore_score": 42.2,
+          "red_score": 52.7,
+          "even_score": 35.6,
+          "total_score": 47.5
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 65.6,
+          "pore_score": 54.8,
+          "red_score": 60.5,
+          "even_score": 71.6,
+          "total_score": 62.5
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 40.9,
+          "pore_score": 51.1,
+          "red_score": 48.3,
+          "even_score": 48.4,
+          "total_score": 46.9
+        }
+      }
+    },
+    {
+      "file": "sp11_20261111205111.png",
+      "sha256": "93980299613d8f7084d9704123dafc7bad4a14053e04e0167a7df0a9e97163bc",
+      "w": 822,
+      "h": 1041,
+      "skin_score": 44.9,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 43.1,
+        "pore_score": 51.4,
+        "redness_score": 33.9,
+        "uniform_score": 49.1
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 50.4,
+          "pore_score": 48.5,
+          "red_score": 43.5,
+          "even_score": 41.1,
+          "total_score": 46.6
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 57.1,
+          "pore_score": 49.1,
+          "red_score": 24.5,
+          "even_score": 45.4,
+          "total_score": 45.8
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 35.5,
+          "pore_score": 55.4,
+          "red_score": 35.1,
+          "even_score": 58.5,
+          "total_score": 46.0
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 18.1,
+          "pore_score": 53.0,
+          "red_score": 34.6,
+          "even_score": 50.9,
+          "total_score": 38.4
+        }
+      }
+    },
+    {
+      "file": "sp12_20261111205130.png",
+      "sha256": "a6635466d3be428201ad4cfbc94946814187746975696fadd0432b8aa0bc5c6b",
+      "w": 817,
+      "h": 888,
+      "skin_score": 48.7,
+      "quality_flag": "ok",
+      "valid_regions": 4,
+      "metrics": {
+        "acne_score": 44.9,
+        "pore_score": 51.8,
+        "redness_score": 44.0,
+        "uniform_score": 54.8
+      },
+      "regions": {
+        "forehead": {
+          "valid": true,
+          "acne_score": 53.9,
+          "pore_score": 48.1,
+          "red_score": 46.5,
+          "even_score": 43.6,
+          "total_score": 48.6
+        },
+        "right_cheek": {
+          "valid": true,
+          "acne_score": 38.8,
+          "pore_score": 46.1,
+          "red_score": 37.7,
+          "even_score": 48.5,
+          "total_score": 42.7
+        },
+        "left_cheek": {
+          "valid": true,
+          "acne_score": 65.8,
+          "pore_score": 59.1,
+          "red_score": 55.7,
+          "even_score": 72.2,
+          "total_score": 63.0
+        },
+        "chin": {
+          "valid": true,
+          "acne_score": 0.0,
+          "pore_score": 54.5,
+          "red_score": 29.3,
+          "even_score": 51.0,
+          "total_score": 32.4
+        }
+      }
+    }
+  ]
+}

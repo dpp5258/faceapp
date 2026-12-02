@@ -261,10 +261,15 @@ class HomePage(QWidget):
             from models.assessments_model import AssessmentModel
             record = AssessmentModel.get_latest_assessment_by_user(self.user_id)
             if record:
-                # record: (id, user_id, beauty_score, skin_type, suggestion, image_path, create_time)
-                self.last_score_label.setText(f"颜值分: {record[2]}")
-                self.last_skin_label.setText(f"肤质: {record[3]}")
-                self.last_time_label.setText(f"时间: {record[6][:19] if record[6] else '--'}")
+                # 按**字段名**读取（旧代码用 record[2]/[3]/[6] 位置索引，
+                # 列顺序一变就串位：新库上曾显示"肤质：40.0"并把时间字段当浮点切片）
+                score = record['skin_score'] if record['skin_score'] is not None \
+                    else record['beauty_score']
+                skin_type = record['skin_type'] or '暂无'
+                created = record['create_time']
+                self.last_score_label.setText(f"颜值分: {score if score is not None else '暂无'}")
+                self.last_skin_label.setText(f"肤质: {skin_type}")
+                self.last_time_label.setText(f"时间: {str(created)[:19] if created else '--'}")
             else:
                 self.last_score_label.setText("颜值分: 暂无")
                 self.last_skin_label.setText("肤质: 暂无")

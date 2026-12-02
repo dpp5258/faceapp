@@ -1,82 +1,144 @@
-"""数据库建表脚本 — scripts/create_tables.py (创建 face_system.db 及全部 5 张表)"""
+﻿"""建表脚本 — scripts/create_tables.py
 
-import sqlite3
+**新环境**用这个脚本从零建库；老库升级请用 `scripts/migrate_all.py`。
+结构必须满足 `scripts/schema_spec.py`（由 `schema_check.py` 校验）。
+
+历史教训：上一版脚本与实际库已经漂移（脚本里 `username` 带 CHECK、实库没有），
+所以现在把"完整结构"一次性写全，并配上自动校验。
+
+用法：
+    python scripts/create_tables.py                 # 建到 databases/face_system.db
+    python scripts/create_tables.py --db path.db    # 建到指定路径（测试用）
+"""
+
+from __future__ import annotations
+
+import argparse
 import os
+import sqlite3
+import sys
 
-# 确保数据库文件创建在项目根目录
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, 'databases', 'face_system.db')
-os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+DEFAULT_DB = os.path.join(BASE_DIR, 'databases', 'face_system.db')
 
-# 连接/创建 face_system.db
-conn = sqlite3.connect(DB_PATH)
-# 开启外键约束生效
-conn.execute("PRAGMA foreign_keys = ON")
-cursor = conn.cursor()
+DDL = [
+    # 1. 用户表
+    '''CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        username TEXT NOT NULL UNIQUE,
+        password TEXT NOT NULL,
+        phone TEXT,
+        face_vector TEXT,
+        role TEXT DEFAULT 'user',
+        status TEXT DEFAULT 'approved',
+        create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        token_version INTEGER DEFAULT 0
+    )''',
 
-# 1. 用户表 users
-cursor.execute('''
-CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL UNIQUE CHECK(length(username) > 0 AND length(username) <= 6),
-    password TEXT NOT NULL,
-    phone TEXT,
-    face_vector TEXT,
-    role TEXT DEFAULT 'user',
-    status TEXT DEFAULT 'pending',
-    create_time DATETIME DEFAULT CURRENT_TIMESTAMP
-)
-''')
+    # 2. 测评记录表
+    #
+    # ⚠️ 列顺序必须与"老库升级后的顺序"**完全一致**：
+    #    老库是 v1 建表后由 migrate_v2/v3 追加列，所以顺序是
+    #    「v1 原有 7 列 → v2 追加 11 列 → v3 追加 3 列」。
+    #    之前这里按"好看的顺序"重排过，导致新库与迁移库列序不同，
+    #    而首页用 `SELECT *` + 位置索引读取（record[2]=颜值分、record[3]=肤质、
+    #    record[6]=时间），在新库上直接串位（实测"肤质：40.0"、时间字段浮点切片报错）。
+    #    `tests/test_q3_fixes.py::test_fresh_and_migrated_column_order_match` 守住这条。
+    '''CREATE TABLE IF NOT EXISTS assessments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        beauty_score REAL,
+        skin_type TEXT,
+        suggestion TEXT,
+        image_path TEXT,
+        create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        skin_score REAL,
+        acne_score REAL,
+        pore_score REAL,
+        redness_score REAL,
+        uniform_score REAL,
+        region_metrics TEXT,
+        capture_source TEXT,
+        algorithm_version TEXT,
+        quality_flag TEXT,
+        image_width INTEGER,
+        image_height INTEGER,
+        analysis_edge INTEGER,
+        is_demo INTEGER DEFAULT 0,
+        data_status TEXT,
+        idempotency_key TEXT,
+        frame_count INTEGER DEFAULT 1,
+        FOREIGN KEY (user_id) REFERENCES users (id)
+    )''',
 
-# 2. 人脸测评记录表 assessments
-cursor.execute('''
-CREATE TABLE IF NOT EXISTS assessments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    beauty_score REAL,
-    skin_type TEXT,
-    suggestion TEXT,
-    image_path TEXT,
-    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users (id)
-)
-''')
+    # 3. 安全 / 运行日志
+    '''CREATE TABLE IF NOT EXISTS security_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
+        log_type TEXT NOT NULL,
+        details TEXT,
+        create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users (id)
+    )''',
 
-# 3. 系统公告表 announcements
-cursor.execute('''
-CREATE TABLE IF NOT EXISTS announcements (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    title TEXT NOT NULL,
-    content TEXT NOT NULL,
-    create_time DATETIME DEFAULT CURRENT_TIMESTAMP
-)
-''')
+    # 4~5. 历史表：当前桌面端（管理员公告页）仍在查询，删除代码前必须保留，
+    #      否则新环境启动就报 "no such table: announcements"。
+    '''CREATE TABLE IF NOT EXISTS announcements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        content TEXT NOT NULL,
+        create_time DATETIME DEFAULT CURRENT_TIMESTAMP
+    )''',
+    '''CREATE TABLE IF NOT EXISTS user_posts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        content TEXT NOT NULL,
+        image_path TEXT,
+        status TEXT DEFAULT 'pending',
+        create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users (id)
+    )''',
+]
 
-# 4. 安全日志表 security_logs
-cursor.execute('''
-CREATE TABLE IF NOT EXISTS security_logs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER,
-    log_type TEXT NOT NULL,
-    details TEXT,
-    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users (id)
-)
-''')
+INDEXES = [
+    'CREATE INDEX IF NOT EXISTS idx_assessments_user_time '
+    'ON assessments(user_id, create_time DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_assessments_version '
+    'ON assessments(algorithm_version)',
+    'CREATE INDEX IF NOT EXISTS idx_logs_user_time '
+    'ON security_logs(user_id, create_time DESC)',
+    'CREATE INDEX IF NOT EXISTS idx_users_username ON users(username)',
+    # 幂等键唯一约束：兜住"同键并发提交"的竞态（应用层锁只在单进程内有效）
+    'CREATE UNIQUE INDEX IF NOT EXISTS uq_assessments_idem '
+    'ON assessments(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL',
+]
 
-# 5. 用户发帖表 user_posts（严格按你要求：user_id 必填）
-cursor.execute('''
-CREATE TABLE IF NOT EXISTS user_posts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    content TEXT NOT NULL,
-    image_path TEXT,
-    status TEXT DEFAULT 'pending',
-    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users (id)
-)
-''')
 
-conn.commit()
-conn.close()
-print("✅ face_system.db 数据库及所有数据表创建完成")
+def create_all(db_path: str | None = None) -> str:
+    """建库建表建索引（幂等），返回数据库路径。"""
+    db_path = db_path or DEFAULT_DB
+    os.makedirs(os.path.dirname(db_path) or '.', exist_ok=True)
+
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.execute('PRAGMA foreign_keys = ON')
+        for ddl in DDL:
+            conn.execute(ddl)
+        for idx in INDEXES:
+            conn.execute(idx)
+        conn.commit()
+    finally:
+        conn.close()
+    print(f'✅ 数据库结构已就绪: {db_path}')
+    return db_path
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--db', default=None)
+    args = ap.parse_args()
+    create_all(args.db)
+
+
+if __name__ == '__main__':
+    main()

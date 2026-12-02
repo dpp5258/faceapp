@@ -1,0 +1,429 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>皮肤检测 · 测试页</title>
+<style>
+  :root{
+    --bg:#0b1220; --card:#151f33; --card2:#1b2740; --line:#243352;
+    --txt:#e6edf7; --dim:#8b9bb4; --accent:#4ade80; --warn:#fbbf24; --bad:#f87171; --blue:#60a5fa;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,"Noto Sans CJK SC",sans-serif;
+       padding:16px 14px 40px;line-height:1.6}
+  h1{font-size:19px;margin:0 0 4px}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  label.pick{display:flex;align-items:center;justify-content:center;gap:8px;
+       width:100%;padding:16px;border:1.5px dashed var(--line);border-radius:12px;
+       color:var(--blue);font-size:15px;cursor:pointer;background:var(--card2)}
+  input[type=file]{display:none}
+  button{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:600;
+         background:var(--accent);color:#06240f;margin-top:12px;cursor:pointer}
+  button:disabled{background:#3b4a63;color:#8b9bb4}
+  button.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line);font-weight:500}
+  #preview{width:100%;border-radius:12px;margin-top:12px;display:none}
+  .big{font-size:52px;font-weight:800;line-height:1.1}
+  .big small{font-size:16px;color:var(--dim);font-weight:500}
+  .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;border:1px solid var(--line);color:var(--dim)}
+  .badge.ok{color:var(--accent);border-color:#1f513a;background:#0e2a1d}
+  .badge.partial{color:var(--warn);border-color:#544214;background:#2a2110}
+  .metric{margin:10px 0}
+  .metric .row{font-size:13px;margin-bottom:4px}
+  .bar{height:8px;background:#0d1728;border-radius:99px;overflow:hidden}
+  .bar > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#22c55e,#4ade80);transition:width .5s}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .region{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .region h4{margin:0 0 6px;font-size:13px;font-weight:600}
+  .region .total{font-size:22px;font-weight:700}
+  .region ul{margin:6px 0 0;padding:0;list-style:none;font-size:11.5px;color:var(--dim)}
+  .region li{display:flex;justify-content:space-between}
+  .tag{font-size:11px;color:var(--dim);margin-top:2px}
+  .err{color:var(--bad);font-size:14px;white-space:pre-wrap}
+  .hint{font-size:12px;color:var(--dim);margin-top:10px}
+  .hist{font-size:12.5px;color:var(--dim);display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #1b2740}
+  .hist:last-child{border:0}
+  .hist b{color:var(--txt);font-weight:600}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #ffffff44;border-top-color:#fff;
+        border-radius:50%;animation:r .8s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes r{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<h1>皮肤检测 · 局域网测试页</h1>
+<div class="sub">手机拍照 → 上传到电脑 → CV 评分 → 返回结果。当前是联调用页面，Flutter 客户端尚未开始。</div>
+
+<div class="card">
+  <div class="row"><span style="font-size:13px;color:var(--dim)">服务端</span>
+    <span id="srv" class="badge">连接中…</span></div>
+  <label class="pick" for="file">📷 选择照片 / 拍照</label>
+  <input type="file" id="file" accept="image/*" capture="environment">
+  <img id="preview" alt="preview">
+  <button id="go" disabled>开始检测</button>
+  <div class="hint" id="hint">照片会自动压缩到长边 1080、≤1.5MB 再上传（再低会丢毛孔纹理，影响评分）。</div>
+
+  <div style="border-top:1px solid var(--line);margin:16px 0 12px"></div>
+
+  <label class="pick" for="files" style="color:var(--warn)">🎞 连拍多张（3~5 张，更准）</label>
+  <input type="file" id="files" accept="image/*" multiple>
+  <button id="goBurst" class="ghost" disabled>连拍合成检测</button>
+  <div class="hint" id="burstHint">
+    单帧噪声很大（同一段视频里痘痘分能差 98 分）；服务端对多帧取中位数，
+    实测 3 帧降约 37%、5 帧降约 53%。
+  </div>
+</div>
+
+<div id="out"></div>
+
+<div class="card" id="qrCard" style="display:none">
+  <b style="font-size:14px">连接二维码</b>
+  <div class="hint">用另一台手机扫这个二维码即可拿到当前电脑地址（IP 变了也能拿到最新的）。</div>
+  <img id="qrImg" alt="连接二维码" style="width:180px;height:180px;margin-top:10px;background:#fff;border-radius:8px;padding:6px">
+  <div class="tag" id="qrUrl"></div>
+</div>
+
+<div class="card" id="histCard" style="display:none">
+  <div class="row"><b style="font-size:14px">最近记录</b>
+    <button class="ghost" style="width:auto;margin:0;padding:4px 10px;font-size:12px" onclick="loadHist()">刷新</button></div>
+  <div id="hist" style="margin-top:8px"></div>
+</div>
+
+<script>
+const API = location.origin;
+const $ = id => document.getElementById(id);
+let picked = null;      // 压缩后的 File
+
+/* ── 光标/服务状态 ── */
+async function ping(){
+  try{
+    const r = await fetch(API + '/api/ping', {cache:'no-store'});
+    const d = await r.json();
+    $('srv').className = 'badge ok';
+    $('srv').textContent = '已连接 ' + d.server_ip + ':' + d.port + ' · ' + d.algorithm_version;
+  }catch(e){
+    $('srv').className = 'badge partial';
+    $('srv').textContent = '未连接（检查电脑服务是否运行）';
+  }
+}
+ping(); setInterval(ping, 5000);
+
+/* ── 选图 + 前端压缩（关键：压缩过度会丢毛孔纹理） ── */
+$('file').addEventListener('change', async ev => {
+  const f = ev.target.files[0];
+  if(!f) return;
+  const pv = $('preview');
+  pv.src = URL.createObjectURL(f); pv.style.display = 'block';
+  $('go').disabled = true;
+  $('hint').textContent = '正在压缩…';
+  picked = await compress(f);
+  const kb = Math.round(picked.size / 1024);
+  $('hint').textContent = `已就绪：${picked.name}，${kb} KB（原图 ${Math.round(f.size/1024)} KB）`;
+  $('go').disabled = false;
+});
+
+async function compress(file, maxEdge = 1080, quality = 0.9){
+  try{
+    // imageOrientation:'from-image' 处理手机相册的 EXIF 旋转
+    const bmp = await createImageBitmap(file, {imageOrientation:'from-image'});
+    const scale = Math.min(1, maxEdge / Math.max(bmp.width, bmp.height));
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    cv.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', quality));
+    return new File([blob], 'photo.jpg', {type:'image/jpeg'});
+  }catch(e){
+    return file;   // 浏览器不支持就原图上传（后端有 8MB 限制）
+  }
+}
+
+/* ── 提交检测 ── */
+$('go').addEventListener('click', async () => {
+  if(!picked) return;
+  $('go').disabled = true;
+  $('out').innerHTML = '<div class="card"><span class="spin"></span>电脑正在分析（首次调用约 1~3 秒）…</div>';
+  const fd = new FormData();
+  fd.append('image', picked);
+  fd.append('gender', 'female');
+  fd.append('user_id', '1');
+  fd.append('source', 'mobile');
+  const t0 = performance.now();
+  // 幂等键：弱网超时后用户再点一次，不会在电脑上多建一条记录
+  const idemKey = 'web-' + Date.now() + '-' + Math.random().toString(16).slice(2, 8);
+  try{
+    const r = await fetch(API + '/api/assessments', {
+      method:'POST', body:fd, headers:{'Idempotency-Key': idemKey}
+    });
+    const d = await r.json();
+    if(!r.ok){ renderErr(d); return; }
+    renderResult(d, Math.round(performance.now() - t0));
+    loadHist();
+  }catch(e){
+    $('out').innerHTML = '<div class="card err">请求失败：' + e.message +
+      '\n请确认手机与电脑在同一 Wi-Fi，且服务仍在运行。</div>';
+  }finally{ $('go').disabled = false; }
+});
+
+const ERR_CN = {
+  NO_FACE: '未检测到人脸。请用正脸、清晰、光线均匀的照片，不要戴墨镜或口罩。',
+  REGION_TOO_SMALL: '面部区域过小或被遮挡，无法分区评分。请靠近一点、露出额头和下巴。',
+  DECODE_FAILED: '图片无法解码，请换一张 jpg/png。',
+  IMAGE_TOO_LARGE: '图片超过 8MB，请重新选择。',
+  BAD_EXT: '不支持的图片格式。',
+  INTERNAL: '服务端内部错误。',
+};
+
+function renderErr(d){
+  const det = d.detail || {};
+  const code = det.code || 'INTERNAL';
+  $('out').innerHTML = `<div class="card"><div class="err"><b>${code}</b>\n${ERR_CN[code] || det.message || '未知错误'}</div></div>`;
+}
+
+/* ── 结果渲染 ── */
+function renderResult(d, costMs){
+  const m = d.metrics || {acne_score:d.acne_score, pore_score:d.pore_score,
+                          redness_score:d.redness_score, uniform_score:d.uniform_score};
+  const regions = d.regions || d.region_metrics || {};
+  const scoreColor = d.skin_score >= 75 ? 'var(--accent)' : d.skin_score >= 60 ? 'var(--warn)' : 'var(--bad)';
+  const names = {acne_score:'痘痘', pore_score:'毛孔', redness_score:'泛红', uniform_score:'均匀度'};
+  let bars = '';
+  for(const k in names){
+    const v = m[k] ?? 0;
+    bars += `<div class="metric">
+      <div class="row"><span>${names[k]}</span><span>${v}</span></div>
+      <div class="bar"><i style="width:${v}%"></i></div></div>`;
+  }
+  let regionHtml = '';
+  const cn = {forehead:'额头', right_cheek:'右脸颊', left_cheek:'左脸颊', chin:'下巴'};
+  for(const k in cn){
+    const r = regions[k] || {};
+    if(!r.valid){
+      regionHtml += `<div class="region"><h4>${cn[k]}</h4>
+        <div class="total" style="color:var(--dim);font-size:14px">未检测到</div>
+        <div class="tag">区域像素不足或被遮挡</div></div>`;
+      continue;
+    }
+    regionHtml += `<div class="region"><h4>${cn[k]}</h4>
+      <div class="total" style="color:${r.total_score>=75?'var(--accent)':r.total_score>=60?'var(--warn)':'var(--bad)'}">${r.total_score}</div>
+      <ul>
+        <li><span>痘痘</span><span>${r.acne_score ?? '-'}</span></li>
+        <li><span>毛孔</span><span>${r.pore_score ?? '-'}</span></li>
+        <li><span>泛红</span><span>${r.red_score ?? '-'}</span></li>
+        <li><span>均匀</span><span>${r.even_score ?? '-'}</span></li>
+      </ul></div>`;
+  }
+  const q = d.quality_flag === 'ok'
+      ? '<span class="badge ok">四区域完整</span>'
+      : (d.quality_flag === 'low_quality'
+          ? '<span class="badge partial" style="color:var(--bad)">指标异常</span>'
+          : '<span class="badge partial">部分区域无效</span>');
+
+  // 拍摄质量提示（服务端 quality_service 给出，阈值尚未标定 → 只提示不拦截）
+  let qualityHtml = '';
+  const qr = d.quality_report;
+  if (qr && qr.violations && qr.violations.length){
+    qualityHtml = `<div class="card" style="border-color:#544214;background:#2a2110">
+      <b style="font-size:14px;color:var(--warn)">拍摄质量提示</b>
+      <ul style="margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.7">
+        ${qr.violations.map(v => `<li>${v.message}</li>`).join('')}
+      </ul>
+      ${qr.thresholds_calibrated === false
+        ? '<div class="tag">（阈值尚未用真实样本标定，目前仅提示、不拦截）</div>' : ''}
+    </div>`;
+  }
+
+  $('out').innerHTML = `
+  <div class="card">
+    <div class="row">
+      <div>
+        <div style="font-size:12px;color:var(--dim)">皮肤综合评分</div>
+        <div class="big" style="color:${scoreColor}">${d.skin_score}<small> / 100</small></div>
+      </div>
+      <div style="text-align:right">
+        ${q}
+        <div class="tag">记录 #${d.id} · ${costMs != null ? costMs + ' ms' : '历史'}</div>
+        <div class="tag">${d.algorithm_version} · ${d.gender === 'male' ? '男' : '女'}</div>
+        ${d.analysis_edge ? '<div class="tag">分析长边 ' + d.analysis_edge + '</div>' : ''}
+        ${(d.frame_count || 1) > 1
+            ? '<div class="tag" style="color:var(--accent)">' + d.frame_count + ' 帧中位数合成</div>'
+            : ''}
+      </div>
+    </div>
+    <div class="tag" style="margin-top:8px">该评分为基于图像统计的<b>状态估计</b>，不是医学诊断。</div>
+  </div>
+  ${qualityHtml}
+  <div class="card"><b style="font-size:14px">四项指标（全脸加权）</b>${bars}</div>
+  <div class="card"><b style="font-size:14px">四区域明细</b><div class="grid">${regionHtml}</div></div>
+  ${(d.suggestion || '').toString().trim()
+      ? '<div class="card"><b style="font-size:14px">护肤建议</b><div style="font-size:13px;line-height:1.7;margin-top:6px;white-space:pre-wrap">' + d.suggestion + '</div></div>'
+      : ''}`;
+  $('histCard').style.display = 'block';
+}
+
+/* ── 最近记录 ── */
+async function loadHist(){
+  try{
+    const r = await fetch(API + '/api/assessments?user_id=1&page=1&size=5', {cache:'no-store'});
+    const d = await r.json();
+    if(!d.items || !d.items.length){ $('hist').innerHTML = '<div class="tag">暂无记录</div>'; return; }
+    $('hist').innerHTML = d.items.map(it =>
+      `<div class="hist" style="cursor:pointer" onclick="openDetail(${it.id})">
+         <span>#${it.id} · ${it.create_time}</span>
+         <b>${it.skin_score ?? '-'} 分</b></div>`).join('');
+    $('histCard').style.display = 'block';
+  }catch(e){}
+}
+loadHist();
+
+/* 连接二维码：显示当前电脑地址（DHCP 换 IP 后以这里为准） */
+(async function showQr(){
+  try{
+    const c = await (await fetch(API + '/api/connection', {cache:'no-store'})).json();
+    $('qrImg').src = API + '/api/qr.png';
+    $('qrUrl').textContent = c.url + '   （其他网卡：' + (c.all_ips||[]).join(' / ') + '）';
+    $('qrCard').style.display = 'block';
+  }catch(e){}
+})();
+loadHist();
+
+/* ══════════════════════════════════════════════════════════
+   连拍多张 → POST /api/assessments/burst（服务端取中位数降噪）
+   ══════════════════════════════════════════════════════════ */
+let burstPicked = [];
+
+document.getElementById('files').addEventListener('change', async ev => {
+  const fs = Array.from(ev.target.files || []).slice(0, 5);
+  const hint = document.getElementById('burstHint');
+  burstPicked = [];
+  document.getElementById('goBurst').disabled = true;
+  if (!fs.length) return;
+  hint.textContent = `正在压缩 ${fs.length} 张…`;
+  for (const f of fs) burstPicked.push(await compress(f));
+  hint.textContent = `已就绪：${burstPicked.length} 张（服务端将逐项取中位数）`;
+  document.getElementById('goBurst').disabled = burstPicked.length < 1;
+});
+
+document.getElementById('goBurst').addEventListener('click', async () => {
+  if (!burstPicked.length) return;
+  const btn = document.getElementById('goBurst');
+  btn.disabled = true;
+  const t0 = performance.now();
+  $('out').innerHTML = '<div class="card"><span class="spin"></span>正在合成 ' +
+    burstPicked.length + ' 帧（电脑分析 + 取中位数）…</div>';
+  try{
+    const fd = new FormData();
+    for (const f of burstPicked) fd.append('images', f, 'frame.jpg');
+    fd.append('gender', 'female');
+    fd.append('source', 'mobile');
+    const idemKey = 'burst-' + Date.now() + '-' + Math.random().toString(16).slice(2, 8);
+    const r = await fetch(API + '/api/assessments/burst', {
+      method: 'POST', body: fd, headers: {'Idempotency-Key': idemKey}
+    });
+    const d = await r.json();
+    if (!r.ok){ renderErr(d); return; }
+    renderResult(d, Math.round(performance.now() - t0));
+    loadHist();
+  }catch(e){
+    $('out').innerHTML = '<div class="card err">连拍失败：' + e.message + '</div>';
+  }finally{ btn.disabled = false; }
+});
+
+/* 点历史条目 → 拉详情 → 复用同一套渲染（详情接口字段是平铺的） */
+async function openDetail(id){
+  $('out').innerHTML = '<div class="card"><span class="spin"></span>加载记录 #' + id + '…</div>';
+  try{
+    const r = await fetch(API + '/api/assessments/' + id, {cache:'no-store'});
+    const d = await r.json();
+    if (!r.ok){ renderErr(d); return; }
+    window.scrollTo({top: 220, behavior: 'smooth'});
+    renderResult(d, null);
+  }catch(e){
+    $('out').innerHTML = '<div class="card err">加载失败：' + e.message + '</div>';
+  }
+}
+
+/* ══════════════════════════════════════════════════════════
+   P3 鉴权层：令牌 + 登录浮层
+   ─ 不改动上面的业务代码，用 fetch 包装统一加 Authorization
+   ─ 任何 401 都会弹出登录框，登录成功后自动重试原请求
+   ══════════════════════════════════════════════════════════ */
+const TOKEN_KEY = 'faceapp_token';
+const rawFetch = window.fetch.bind(window);
+
+function token(){ try{ return localStorage.getItem(TOKEN_KEY) || ''; }catch(e){ return ''; } }
+function setToken(t){ try{ t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); }catch(e){} }
+
+window.fetch = async function(url, opts){
+  opts = opts || {};
+  const isLogin = String(url).indexOf('/api/user/login') >= 0;
+  if (!isLogin && token()){
+    opts.headers = Object.assign({}, opts.headers, {Authorization: 'Bearer ' + token()});
+  }
+  const res = await rawFetch(url, opts);
+  if (res.status === 401 && !isLogin){
+    setToken('');
+    const ok = await showLogin();
+    if (ok) return window.fetch(url, opts);      // 登录成功后重试一次
+  }
+  return res;
+};
+
+function showLogin(){
+  return new Promise(resolve => {
+    let box = document.getElementById('loginOverlay');
+    if (box) box.remove();
+    box = document.createElement('div');
+    box.id = 'loginOverlay';
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(3,7,18,.94);z-index:99;' +
+      'display:flex;align-items:center;justify-content:center;padding:20px';
+    box.innerHTML = `
+      <div class="card" style="max-width:360px;width:100%">
+        <h1 style="font-size:17px;margin:0 0 4px">需要登录</h1>
+        <div class="sub">使用电脑端数据库中的账号登录（单机场景，无注册审核）</div>
+        <input id="lg_user" placeholder="用户名" autocomplete="username"
+          style="width:100%;padding:12px;margin-bottom:8px;border-radius:10px;
+                 border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:15px">
+        <input id="lg_pwd" type="password" placeholder="密码" autocomplete="current-password"
+          style="width:100%;padding:12px;margin-bottom:10px;border-radius:10px;
+                 border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:15px">
+        <div id="lg_msg" class="err" style="min-height:18px;font-size:13px"></div>
+        <button id="lg_go">登录</button>
+        <button class="ghost" id="lg_skip" style="margin-top:8px">先看看（不登录）</button>
+      </div>`;
+    document.body.appendChild(box);
+
+    const done = ok => { box.remove(); resolve(ok); };
+    document.getElementById('lg_skip').onclick = () => done(false);
+    document.getElementById('lg_go').onclick = async () => {
+      const u = document.getElementById('lg_user').value.trim();
+      const p = document.getElementById('lg_pwd').value;
+      const msg = document.getElementById('lg_msg');
+      msg.textContent = '登录中…';
+      try{
+        const r = await rawFetch(API + '/api/user/login', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({username: u, password: p}),
+        });
+        const d = await r.json();
+        if (!r.ok){
+          const det = d.detail || {};
+          msg.textContent = det.message || '登录失败';
+          return;
+        }
+        setToken(d.token);
+        done(true);
+      }catch(e){ msg.textContent = '网络错误：' + e.message; }
+    };
+  });
+}
+
+// 首屏没有令牌就弹一次登录框（也可以点"先看看"跳过，届时接口会提示需要登录）
+if (!token()) showLogin();
+</script>
+</body>
+</html>

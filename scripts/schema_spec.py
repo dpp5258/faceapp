@@ -1,0 +1,51 @@
+"""数据库结构**校验规格** — scripts/schema_spec.py
+
+这是"验收标准"，不是建表来源：
+  · 建表由 `scripts/create_tables.py`（新库）
+  · 增量升级由 `scripts/migrate_v2.py` / `migrate_v3.py`（老库）
+  · 两者都必须满足本文件声明的结构，由 `scripts/schema_check.py` 校验
+
+为什么单独放一份：之前 `create_tables.py` 与实际库**已经漂移**
+（脚本里 `users.username` 有 `CHECK(length<=6)`，实库没有），
+漂移会让"新环境能跑、老环境不能跑"这类问题拖到很晚才暴露。
+"""
+
+# 每张表要求的列（缺一列就算不合格）
+REQUIRED_COLUMNS = {
+    'users': [
+        'id', 'username', 'password', 'phone', 'face_vector',
+        'role', 'status', 'create_time',
+        # v4：凭据版本（改密后让其他进程的令牌立即失效）
+        'token_version',
+    ],
+    'assessments': [
+        'id', 'user_id', 'beauty_score', 'skin_type', 'suggestion',
+        'image_path', 'create_time',
+        # v2：指标落库
+        'skin_score', 'acne_score', 'pore_score', 'redness_score', 'uniform_score',
+        'region_metrics', 'capture_source', 'algorithm_version', 'quality_flag',
+        'image_width', 'image_height',
+        # v3：契约收尾
+        'analysis_edge', 'is_demo', 'data_status',
+        # v4：幂等键
+        'idempotency_key',
+        # v5：多帧合成标记
+        'frame_count',
+    ],
+    'security_logs': ['id', 'user_id', 'log_type', 'details', 'create_time'],
+}
+
+# 允许存在但不再使用的历史表（存在不加分，缺失也不报错）
+LEGACY_TABLES = ['announcements', 'user_posts']
+
+# 必须存在的索引（缺一个就算不合格）
+REQUIRED_INDEXES = {
+    'assessments': ['idx_assessments_user_time', 'idx_assessments_version',
+                    'uq_assessments_idem'],
+}
+
+# quality_flag / data_status 的取值域
+ENUM_VALUES = {
+    'quality_flag': {'ok', 'partial', 'low_quality'},
+    'data_status': {'ok', 'legacy_bad', 'ai_failed'},
+}

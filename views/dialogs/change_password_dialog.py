@@ -115,10 +115,14 @@ class ChangePasswordDialog(QDialog):
             return
         
         # 调用控制器修改密码
-        success, message = UserController.update_password(
-            self.user_id, 
-            old_password, 
-            new_password
+        # ⚠️ Q4 修复：原来走 UserController.update_password（直接比对明文），
+        # 哈希账号即使输对旧密码也会提示"旧密码错误"。现在统一走 auth_service。
+        from Controllers.auth_controller import AuthController
+        success, message = AuthController.handle_change_password(
+            self.user_id,
+            old_password,
+            new_password,
+            confirm_password
         )
         
         if success:
