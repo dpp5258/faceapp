@@ -1,5 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../core/api_client.dart';
+import '../core/connect_link.dart';
 import '../core/store.dart';
 import '../ui/components.dart';
 import '../ui/skin_theme.dart';
@@ -9,10 +10,15 @@ class ConnectPage extends StatefulWidget {
       {super.key,
       required this.onReady,
       this.settings = false,
-      this.initialError});
+      this.initialError,
+      this.initialTarget});
   final void Function(ApiClient api) onReady;
   final bool settings;
   final String? initialError;
+
+  /// 扫码深链带进来的地址（`faceapp://connect?host=..&port=..`）。
+  /// 非空时优先于本地已存的地址，并且**只预填、不自动连接**。
+  final ConnectTarget? initialTarget;
   @override
   State<ConnectPage> createState() => _ConnectPageState();
 }
@@ -22,17 +28,27 @@ class _ConnectPageState extends State<ConnectPage> {
   final _host = TextEditingController();
   final _port = TextEditingController(text: '8000');
   bool _busy = false;
+  bool _fromQr = false;
   String? _error;
   Map<String, dynamic>? _info;
   @override
   void initState() {
     super.initState();
     _error = widget.initialError;
-    AppStore.loadServer().then((s) {
-      if (!mounted) return;
-      _host.text = s.host;
-      _port.text = '${s.port}';
-    });
+    final target = widget.initialTarget;
+    if (target != null) {
+      // 扫码来的地址优先。**不能**再走 AppStore.loadServer()，
+      // 否则异步读回来会把刚填好的地址覆盖掉。
+      _host.text = target.host;
+      _port.text = '${target.port}';
+      _fromQr = true;
+    } else {
+      AppStore.loadServer().then((s) {
+        if (!mounted) return;
+        _host.text = s.host;
+        _port.text = '${s.port}';
+      });
+    }
   }
 
   @override
@@ -86,6 +102,19 @@ class _ConnectPageState extends State<ConnectPage> {
                       fontSize: 30, height: 1.35, fontWeight: FontWeight.w500)),
               const SizedBox(height: 16),
               const QuietLabel('手机负责拍摄，电脑负责分析和保存。请让两台设备连接同一 Wi-Fi，并启动电脑端服务。'),
+              if (_fromQr) ...[
+                const SizedBox(height: 16),
+                SurfaceCard(
+                    child: Row(children: [
+                  const Icon(Icons.qr_code_2,
+                      size: 22, color: SkinTheme.accent),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: QuietLabel(
+                          '地址已从二维码填入：${_host.text}:${_port.text}\n'
+                          '这不代表已连接 —— 请确认是你自己的电脑，再点下方按钮。')),
+                ])),
+              ],
               const SizedBox(height: 28),
               TextFormField(
                   controller: _host,

@@ -88,12 +88,28 @@ async def validation_error_handler(request, exc):             # noqa: ARG001
 def root():
     """扫码落地页：手机用系统相机扫终端/网页上的二维码后会打开这里。
 
-    目的只有一个 —— 让用户**不用回电脑敲 ipconfig** 就能看到正确地址。
+    两个目的，按优先级：
+      1. **「在 App 中打开」** —— 跳 `faceapp://connect?host=..&port=..`，
+         App 收到后把地址直接预填好，用户不用手输（扫码直连）。
+      2. 万一没装 App，页面上仍然大字写着「主机:端口」，可以照着手填。
+
+    为什么不用 JS 自动跳转：自定义 scheme 无人响应时，部分浏览器/ROM 会弹
+    「无法打开页面」之类的对话框，比"少点一下"更让人困惑。一次点击更可预期。
     """
     from backend import qr as qr_mod
     from fastapi.responses import HTMLResponse
     info = qr_mod.payload()
     others = info['all_ips'][1:]
+    deep_link = info.get('deep_link')
+
+    if deep_link:
+        primary = (f'<a class="btn wide" href="{deep_link}">在 App 中打开（自动填入地址）</a>'
+                   '<div class="muted" style="margin-top:10px;text-align:center">'
+                   '没装 App？照下面的地址手动填写即可。</div>')
+    else:
+        primary = ('<div class="muted" style="margin-top:14px">当前地址不在内网范围，'
+                   '无法扫码直连，请在 App 里手动填写下面的地址。</div>')
+
     return HTMLResponse(f"""<!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FaceApp 连接信息</title>
@@ -109,20 +125,21 @@ def root():
  .row{{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}}
  a.btn{{flex:1;min-width:140px;text-align:center;text-decoration:none;padding:12px;
         border-radius:12px;background:#8a5a2b;color:#fff;font-weight:600;font-size:14px}}
+ a.wide{{display:block;flex:none;width:100%;font-size:16px;padding:16px;margin-top:18px}}
  a.ghost{{background:#f3ead9;color:#8a5a2b}}
  ol{{padding-left:20px;margin:10px 0;font-size:14px}} li{{margin:4px 0}}
  .tag{{font-size:12px;color:#8a7a66;margin-top:12px;word-break:break-all}}
 </style></head><body><div class="card">
-<h1>在 App 里填入这个地址</h1>
+<h1>连接这台电脑</h1>
 <div class="muted">电脑当前的局域网地址（DHCP 换过 IP 时，以这里为准）</div>
 <div class="addr">{info['server_ip']}:{info['port']}</div>
+{primary}
 <ol>
-<li>打开手机上的「皮肤检测」App</li>
-<li>连接设置：主机 <b>{info['server_ip']}</b>，端口 <b>{info['port']}</b></li>
+<li>手动填写时：电脑地址 <b>{info['server_ip']}</b>，端口 <b>{info['port']}</b></li>
 <li>登录（演示账号 <b>demo / demo123456</b>）</li>
 </ol>
 <div class="row">
-  <a class="btn" href="/app">直接用网页版</a>
+  <a class="btn ghost" href="/app">直接用网页版</a>
   <a class="btn ghost" href="/api/qr.png">二维码图片</a>
 </div>
 <div class="tag">其他网卡（不要填这些）：{', '.join(others) if others else '无'}</div>
@@ -157,17 +174,9 @@ def warm_up_model():
         print(f"[startup] ⚠️ 模型预热失败（不影响 /api/ping）: {e}")
 
 
-@app.get("/", include_in_schema=False)
-def root():
-    """根路径给人看的落地页，方便手机浏览器一打开就知道连上了。"""
-    return {
-        "service": "faceapp-backend",
-        "ok": True,
-        "server_ip": system._primary_lan_ip(),
-        "docs": "/docs",
-        "ping": "/api/ping",
-        "server_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    }
+# 注意：这里**不能**再定义一个 `@app.get("/")`。
+# 之前有一份返回 JSON 的重复定义排在 HTML 落地页之后，FastAPI 按注册顺序匹配，
+# 后注册的那个永远不可达 —— 死代码，已删除。机器可读的连接信息在 `/api/connection`。
 
 
 if __name__ == "__main__":

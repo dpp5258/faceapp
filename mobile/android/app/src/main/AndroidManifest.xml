@@ -32,6 +32,15 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- 扫码直连：电脑端落地页的「在 App 中打开」按钮跳 faceapp://connect?host=..&port=..
+                 扫码本身由系统相机完成，App 只负责接收跳转（不引扫码库、不需相机权限）。
+                 参数校验在 lib/core/connect_link.dart，只接受内网 IPv4。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="faceapp" android:host="connect"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
