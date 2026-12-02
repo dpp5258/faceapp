@@ -16,6 +16,7 @@
 import glob
 import json
 import os
+import subprocess
 import sys
 
 import cv2
@@ -52,12 +53,30 @@ def test_services_source_has_no_qt_dependency():
 
 
 # ── 2. 运行时：导入服务不拉起 PyQt ──────────────────────
+_QT_GUARD_CODE = (
+    'import sys\n'
+    'import services.assessment_service\n'
+    'import services.history_service\n'
+    'import services.quality_service\n'
+    'import services.recommendation_service\n'
+    'print("QT_LOADED" if "PyQt6" in sys.modules else "CLEAN")\n'
+)
+
+
 def test_importing_services_does_not_load_qt():
-    import services.assessment_service      # noqa: F401
-    import services.history_service         # noqa: F401
-    import services.quality_service         # noqa: F401
-    import services.recommendation_service  # noqa: F401
-    assert 'PyQt6' not in sys.modules, '服务层导入时拉起了 PyQt6'
+    """在**全新解释器**里导入服务层，确认没有拉起 PyQt6。
+
+    为什么不能直接在当前进程查 `sys.modules`：
+      同一会话里只要有任何 GUI 测试先跑过（`tests/test_admin_ui.py` 会构造
+      Qt 控件），PyQt6 就已经在 `sys.modules` 里了，这个守卫会假失败。
+      它本来要证明的是"服务层不依赖 Qt"，那必须在一个干净的进程里证明。
+    """
+    proc = subprocess.run(
+        [sys.executable, '-c', _QT_GUARD_CODE],
+        cwd=BASE_DIR, capture_output=True, text=True, timeout=300,
+    )
+    assert proc.returncode == 0, f'子进程导入服务层失败:\n{proc.stdout}\n{proc.stderr}'
+    assert 'QT_LOADED' not in proc.stdout, '服务层导入时拉起了 PyQt6'
 
 
 # ── 3. 一致性：服务层评分 == 冻结基线 ────────────────────

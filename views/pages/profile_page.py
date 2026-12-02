@@ -120,27 +120,18 @@ class ProfilePage(QWidget):
         layout.addWidget(list_title)
         
         self.function_list = QListWidget()
-        
-        # 根据角色动态加载不同的功能菜单
-        role = self.user_info.get('role', 'user')
-        if role == 'admin':
-            # 管理员专属菜单（简化版）
-            self.function_list.addItems([
-                "📢 系统公告历史",
-                "❓ 帮助与反馈",
-                "🎵 背景音乐开关",
-                "🚪 退出登录"
-            ])
-        else:
-            # 普通用户菜单（简化版）
-            self.function_list.addItems([
-                "📝 我的发布",
-                "⭐ 我的收藏",
-                "🔔 消息通知",
-                "❓ 帮助与反馈",
-                "🎵 背景音乐开关",
-                "🚪 退出登录"
-            ])
+
+        # P5-6：管理员登录后会进入 AdminWindow，不会走到这里，
+        # 所以原来的 admin 专属菜单（系统公告历史等）连同 handle_menu_click
+        # 里的 admin 分支一并删掉了 —— 那几项删除后只剩"功能开发中…"的空壳。
+        self.function_list.addItems([
+            "📝 我的发布",
+            "⭐ 我的收藏",
+            "🔔 消息通知",
+            "❓ 帮助与反馈",
+            "🎵 背景音乐开关",
+            "🚪 退出登录"
+        ])
         
         self.function_list.itemClicked.connect(self.handle_menu_click)
         layout.addWidget(self.function_list)
@@ -215,36 +206,22 @@ class ProfilePage(QWidget):
         QMessageBox.information(self, "提示", "历史记录功能开发中...")
     
     def handle_menu_click(self, item):
-        """处理菜单点击事件"""
+        """处理菜单点击事件（P5-6：已无 admin 分支，管理员走 AdminWindow）"""
         text = item.text()
-        role = self.user_info.get('role', 'user')
-        
-        # 管理员专属菜单
-        if role == 'admin':
-            if "系统公告" in text:
-                QMessageBox.information(self, "提示", "公告历史功能开发中...")
-            elif "帮助与反馈" in text:
-                QMessageBox.information(self, "帮助", "如有问题请联系系统管理员")
-            elif "背景音乐" in text:
-                self.toggle_bgm()
-                self.update_bgm_button_state()
-            elif "退出登录" in text:
-                self.logout()
-        else:
-            # 普通用户菜单
-            if "我的发布" in text:
-                QMessageBox.information(self, "提示", "我的发布功能开发中...")
-            elif "我的收藏" in text:
-                QMessageBox.information(self, "提示", "收藏功能开发中...")
-            elif "消息通知" in text:
-                QMessageBox.information(self, "提示", "消息通知功能开发中...")
-            elif "帮助与反馈" in text:
-                QMessageBox.information(self, "帮助", "如有问题请联系管理员")
-            elif "背景音乐" in text:
-                self.toggle_bgm()
-                self.update_bgm_button_state()
-            elif "退出登录" in text:
-                self.logout()
+
+        if "我的发布" in text:
+            QMessageBox.information(self, "提示", "我的发布功能开发中...")
+        elif "我的收藏" in text:
+            QMessageBox.information(self, "提示", "收藏功能开发中...")
+        elif "消息通知" in text:
+            QMessageBox.information(self, "提示", "消息通知功能开发中...")
+        elif "帮助与反馈" in text:
+            QMessageBox.information(self, "帮助", "如有问题请联系管理员")
+        elif "背景音乐" in text:
+            self.toggle_bgm()
+            self.update_bgm_button_state()
+        elif "退出登录" in text:
+            self.logout()
 
     def toggle_bgm(self):
         """切换背景音乐状态"""

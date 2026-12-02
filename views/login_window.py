@@ -10,6 +10,7 @@ import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from Controllers.auth_controller import AuthController
+from views.admin_window import AdminWindow
 from views.main_window import MainWindow
 from views.register_window import RegisterWindow
 
@@ -83,9 +84,14 @@ class LoginWindow(QWidget):
         if success:
             QMessageBox.information(self, "成功", message)
             self.close()
-            # P5-5 裁剪：管理员/审核端已移除，所有账号统一进主窗口。
-            # `user_info['role']` 仍保留在数据里，但不再决定去向。
-            self.main_window = MainWindow(user_info)
+            # 按角色分流（P5-6）：
+            #   admin → 管理端（仅电脑端；手机端登录会被后端 403 拒签令牌）
+            #   user  → 普通主窗口
+            # 桌面端登录是本地直连 SQLite、不经 HTTP，所以"管理员只在电脑端"
+            # 不需要额外判断设备，靠的是网络层边界（见 backend/auth.py）。
+            role = str((user_info or {}).get('role') or 'user').lower()
+            window_cls = AdminWindow if role == 'admin' else MainWindow
+            self.main_window = window_cls(user_info)
             # 连接退出登录信号，重新显示登录窗口
             self.main_window.logout_signal.connect(self.reopen_login)
             self.main_window.show()

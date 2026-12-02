@@ -166,20 +166,23 @@ face_count = 0  → 忽略（可能暂时离开）
 
 | 表 | 关键字段 | 说明 |
 |----|---------|------|
-| `users` | id, username, password, phone, **face_vector**(TEXT), role, status | 用户表（128维特征向量以逗号分隔文本存储） |
-| `assessments` | id, user_id(FK), beauty_score, skin_type, suggestion, image_path | 面部测评记录 |
-| `security_logs` | id, user_id(FK), log_type, details | 安全日志（测评/特征更新/防窥锁屏） |
-| `announcements` | id, title, content | 平台公告 |
-| `user_posts` | id, user_id(FK), content, image_path, status | 用户帖子（需审核） |
+| `users` | id, username, password, phone, role, status, token_version | 用户表。`password` 为 PBKDF2 哈希；`face_vector` 列仍存在但**已不再写入**（面部匹配功能已裁剪，删列会让 `SELECT *` 的位置索引整体前移） |
+| `assessments` | id, user_id(FK), beauty_score, skin_score, acne_score, pore_score, redness_score, uniform_score, algorithm_version, quality_flag, data_status, frame_count | 面部测评记录（含趋势口径所需的全部字段） |
+| `security_logs` | id, user_id(FK), log_type, details, create_time | 安全审计日志（登录、改密、换手机号、管理端操作） |
+
+`announcements` / `user_posts` 是已裁剪功能的历史遗留表，代码不再读写；
+`scripts/schema_spec.py` 把它们登记为 `LEGACY_TABLES`（存在不加分，缺失也不报错）。
+
 
 ## 关键设计要点
 
 1. **中文路径避免**: MediaPipe C++ 底层不支持含中文路径，使用 `BaseOptions(model_asset_buffer=bytes)` 将模型以内存数据传入，绕开文件路径解析
 2. **CUDA 禁用**: `main.py` 入口设置 `CUDA_VISIBLE_DEVICES=""`，避免 dlib 在无 NVIDIA GPU 机器上每帧抛 `cudaGetDevice` 异常
 3. **Features 层零依赖**: 所有 features/ 模块纯函数设计，不依赖 PyQt，可独立测试（见 tests/）
-4. **face_vector 依赖链**: 面部匹配和屏幕防窥均依赖用户已录入128维特征向量（通过首页面部测评自动完成）
+4. **单写入口的数据库访问**: 全项目统一走 `models/db.py`（绝对路径 + WAL + busy_timeout + 短事务），桌面 GUI 与 FastAPI 两个进程共用同一个库
+5. **管理员不走网络**: 桌面端本地直连 SQLite，后端拒签管理员令牌 —— 管理能力从不进入网络，攻击面为零
 
-## 运行方式
+# 运行方式
 
 ```bash
 # 安装依赖
@@ -188,14 +191,27 @@ pip install -r requirements.txt
 # 初始化数据库
 python scripts/create_tables.py
 
-# 创建管理员账号
-python scripts/migrate.py
+# 建账号（密码一律 PBKDF2 哈希；--random-password 不在终端回显）
+python scripts/create_user.py --username demo --password demo123456
+python scripts/create_user.py --username myadmin --random-password --save-to temp/pw.txt --role admin
+python scripts/create_user.py --list                      # 查看全部账号
 
-# 启动应用
+# 启动桌面端
 python main.py
 
-# 独立测试
-python tests/test_face_scoring.py          # 面部打分CV测试
-python tests/test_face_scoring.py "图片.jpg" female
-python tests/test_privacy.py               # 屏幕防窥测试
+# 启动后端（手机端需要）
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
+
+> **管理员只在电脑端**：桌面端登录本地直连 SQLite，后端 `POST /api/user/login`
+> 会拒绝为 `role=admin` 的账号签发令牌（403 `ADMIN_LOCAL_ONLY`）。
+> 所以管理员账号在手机上登录不了，这是设计如此，不是故障。
+> 详见 `docs/移动端方案/29-管理员权限边界.md`。
+
+## 测试
+
+```bash
+python -m pytest tests/ -q                  # 后端（含契约/跨语言一致性守卫）
+cd mobile && flutter test                    # Flutter
+```
+
