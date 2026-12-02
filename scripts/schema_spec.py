@@ -11,6 +11,12 @@
 """
 
 # 每张表要求的列（缺一列就算不合格）
+#
+# ⚠️ `users.face_vector` 仍保留在此：
+#   面部匹配功能已裁掉、不再写入该列，但**不能从表里删**——
+#   `user_controller.get_user_info()` 与 `change_password_dialog` 都按
+#   **位置**取字段（user[2]=password、user[4]=face_vector、user[5]=role）。
+#   删列会让整条元组前移一位，把 role 当 status 读 —— 静默错乱，比留个空列危险得多。
 REQUIRED_COLUMNS = {
     'users': [
         'id', 'username', 'password', 'phone', 'face_vector',
@@ -32,10 +38,12 @@ REQUIRED_COLUMNS = {
         # v5：多帧合成标记
         'frame_count',
     ],
+    # 凭据变更加审计（改密/换手机号/改用户名）—— 与已删除的面部匹配无关，保留
     'security_logs': ['id', 'user_id', 'log_type', 'details', 'create_time'],
 }
 
 # 允许存在但不再使用的历史表（存在不加分，缺失也不报错）
+# announcements / user_posts 对应的界面已随 P5-5 裁剪删除
 LEGACY_TABLES = ['announcements', 'user_posts']
 
 # 必须存在的索引（缺一个就算不合格）

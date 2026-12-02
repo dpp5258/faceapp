@@ -11,7 +11,6 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from Controllers.auth_controller import AuthController
 from views.main_window import MainWindow
-from views.admin_window import AdminWindow
 from views.register_window import RegisterWindow
 
 class LoginWindow(QWidget):
@@ -84,16 +83,12 @@ class LoginWindow(QWidget):
         if success:
             QMessageBox.information(self, "成功", message)
             self.close()
-            # 根据角色跳转不同窗口，并传递用户信息
-            if user_info['role'] == 'admin':
-                self.admin_window = AdminWindow(user_info)
-                # 连接管理员窗口的退出信号（如果需要）
-                self.admin_window.show()
-            else:
-                self.main_window = MainWindow(user_info)
-                # 连接退出登录信号，重新显示登录窗口
-                self.main_window.logout_signal.connect(self.reopen_login)
-                self.main_window.show()
+            # P5-5 裁剪：管理员/审核端已移除，所有账号统一进主窗口。
+            # `user_info['role']` 仍保留在数据里，但不再决定去向。
+            self.main_window = MainWindow(user_info)
+            # 连接退出登录信号，重新显示登录窗口
+            self.main_window.logout_signal.connect(self.reopen_login)
+            self.main_window.show()
         else:
             QMessageBox.warning(self, "错误", message)
     

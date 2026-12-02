@@ -56,12 +56,13 @@ class AssessmentController(QObject):
         _log(f'[Controller] 初始化, user_id={user_id}, api_key={"已配置" if api_key else "未配置"}')
 
     # ── 主流程 ──
-    def run_scoring(self, image_path, gender, on_cv_done, on_ai_chunk, on_ai_done, on_error,
-                    extract_feature=True):
+    def run_scoring(self, image_path, gender, on_cv_done, on_ai_chunk, on_ai_done, on_error):
         """执行一次测评；CV 在主线程（<1s），AI 在 Worker 线程（5~30s）。
 
         ⚠️ 落库顺序（Q3 #6 修复）：**CV 一算完就先落库**，AI 只是"后补文本"。
         原来只有 AI 成功才落库，DashScope 一失败整次测评就白算了。
+
+        原来的 `extract_feature` 参数已随面部匹配功能一起移除（P5-5）。
         """
         _log(f'[Controller] 开始测评 image={image_path} gender={gender}')
         try:
@@ -104,9 +105,8 @@ class AssessmentController(QObject):
             _log(f"[Controller] CV 结果已落库 id={self.current_record_id}"
                  f"（规则建议兜底，等待 AI 覆盖）")
 
-            # 4) 可选：更新 128 维人脸特征
-            if extract_feature:
-                svc.update_face_vector(self.current_image, self.user_id)
+            # 4) P5-5 裁剪：128 维人脸特征已移除（面部匹配功能不做）。
+            #    `users.face_vector` 列仍保留在库里，只是不再写入新值。
 
             # 5) AI 建议（异步；失败也不影响已落库的 CV 结果）
             skin_data = result['report'].to_display_dict()

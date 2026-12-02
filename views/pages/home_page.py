@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QFrame, QComboBox, QTextEdit, QFileDialog, QMessageBox, QSplitter, QCheckBox
+    QFrame, QComboBox, QTextEdit, QFileDialog, QMessageBox, QSplitter
 )
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QPixmap
@@ -62,11 +62,8 @@ class HomePage(QWidget):
         gender_row.addWidget(self.gender_combo)
         left_panel.addLayout(gender_row)
 
-        # 特征提取复选框
-        self.feature_checkbox = QCheckBox("同时提取人脸特征向量")
-        self.feature_checkbox.setChecked(True)
-        self.feature_checkbox.setToolTip("使用128维特征向量记录您的面部特征，可用于后续人脸识别")
-        left_panel.addWidget(self.feature_checkbox)
+        # P5-5 裁剪：原「同时提取人脸特征向量」复选框已移除 ——
+        # 它只服务于面部匹配（已确定不做），保留一个不起作用的开关只会误导用户。
 
         # 按钮行
         btn_row = QHBoxLayout()
@@ -212,16 +209,14 @@ class HomePage(QWidget):
         self.controller = AssessmentController(self.user_id, api_key)
 
         gender = self.gender_combo.currentText()
-        extract_feat = self.feature_checkbox.isChecked()
-        print(f"[HomePage] 创建AssessmentController, 开始run_scoring (gender={gender}, extract_feature={extract_feat})")
+        print(f"[HomePage] 创建AssessmentController, 开始run_scoring (gender={gender})")
         self.controller.run_scoring(
             image_path=self.current_image_path,
             gender=gender,
             on_cv_done=self._on_cv_done,
             on_ai_chunk=self._on_ai_chunk,
             on_ai_done=self._on_ai_done,
-            on_error=self._on_scoring_error,
-            extract_feature=extract_feat
+            on_error=self._on_scoring_error
         )
 
     def _on_cv_done(self, report_text, report):
@@ -285,4 +280,3 @@ class HomePage(QWidget):
         self.btn_select.setEnabled(enabled)
         self.btn_camera.setEnabled(enabled)
         self.btn_score.setEnabled(enabled)
-        self.feature_checkbox.setEnabled(enabled)

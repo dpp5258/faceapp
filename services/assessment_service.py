@@ -42,7 +42,6 @@ from features.skin_analysis.config import (            # noqa: E402
 )
 from features.skin_analysis.schemas import AnalysisReport, RegionResult   # noqa: E402
 from features.skin_analysis import calibration as _calibration   # noqa: E402
-from features.face.encoder import extract_face_encoding          # noqa: E402
 from models import db as _db                                     # noqa: E402
 from backend.config import UPLOAD_DIR                            # noqa: E402
 from services import quality_service                             # noqa: E402
@@ -690,25 +689,6 @@ def ai_input_from_record(record: dict) -> dict:
             continue
         out[name] = {label: cell.get(key) for label, key in AI_INPUT_FIELDS}
     return out
-
-
-def update_face_vector(img: np.ndarray, user_id: int) -> bool:
-    """提取 128 维人脸特征并写回 users.face_vector（可选步骤，失败不影响评分）。"""
-    from models.user_model import UserModel
-    from models.security_logs_model import SecurityLogModel
-    try:
-        encoding = extract_face_encoding(img)
-        if encoding is None:
-            print('[service] 特征提取跳过（未检测到人脸或库未安装）')
-            return False
-        feature_str = ','.join(f'{v:.8f}' for v in encoding)
-        UserModel.update_face_vector(user_id, feature_str)
-        SecurityLogModel.create_log(user_id=user_id, log_type='face_feature',
-                                    details='人脸128维特征向量已更新')
-        return True
-    except Exception as e:                            # noqa: BLE001
-        print(f'[service] 特征向量写入失败: {e}')
-        return False
 
 
 # ══════════════════════════════════════════════════════════

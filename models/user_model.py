@@ -13,14 +13,14 @@ class UserModel:
     # 1. 创建用户（注册）
     # ==============================
     @staticmethod
-    def create_user(username, password, phone=None, face_vector=None):
+    def create_user(username, password, phone=None):
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
         try:
             cursor.execute('''
-                INSERT INTO users (username, password, phone, face_vector, role, status, create_time)
-                VALUES (?, ?, ?, ?, 'user', 'pending', ?)
-            ''', (username, password, phone, face_vector, datetime.now()))
+                INSERT INTO users (username, password, phone, role, status, create_time)
+                VALUES (?, ?, ?, 'user', 'pending', ?)
+            ''', (username, password, phone, datetime.now()))
             conn.commit()
         except sqlite3.IntegrityError:
             return False  # 用户名重复
@@ -113,18 +113,6 @@ class UserModel:
         return True
 
     # ==============================
-    # 9. 更新人脸特征向量
-    # ==============================
-    @staticmethod
-    def update_face_vector(user_id, face_vector):
-        conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        cursor.execute("UPDATE users SET face_vector = ? WHERE id = ?", (face_vector, user_id))
-        conn.commit()
-        conn.close()
-        return True
-
-    # ==============================
     # 10. 删除用户（管理员封禁）
     # ==============================
     @staticmethod
@@ -145,18 +133,6 @@ class UserModel:
         conn = sqlite3.connect(DB_PATH)
         cur = conn.cursor()
         cur.execute("SELECT phone FROM users WHERE id=?", (user_id,))
-        res = cur.fetchone()
-        conn.close()
-        return res[0] if res else None
-
-    # ==============================
-    # 12. 获取用户人脸特征向量
-    # ==============================
-    @staticmethod
-    def get_user_face_vector(user_id):
-        conn = sqlite3.connect(DB_PATH)
-        cur = conn.cursor()
-        cur.execute("SELECT face_vector FROM users WHERE id=?", (user_id,))
         res = cur.fetchone()
         conn.close()
         return res[0] if res else None
@@ -254,22 +230,3 @@ class UserModel:
         finally:
             conn.close()
 
-    # ==============================
-    # 22. 获取所有已录入人脸特征的用户
-    # ==============================
-    @staticmethod
-    def get_users_with_face_vectors():
-        """
-        返回所有 face_vector 不为空的用户。
-
-        返回格式: [(id, username, phone, face_vector), ...]
-        """
-        conn = sqlite3.connect(DB_PATH)
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT id, username, phone, face_vector FROM users "
-            "WHERE face_vector IS NOT NULL AND face_vector != ''"
-        )
-        users = cursor.fetchall()
-        conn.close()
-        return users

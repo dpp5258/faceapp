@@ -1,4 +1,4 @@
-﻿"""建表脚本 — scripts/create_tables.py
+"""建表脚本 — scripts/create_tables.py
 
 **新环境**用这个脚本从零建库；老库升级请用 `scripts/migrate_all.py`。
 结构必须满足 `scripts/schema_spec.py`（由 `schema_check.py` 校验）。
@@ -72,6 +72,9 @@ DDL = [
     )''',
 
     # 3. 安全 / 运行日志
+    #
+    # 保留：记录改密 / 换手机号 / 改用户名等**凭据变更**，是独立于
+    # （已删除的）面部匹配之外的安全审计需求，不能按"旧功能"一刀切。
     '''CREATE TABLE IF NOT EXISTS security_logs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user_id INTEGER,
@@ -81,23 +84,10 @@ DDL = [
         FOREIGN KEY (user_id) REFERENCES users (id)
     )''',
 
-    # 4~5. 历史表：当前桌面端（管理员公告页）仍在查询，删除代码前必须保留，
-    #      否则新环境启动就报 "no such table: announcements"。
-    '''CREATE TABLE IF NOT EXISTS announcements (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        title TEXT NOT NULL,
-        content TEXT NOT NULL,
-        create_time DATETIME DEFAULT CURRENT_TIMESTAMP
-    )''',
-    '''CREATE TABLE IF NOT EXISTS user_posts (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        user_id INTEGER NOT NULL,
-        content TEXT NOT NULL,
-        image_path TEXT,
-        status TEXT DEFAULT 'pending',
-        create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users (id)
-    )''',
+    # 4~5. 历史表（公告 / 帖子）不再创建。
+    #
+    # 对应界面已随 P5-5 裁剪删除。已登记到 `schema_spec.LEGACY_TABLES`：
+    # 老库里残留的表无害、缺少也不报错。新库不建，避免"留着一张永远没数据的表"。
 ]
 
 INDEXES = [

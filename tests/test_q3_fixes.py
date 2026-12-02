@@ -1,4 +1,4 @@
-﻿"""Q3 复核修复的验收测试 — tests/test_q3_fixes.py
+"""Q3 复核修复的验收测试 — tests/test_q3_fixes.py
 
 覆盖 Q3 提出的 7 条（每条一个测试，失败即回归）：
 
@@ -76,13 +76,21 @@ def test_fresh_and_migrated_column_order_match(tmp_path):
 
 
 def test_fresh_db_has_tables_needed_by_startup(tmp_path):
-    """新库必须包含当前桌面端启动链路会查询的历史表，否则一启动就报 no such table。"""
+    """新库必须包含**当前**启动链路会查的表，否则一启动就报 no such table。
+
+    P5-5 裁剪后启动链路变成：登录（users）+ 检测（assessments）+ 凭据变更审计
+    （security_logs）。公告/帖子两张表对应的界面已删除，新库**不再创建**它们，
+    但老库里残留的表仍然无害（`schema_spec.LEGACY_TABLES` 明确允许）。
+    """
     from scripts import schema_check
     db = str(tmp_path / 'startup.db')
     create_tables.create_all(db)
     tables = {r[0] for r in sqlite3.connect(db).execute(
         "SELECT name FROM sqlite_master WHERE type='table'")}
-    assert {'announcements', 'user_posts'} <= tables
+    assert {'users', 'assessments', 'security_logs'} <= tables
+    # 已裁掉的界面不再需要这两张表
+    assert not ({'announcements', 'user_posts'} & tables), \
+        '公告/帖子表已随 P5-5 裁剪移除，新库不该再创建'
     assert schema_check.check(db) == []
 
 
@@ -233,8 +241,7 @@ def test_desktop_commits_cv_before_ai_and_uses_original_size(tmp_path, monkeypat
                      on_cv_done=lambda *a: None,
                      on_ai_chunk=lambda *a: None,
                      on_ai_done=lambda r: done.append(r),
-                     on_error=lambda m: errors.append(m),
-                     extract_feature=False)
+                     on_error=lambda m: errors.append(m))
 
     # QThread 在后台跑；轮询等它结束
     deadline = time.time() + 30
