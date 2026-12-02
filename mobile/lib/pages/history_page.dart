@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import '../core/api_client.dart';
 import '../core/assessment.dart';
 import '../ui/components.dart';
@@ -250,7 +250,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 else if (points.isEmpty)
                   MessageCard(
                       title: '让时间慢慢给出答案',
-                      message: trendDiagnosis(_items))
+                      message: trendDiagnosis(_items, days: _days))
                 else ...[
                   DropdownButtonFormField<String>(
                       initialValue: _metric,
@@ -275,7 +275,7 @@ class _HistoryPageState extends State<HistoryPage> {
                         const SizedBox(height: 16),
                         TrendChart(points, metric: _metric, average: _average),
                         const SizedBox(height: 12),
-                        if (points.length < 3)
+                        if (points.length < trendMinPoints)
                           const QuietLabel('记录尚少，暂不判断变化趋势。')
                         else
                           SwitchListTile.adaptive(

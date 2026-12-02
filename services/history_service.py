@@ -19,12 +19,38 @@ from models import db
 #
 # 所以这里不能用 `data_status = 'ok'`，那会把"AI 挂了"当成"检测数据坏了"，
 # 用户明明测得好好的，一遇到模型超时就从趋势里消失。
+#
+# ⚠️ `quality_flag = 'ok'`（不再接受 'partial'）：
+#   `partial` 表示至少一个区域没有效，而综合分是**按有效区域权重重归一化**的
+#   —— 缺的正好是低分区域时总分会被抬高（实测：缺最低分的左脸颊，
+#   58.5 → 70.7，+12.2）。带着这个偏差进趋势，等于把"拍糊了"画成"皮肤变好了"。
+#   等 P5-2 定下 partial 的计分口径（缺失按 0 计并标注）之后再决定是否放回。
+#   这一条同时统一了手机端（原来两边一个 `IN ('ok','partial')`、一个 `== 'ok'`）。
 BASE_ELIGIBLE = (
     "data_status IN ('ok','ai_failed') "
     "AND acne_score IS NOT NULL "
-    "AND quality_flag IN ('ok','partial') "
+    "AND quality_flag = 'ok' "
     "AND is_demo = 0"
 )
+
+# 一条趋势曲线至少需要几个点。
+# 2 个点能画线但毫无意义（两点必成直线，"趋势"是画出来的不是测出来的）；
+# 3 个点才勉强能看出方向 —— 这也是 `06-开发阶段计划.md` P5-1 的门槛。
+TREND_MIN_POINTS = 3
+
+# 决定"能不能画在一条线上"的口径字段。
+# 顺序即展示顺序；手机端 `Assessment.protocol` 必须与此完全一致。
+TREND_PROTOCOL_FIELDS = (
+    'algorithm_version', 'analysis_edge', 'frame_count',
+    'capture_source', 'quality_flag',
+)
+
+_TREND_SELECT = (
+    'id, create_time, skin_score, acne_score, pore_score, '
+    'redness_score, uniform_score, '
+    + ', '.join(TREND_PROTOCOL_FIELDS)
+)
+
 
 
 def list_assessments(user_id: int, page: int = 1, size: int = 20,
@@ -90,6 +116,9 @@ def trend_series(user_id: int, days: int = 30, include_demo: bool = False) -> li
 
     ⚠️ 版本一致性：调用方应先取 `latest()` 的 algorithm_version，
        再用 `trend_series_of_version()` 过滤，避免把 cv-1.0 的老分数混进 cv-1.2 的曲线。
+
+    ⚠️ 新代码请直接用 `trend_report()` —— 它把"为什么画不出曲线"也算清楚并给出
+       结构化原因，是趋势的**唯一真源**。本函数保留只为兼容既有调用点。
     """
     where = BASE_ELIGIBLE + ('' if include_demo else '')
     sql = f'''
@@ -113,6 +142,154 @@ def trend_series_of_version(user_id: int, version: str, days: int = 90) -> list:
          ORDER BY create_time ASC
     '''
     return db.query(sql, (user_id, version, days))
+
+
+# ══════════════════════════════════════════════════════════
+# 趋势报告 —— 趋势的**唯一真源**
+#
+# 为什么要把它做成"报告"而不是"点数组"：
+#
+# 之前服务端有 `trend_series()`（从没被调用），手机端自己又写了一套
+# `comparableSeries()` + `trendDiagnosis()`。两套判定必然漂移
+# （实际已经漂了：`quality_flag IN ('ok','partial')` vs `== 'ok'`），
+# 而且客户端只能靠猜来解释"为什么没有曲线"。
+#
+# 现在服务端把结论和原因一起给出，客户端只负责渲染，不再自己判定。
+# ══════════════════════════════════════════════════════════
+
+def _protocol_of(row: dict) -> dict:
+    return {k: row.get(k) for k in TREND_PROTOCOL_FIELDS}
+
+
+def trend_report(user_id: int, days: int | None = None,
+                 min_points: int | None = None) -> dict:
+    """返回可直接渲染的趋势报告。
+
+    Args:
+        days: 只看最近 N 天；`None` 表示不限时间
+        min_points: 画线所需最少点数，默认 `TREND_MIN_POINTS`
+
+    Returns:
+        {
+          'status': 'ok' | 'empty' | 'no_eligible' | 'insufficient_data'
+                    | 'window_too_narrow',
+          'reason': 中文说明（客户端直接显示，不要自己再拼），
+          'points': [...],                       # 已经过滤好、时间升序
+          'protocol': {...} | None,              # 曲线用的口径（取最新一条合格记录）
+          'counts': {...},
+          'min_points': int,
+          'days': int | None,
+        }
+    """
+    need = TREND_MIN_POINTS if min_points is None else int(min_points)
+
+    total = db.query_one(
+        'SELECT COUNT(*) AS c FROM assessments WHERE user_id = ? AND is_demo = 0',
+        (user_id,))['c']
+
+    # 全部合格记录（不限时间）—— 用来判断"是记录不够"还是"时间窗太窄"
+    eligible = db.query(
+        f'''SELECT {_TREND_SELECT} FROM assessments
+             WHERE user_id = ? AND {BASE_ELIGIBLE}
+             ORDER BY create_time ASC, id ASC''', (user_id,))
+
+    counts = {
+        'total': total,
+        'eligible': len(eligible),
+        'same_protocol_all_time': 0,
+        'same_protocol_in_window': 0,
+        'other_protocol': 0,
+    }
+
+    if total == 0:
+        return _report('empty', '还没有任何检测记录。先做一次检测，再回来看趋势。',
+                       [], None, counts, need, days)
+
+    if not eligible:
+        return _report(
+            'no_eligible',
+            f'这 {total} 条记录都不满足趋势条件：需要四区域完整、'
+            f'非演示数据、四项指标齐全（旧记录可能缺指标，或拍摄质量不达标）。',
+            [], None, counts, need, days)
+
+    latest = eligible[-1]                      # 已按时间升序
+    protocol = _protocol_of(latest)
+
+    same = [r for r in eligible if _protocol_of(r) == protocol]
+    counts['same_protocol_all_time'] = len(same)
+    counts['other_protocol'] = len(eligible) - len(same)
+
+    points = same if days is None else [
+        r for r in same if _within_days(r.get('create_time'), days)]
+    counts['same_protocol_in_window'] = len(points)
+
+    label = _protocol_label(protocol)
+
+    if len(same) < need:
+        tail = (f'另有 {counts["other_protocol"]} 条属于其他口径 —— '
+                f'算法升级、分析尺寸或帧数变化后，分数不可直接比较。'
+                if counts['other_protocol'] else '')
+        return _report(
+            'insufficient_data',
+            f'最新记录的口径是「{label}」，同口径只有 {len(same)} 条'
+            f'（画趋势至少需要 {need} 条）。{tail}',
+            points, protocol, counts, need, days)
+
+    if len(points) < need:
+        # 明明够数却画不出来，只可能是时间窗把它滤空了。
+        # 这与"记录不够"是两回事，必须分开告诉用户，
+        # 否则用户会以为要再多测几次，其实只需要把时间范围调大。
+        span = days or 0
+        return _report(
+            'window_too_narrow',
+            f'同口径共有 {len(same)} 条记录，但最近 {span} 天里只有 {len(points)} 条'
+            f'（画趋势至少要 {need} 条）。把时间范围调大（如选「全部」）就能看到完整曲线。',
+            points, protocol, counts, need, days)
+
+    return _report('ok', '', points, protocol, counts, need, days)
+
+
+def _within_days(create_time: str, days: int) -> bool:
+    """`create_time` 是否在最近 `days` 天内（本地时间比较，避免 julianday 的浮点误差）。"""
+    if not create_time:
+        return False
+    from datetime import datetime, timedelta
+    text = str(create_time).split('.')[0].replace('T', ' ')
+    for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%d'):
+        try:
+            t = datetime.strptime(text, fmt)
+            break
+        except ValueError:
+            continue
+    else:
+        return False
+    # 以"今天 00:00"为基准，含当天，与手机端 `DateTime(y,m,d) - (days-1)` 对齐
+    today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    start = today - timedelta(days=max(0, days - 1))
+    return t >= start
+
+
+def _protocol_label(protocol: dict) -> str:
+    frames = protocol.get('frame_count') or 1
+    source = {'mobile': '手机', 'pc': '电脑'}.get(
+        protocol.get('capture_source'), '来源未知')
+    return (f'算法 {protocol.get("algorithm_version") or "未知"} · '
+            f'分析长边 {protocol.get("analysis_edge") or "未知"} · '
+            f'{frames} 帧 · {source}')
+
+
+def _report(status, reason, points, protocol, counts, need, days) -> dict:
+    return {
+        'status': status,
+        'reason': reason,
+        'points': points,
+        'protocol': protocol,
+        'protocol_label': _protocol_label(protocol) if protocol else None,
+        'counts': counts,
+        'min_points': need,
+        'days': days,
+    }
+
 
 
 def stats(user_id: int) -> dict:

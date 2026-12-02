@@ -117,40 +117,72 @@ String protocolLabel(Assessment a) {
       '分析长边 ${a.data['analysis_edge'] ?? '未知'} · $frames 帧 · $source';
 }
 
+/// 一条趋势曲线至少需要几个点。
+///
+/// **必须与服务端 `services/history_service.py: TREND_MIN_POINTS` 一致。**
+/// 2 个点必成直线，"趋势"是画出来的不是测出来的；原来这里写的是 2。
+/// `tests/test_trend.py` 里有一条守护测试会直接读本文件的数值比对。
+const int trendMinPoints = 3;
+
 /// 趋势为空时给出**具体原因**，而不是一句"暂无可比较记录"。
 ///
-/// 为什么需要它：算法升过 4 次版本（cv-1.0.0 → 1.3.0），不同版本的分数不可混画；
-/// 用户很容易把"口径不一致导致进不了曲线"误当成 bug。这里把账算清楚。
-String trendDiagnosis(List<Assessment> items) {
+/// 判定规则与服务端 `trend_report()` **完全一致**（同一条曲线只能有一套算法，
+/// 否则两端会对同一份数据给出不同答案）。与服务的两类差异都在这儿：
+///
+///   1. `quality_flag` 必须是 `ok`（`partial` 的总分被重归一化抬高过）
+///   2. 最少 [trendMinPoints] 个点
+///
+/// `days` 用来区分「记录不够」与「时间范围太窄」—— 这两件事的解法完全不同
+/// （一个要多测几次，一个只要把范围调大），混在一起说会把人带偏。
+String trendDiagnosis(List<Assessment> items, {int? days}) {
   if (items.isEmpty) return '还没有任何检测记录。先做一次检测，再回来看趋势。';
 
-  final eligible = items.where((e) => e.eligible).toList();
+  // ⚠️ 必须先按时间升序再取 last：列表接口是「最新在前」，
+  // 原来直接对 items 取 last，拿到的是**最旧**一条，
+  // 于是"最新记录的采集口径"实际显示的是老记录的口径。
+  final sorted = items.where((e) => e.time != null).toList()
+    ..sort((a, b) => a.time!.compareTo(b.time!));
+  final eligible = sorted.where((e) => e.eligible).toList();
+
   if (eligible.isEmpty) {
     return '这 ${items.length} 条记录都不满足趋势条件：'
-        '需要四区域完整、非演示数据、四项指标齐全（旧记录可能缺指标或质量异常）。';
+        '需要四区域完整、非演示数据、四项指标齐全、拍摄质量达标'
+        '（旧记录可能缺指标，或拍摄质量不达标）。';
   }
 
-  final groups = <String, List<Assessment>>{};
-  for (final e in eligible) {
-    final sig = Assessment.protocol.map((k) => '${e.data[k]}').join('|');
-    groups.putIfAbsent(sig, () => []).add(e);
-  }
-  // 以最新一条记录的口径为准（曲线实际用的就是它）
-  final latestSig =
-      Assessment.protocol.map((k) => '${eligible.last.data[k]}').join('|');
-  final mine = groups[latestSig] ?? const <Assessment>[];
+  final latest = eligible.last;
+  final same = eligible.where(latest.comparableWith).toList();
+  final inWindow = days == null
+      ? same
+      : same.where((e) => _withinDays(e.time!, days)).toList();
 
-  if (mine.length >= 2) {
-    return '当前口径下只有 ${mine.length} 条记录，至少需要 2 条才能画线。';
+  if (same.length < trendMinPoints) {
+    final others = eligible.length - same.length;
+    final tail = others == 0
+        ? ''
+        : '另有 $others 条属于其他口径 —— 算法升级、分析尺寸或帧数变化后，'
+            '分数不可直接比较。';
+    return '最新记录的口径是「${protocolLabel(latest)}」，'
+        '同口径只有 ${same.length} 条（画趋势至少需要 $trendMinPoints 条）。$tail';
   }
 
-  final otherCounts =
-      groups.entries.where((e) => e.key != latestSig).map((e) => e.value.length);
-  final othersTotal = otherCounts.fold<int>(0, (a, b) => a + b);
-  final tail = othersTotal == 0
-      ? ''
-      : '另有 $othersTotal 条属于其他口径 —— 算法升级、分析尺寸或帧数变化后，'
-          '分数不可直接比较。';
-  return '最新记录的采集口径是「${protocolLabel(eligible.last)}」，'
-      '同口径只有 ${mine.length} 条（画趋势至少需要 2 条）。$tail';
+  if (inWindow.length >= trendMinPoints) {
+    // 理论上不该被调用（说明曲线能画出来）。保底给一句实话，
+    // 避免像原来那样在 days == null 时拼出"最近 null 天"这种文案。
+    return '同口径有 ${same.length} 条记录，可以绘制趋势。';
+  }
+
+  // 够数却画不出来，只可能是时间范围把它滤空了。
+  // 这与"记录不够"是两回事：用户不需要再测，只需要把范围调大。
+  return '同口径共有 ${same.length} 条记录，但最近 $days 天里只有 ${inWindow.length} 条'
+      '（画趋势至少要 $trendMinPoints 条）。把时间范围调大（如选「全部」）'
+      '就能看到完整曲线。';
+}
+
+/// 与服务端 `_within_days()` 同口径：以今天 00:00 为基准，含当天。
+bool _withinDays(DateTime t, int days) {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final start = today.subtract(Duration(days: days < 1 ? 0 : days - 1));
+  return !t.isBefore(start);
 }
