@@ -316,6 +316,42 @@ RAW_FIELD = {'acne': '痘痘(越低越好)', 'pore': '毛孔(越低越好)',
              'red': '泛红(越低越好)', 'even': '均匀(越低越好)'}
 
 
+def _frame_raws_and_edge(img: np.ndarray, gender: str = 'female'):
+    """单帧 → `(raws_or_None, 实际分析长边)`。
+
+    把 `prepare_image()` 算出来的 edge 一并透出，是为了让 `analyze_burst`
+    能落库**真实的**分析长边。此前它落的是 `max(first_image.shape[:2])`
+    （解码后的原图长边），于是 1600px 的连拍会被记成 `analysis_edge=1600`，
+    而实际分析跑在归一化后的 1200 —— 手机端 `comparableWith()` 正是按
+    `analysis_edge` 分组，结果连拍记录永远无法与单张记录出现在同一条趋势里。
+
+    不复制 `min(edge, NORMALIZE_LONG_EDGE)` 这个公式：一旦 `prepare_image`
+    的归一化规则改了，复制出来的版本会悄悄漂移。这里直接取它的返回值。
+    """
+    analysis_image, edge = prepare_image(img)
+    detector = get_detector()
+    with _infer_lock:
+        pts, gh, gw, face_count = detect_faces(analysis_image, detector)
+        if face_count > 1:
+            raise MultipleFacesError(_multiple_faces_msg(face_count))
+        if pts is None or len(pts) == 0:
+            return None, edge
+        mask = create_face_region_masks(pts, gh, gw)
+        if mask is None:
+            return None, edge
+        res = analyze_skin(analysis_image, mask, gender)
+    if not res:
+        return None, edge
+
+    out = {}
+    for region in REGION_WEIGHTS:
+        cell = res.get(region)
+        if not isinstance(cell, dict) or '无效' in cell:
+            return None, edge                # 任一区域无效 → 整帧不参与
+        out[region] = {k: cell.get(v) for k, v in RAW_FIELD.items()}
+    return out, edge
+
+
 def frame_raws(img: np.ndarray, gender: str = 'female') -> dict | None:
     """单帧 → {区域: {指标: raw}}。
 
@@ -326,28 +362,8 @@ def frame_raws(img: np.ndarray, gender: str = 'female') -> dict | None:
     3 帧全是双人照时会退化成"所有帧都没能检测出完整人脸"，
     用户看到的原因完全跑偏。
     """
-    analysis_image, _edge = prepare_image(img)
-    detector = get_detector()
-    with _infer_lock:
-        pts, gh, gw, face_count = detect_faces(analysis_image, detector)
-        if face_count > 1:
-            raise MultipleFacesError(_multiple_faces_msg(face_count))
-        if pts is None or len(pts) == 0:
-            return None
-        mask = create_face_region_masks(pts, gh, gw)
-        if mask is None:
-            return None
-        res = analyze_skin(analysis_image, mask, gender)
-    if not res:
-        return None
-
-    out = {}
-    for region in REGION_WEIGHTS:
-        cell = res.get(region)
-        if not isinstance(cell, dict) or '无效' in cell:
-            return None                      # 任一区域无效 → 整帧不参与
-        out[region] = {k: cell.get(v) for k, v in RAW_FIELD.items()}
-    return out
+    raws, _edge = _frame_raws_and_edge(img, gender)
+    return raws
 
 
 def scores_from_region_raws(region_raws: dict, anchors: dict | None = None) -> dict:
@@ -407,21 +423,20 @@ def analyze_burst(images: list, user_id: int, gender: str = 'female',
     if not images:
         raise NoFaceError('没有收到任何图片')
     n_in = len(images)
-    raws_list, rejected = [], []
-    first_image = None
+    raws_list, edges, sizes, rejected = [], [], [], []
     for i, raw_bytes in enumerate(images):
         try:
             img = decode_image(raw_bytes)
         except DecodeError:
             rejected.append(i)
             continue
-        if first_image is None:
-            first_image = img
-        r = frame_raws(img, gender)
+        r, edge = _frame_raws_and_edge(img, gender)
         if r is None:
             rejected.append(i)
         else:
             raws_list.append(r)
+            edges.append(edge)
+            sizes.append((img.shape[1], img.shape[0]))
 
     n_valid = len(raws_list)
     need = max(2, (n_in + 1) // 2)          # 至少一半有效
@@ -430,6 +445,14 @@ def analyze_burst(images: list, user_id: int, gender: str = 'female',
     if n_valid < need:
         raise RegionTooSmallError(
             f'有效帧不足：{n_in} 帧里只有 {n_valid} 帧四区域完整（至少需要 {need} 帧）')
+
+    # 分析长边：取有效帧里的众数（同一次连拍本就该同尺寸）。
+    # 若各帧不一致，说明中位数混合了不同分辨率的分析结果 —— 这正是
+    # P0-5 分辨率归一化想避免的事，必须留下痕迹而不是静默挑一个值。
+    analysis_edge = max(set(edges), key=edges.count)
+    if len(set(edges)) > 1:
+        print(f'[service] 警告：连拍帧的分析长边不一致 {sorted(set(edges))}，'
+              f'中位数混合了不同分辨率的结果', flush=True)
 
     med = median_region_raws(raws_list)
     scores = scores_from_region_raws(med)
@@ -451,11 +474,23 @@ def analyze_burst(images: list, user_id: int, gender: str = 'female',
     valid_src_idx = [i for i in range(n_in) if i not in rejected]
     rep_src = valid_src_idx[rep_idx] if valid_src_idx else 0
 
+    rep_w, rep_h = sizes[rep_idx]
+    if (rep_w, rep_h) != sizes[0]:
+        print(f'[service] 注意：代表帧尺寸 {rep_w}x{rep_h} 与首帧 {sizes[0][0]}x{sizes[0][1]} '
+              f'不同（连拍帧尺寸不一致）', flush=True)
+
     committed = commit_record(
         user_id, scores, images[rep_src],
         (filenames or [None] * n_in)[rep_src] if filenames else None,
-        first_image.shape[1], first_image.shape[0], source,
-        analysis_edge=max(first_image.shape[:2]),
+        # 用**代表帧**的尺寸：落盘保存的就是这一帧，记录的宽高必须描述它。
+        # 原来取的是 first_image（第一张**提交**的帧，哪怕被拒了也会被记下来），
+        # 首帧被拒时记录的宽高属于一张没参与计算的图。
+        rep_w, rep_h, source,
+        # 落**归一化后**的分析长边，与单帧 `analyze()` 完全同一口径。
+        # 这里原来写的是 max(first_image.shape[:2])，即解码后的原图长边，
+        # 于是 1600px 连拍被记成 1600，而实际分析跑在 1200 →
+        # 手机端按 analysis_edge 分组时，连拍与单张永远不同口径。
+        analysis_edge=analysis_edge,
         idempotency_key=idempotency_key,
         frame_count=n_valid,
     )
@@ -469,6 +504,9 @@ def analyze_burst(images: list, user_id: int, gender: str = 'female',
         'valid_regions': scores['valid_regions'],
         'failed_metrics': scores['failed_metrics'],
         'algorithm_version': _calibration.effective_algorithm_version(),
+        # 单帧 analyze() 的返回体里有这个字段，连拍原来漏了 ——
+        # 手机端报告页「检测说明」要显示「分析长边 N」，缺了就显示"未知"。
+        'analysis_edge': analysis_edge,
         'frames_submitted': n_in,
         'frames_used': n_valid,
         'frame_count': n_valid,
