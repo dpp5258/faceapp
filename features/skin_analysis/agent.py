@@ -94,13 +94,31 @@ def load_env():
         load_dotenv(dotenv_path=env_path, override=False)
 
 
+def _infer_provider() -> str:
+    """没写 `AI_PROVIDER` 时，按"哪个 Key 变量有值"反推提供方。
+
+    否则会出现最难查的一类失效：用户明明把 `DEEPSEEK_API_KEY` 填进了 `.env`，
+    但 provider 默认是 dashscope，于是去读 `DASHSCOPE_API_KEY` 拿到空串，
+    `ai_enabled` 变成 False，全程静默走规则模式 —— 看起来"什么都没发生"。
+    """
+    ds = bool((os.environ.get('DEEPSEEK_API_KEY') or '').strip())
+    ali = bool((os.environ.get('DASHSCOPE_API_KEY') or '').strip())
+    if ds and not ali:
+        return 'deepseek'
+    # 两个都有（或都没有）时保持 dashscope，维持既有行为不变
+    return 'dashscope'
+
+
 def resolve_ai_config(api_key=None, model=None, provider=None, base_url=None) -> dict:
     """解析出最终生效的 (provider, base_url, model, api_key)。
 
     优先级：显式入参 > 环境变量 > provider 预设。
+    `AI_PROVIDER` 没写时按 Key 变量名反推（见 `_infer_provider`）。
     """
     load_env()
-    provider = (provider or os.environ.get('AI_PROVIDER') or 'dashscope').strip().lower()
+    provider = (provider or os.environ.get('AI_PROVIDER') or '').strip().lower()
+    if not provider:
+        provider = _infer_provider()
     preset = PROVIDERS.get(provider, {})
 
     base_url = (base_url or os.environ.get('AI_BASE_URL')

@@ -22,7 +22,9 @@ if BASE_DIR not in sys.path:
 
 from PyQt6.QtCore import QObject                             # noqa: E402
 
-from features.skin_analysis.config import DEFAULT_LLM_MODEL  # noqa: E402
+from features.skin_analysis.config import DEFAULT_LLM_MODEL  # noqa: E402,F401
+# DEFAULT_LLM_MODEL 已不再参与构造 agent（模型名由 .env 的 provider 决定），
+# 保留导入只为不影响其它可能从本模块间接取到它的调用方。
 from services import assessment_service as svc              # noqa: E402
 from services import recommendation_service                 # noqa: E402
 from Controllers.workers import AIAnalysisWorker             # noqa: E402
@@ -132,7 +134,11 @@ class AssessmentController(QObject):
 
     def _agent(self):
         from features.skin_analysis.agent import SkinAnalysisAgent
-        return SkinAnalysisAgent(api_key=self.api_key, model=DEFAULT_LLM_MODEL)
+        # 不传 model：由 resolve_ai_config() 按 `.env` 里的 provider 取默认模型。
+        # 原来写死 `DEFAULT_LLM_MODEL = "qwen-plus"`，一旦 `.env` 切成 DeepSeek，
+        # 就会拿 qwen 的模型名去打 api.deepseek.com，直接 404 —— 换模型的
+        # 时候必须同时改代码，等于配置项形同虚设。
+        return SkinAnalysisAgent(api_key=self.api_key)
 
     def _on_ai_finished(self, ai_result, on_ai_done, on_error):
         """AI 回来：把文本补到已落库的那条记录上。"""

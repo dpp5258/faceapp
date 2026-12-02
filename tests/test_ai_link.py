@@ -92,6 +92,21 @@ GOOD_CHUNKS = [
     '### 日常护理\n- 温和清洁\n- 每日防晒\n',
 ]
 
+_AI_ENV_NAMES = ('AI_PROVIDER', 'AI_API_KEY', 'AI_BASE_URL', 'AI_MODEL',
+                 'DEEPSEEK_API_KEY', 'DASHSCOPE_API_KEY')
+
+
+def _isolate_env(monkeypatch):
+    """清干净 AI 相关环境变量，并标记 .env 已加载。
+
+    ⚠️ 必要：开发机上的 `.env` 里**真的**有 Key，如果测试依赖"没配 Key"
+    的状态，断言会随各人 `.env` 内容飘。这里既删变量，又把 `_ENV_LOADED`
+    打成 True，防止 `load_env()` 从 `.env` 再灌回来。
+    """
+    monkeypatch.setattr(agent_mod, '_ENV_LOADED', True)
+    for name in _AI_ENV_NAMES:
+        monkeypatch.delenv(name, raising=False)
+
 
 # ══════════════════════════════════════════════════════════
 # 1. 协议：OpenAI 兼容 + 真增量
@@ -120,9 +135,7 @@ def test_provider_dashscope_base_url(monkeypatch):
 
 
 def test_provider_defaults(monkeypatch):
-    monkeypatch.delenv('AI_PROVIDER', raising=False)
-    monkeypatch.delenv('AI_BASE_URL', raising=False)
-    monkeypatch.delenv('AI_MODEL', raising=False)
+    _isolate_env(monkeypatch)
     cfg = agent_mod.resolve_ai_config(api_key='k')
     assert cfg['provider'] == 'dashscope'
     assert cfg['model'] == 'qwen-plus'
@@ -135,6 +148,7 @@ def test_provider_defaults(monkeypatch):
 
 
 def test_custom_base_url_and_model(monkeypatch):
+    _isolate_env(monkeypatch)
     monkeypatch.setenv('AI_BASE_URL', 'https://api.example.com/v1')
     monkeypatch.setenv('AI_MODEL', 'my-model')
     cfg = agent_mod.resolve_ai_config(api_key='k', provider='deepseek')
@@ -143,7 +157,7 @@ def test_custom_base_url_and_model(monkeypatch):
 
 
 def test_key_env_mapping_per_provider(monkeypatch):
-    monkeypatch.delenv('AI_API_KEY', raising=False)
+    _isolate_env(monkeypatch)
     monkeypatch.setenv('DEEPSEEK_API_KEY', 'ds-key')
     monkeypatch.setenv('DASHSCOPE_API_KEY', 'ali-key')
     assert agent_mod.resolve_ai_config(provider='deepseek')['api_key'] == 'ds-key'
@@ -154,9 +168,42 @@ def test_key_env_mapping_per_provider(monkeypatch):
     assert agent_mod.resolve_ai_config(provider='deepseek')['api_key'] == 'generic'
 
 
-def test_agent_requires_key():
+def test_agent_requires_key(monkeypatch):
+    _isolate_env(monkeypatch)
     with pytest.raises(ValueError):
         agent_mod.SkinAnalysisAgent(api_key='', provider='deepseek')
+
+
+def test_provider_inferred_from_key_when_unset(monkeypatch):
+    """没写 `AI_PROVIDER` 时按"哪个 Key 有值"反推提供方。
+
+    这是最容易静默失效的一步：用户把 `DEEPSEEK_API_KEY` 填进 `.env`、
+    没写 `AI_PROVIDER`，如果默认还是 dashscope 就会去读 `DASHSCOPE_API_KEY`
+    拿到空串 → `ai_enabled=False` → 全程静默走规则模式，看起来"什么都没发生"。
+    """
+    _isolate_env(monkeypatch)
+
+    # 只有 DeepSeek Key → 自动用 deepseek
+    monkeypatch.setenv('DEEPSEEK_API_KEY', 'ds')
+    cfg = agent_mod.resolve_ai_config()
+    assert cfg['provider'] == 'deepseek'
+    assert 'api.deepseek.com' in cfg['base_url']
+    assert cfg['api_key'] == 'ds'
+
+    # 只有 DashScope Key → 自动用 dashscope
+    monkeypatch.delenv('DEEPSEEK_API_KEY', raising=False)
+    monkeypatch.setenv('DASHSCOPE_API_KEY', 'ali')
+    cfg = agent_mod.resolve_ai_config()
+    assert cfg['provider'] == 'dashscope'
+    assert 'dashscope.aliyuncs.com' in cfg['base_url']
+
+    # 两个都有 → 保持 dashscope（不改变既有行为）
+    monkeypatch.setenv('DEEPSEEK_API_KEY', 'ds')
+    assert agent_mod.resolve_ai_config()['provider'] == 'dashscope'
+
+    # 显式 AI_PROVIDER 永远优先
+    monkeypatch.setenv('AI_PROVIDER', 'deepseek')
+    assert agent_mod.resolve_ai_config()['provider'] == 'deepseek'
 
 
 def test_agent_concatenates_deltas_without_duplication(monkeypatch):
