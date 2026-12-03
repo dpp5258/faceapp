@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, JSONResponse
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend import config                                   # noqa: E402
-from backend.routers import ai, assessment, auth, system, trend  # noqa: E402
+from backend.routers import ai, assessment, auth, export, system, trend  # noqa: E402
 
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static')
 
@@ -43,6 +43,7 @@ app.include_router(auth.router)
 app.include_router(assessment.router)
 app.include_router(ai.router)
 app.include_router(trend.router)
+app.include_router(export.router)
 
 
 @app.middleware("http")

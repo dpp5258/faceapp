@@ -1,20 +1,26 @@
 """
 个人中心页（普通用户）
-功能：个人信息展示、编辑资料、修改密码、背景音乐开关、退出登录
+功能：个人信息展示、编辑资料、修改密码、导出数据、背景音乐开关、退出登录
 
 P5-7 清理掉的死 UI：
   · 「📜 历史记录」按钮 —— 对应页面已在 P5-5 删除，点下去只会弹「功能开发中」
   · 「我的发布 / 我的收藏 / 消息通知」三个菜单项 —— 同属已裁掉的社交功能，全是空壳
   · admin 专属菜单分支 —— 管理员进 AdminWindow，不会走到这里
+
+P5-4：新增「📤 导出数据」—— 补上 JSON 导出这个唯一缺口（服务层见
+`services/export_service.py`）。
 """
+
+import os
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QLabel, QPushButton, QHBoxLayout, 
-    QListWidget, QFrame, QMessageBox
+    QListWidget, QFrame, QMessageBox, QFileDialog
 )
 from PyQt6.QtCore import Qt
 from ..styles.style_manager import apply_global_style
 from Controllers.user_controller import UserController
+from services import export_service
 
 class ProfilePage(QWidget):
     def __init__(self, user_info=None):
@@ -100,6 +106,12 @@ class ProfilePage(QWidget):
         btn_change_password.setFixedHeight(40)
         btn_change_password.clicked.connect(self.change_password)
         btn_layout.addWidget(btn_change_password)
+
+        btn_export = QPushButton("📤 导出数据")
+        btn_export.setFixedHeight(40)
+        btn_export.setToolTip("把你这台电脑上的全部记录导出成一个 JSON 文件")
+        btn_export.clicked.connect(self.export_data)
+        btn_layout.addWidget(btn_export)
         
         # 添加背景音乐控制按钮
         from utils.bgm_manager import BGMManager
@@ -197,6 +209,54 @@ class ProfilePage(QWidget):
         from ..dialogs.change_password_dialog import ChangePasswordDialog
         dialog = ChangePasswordDialog(self.user_info['id'], self)
         dialog.exec()
+
+    def export_data(self):
+        """导出我的全部数据为 JSON 文件（P5-4 的 JSON 导出）。
+
+        只导出**当前登录账号自己**的记录 —— 查询全部带 `WHERE user_id = ?`，
+        由 `services.export_service` 保证，且结果里不含任何凭据字段。
+        """
+        user_id = (self.user_info or {}).get('id')
+        if not user_id:
+            QMessageBox.warning(self, "提示", "请先登录")
+            return
+
+        try:
+            payload = export_service.export_user(user_id)
+        except Exception as e:                                # noqa: BLE001
+            QMessageBox.warning(self, "导出失败", f"读取数据时出错：{e}")
+            return
+
+        if payload is None:
+            QMessageBox.warning(self, "导出失败", "账号不存在")
+            return
+
+        default_dir = os.path.join(os.path.expanduser('~'), 'Downloads')
+        if not os.path.isdir(default_dir):
+            default_dir = os.path.expanduser('~')
+        default_path = os.path.join(default_dir,
+                                    export_service.filename_for(payload))
+
+        path, _ = QFileDialog.getSaveFileName(
+            self, "导出我的数据", default_path, "JSON 文件 (*.json)")
+        if not path:
+            return                                     # 用户取消了
+
+        try:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(export_service.to_json_text(payload))
+        except OSError as e:
+            QMessageBox.warning(self, "导出失败", f"写入文件失败：{e}")
+            return
+
+        counts = payload.get('counts') or {}
+        QMessageBox.information(
+            self, "导出成功",
+            f"已保存到：\n{path}\n\n"
+            f"检测记录 {counts.get('assessments_in_file', 0)} 条"
+            f"（其中演示数据 {counts.get('demo_records', 0)} 条）\n"
+            f"审计日志 {counts.get('security_logs_in_file', 0)} 条\n\n"
+            "文件里不含图片本体，也不含任何密码/令牌。")
     
     def handle_menu_click(self, item):
         """处理菜单点击事件（只有三项真正可用）"""
