@@ -215,3 +215,21 @@ python -m pytest tests/ -q                  # 后端（含契约/跨语言一致
 cd mobile && flutter test                    # Flutter
 ```
 
+## 分支说明
+
+| 分支 | 用途 | 现状 |
+|------|------|------|
+| **`develop`** | **日常开发主线**，所有提交都落这里 | 当前工作分支 |
+| `main` | 发布/展示镜像，GitHub 默认分支 | 与 `develop` 同步（快进合并，无独立提交） |
+| `computer-python-v1.0` | 专门存放 **Python 电脑端**版本 | 保留，停靠在早期快照 |
+| `mobile-v1.0` | 预留给 **Flutter 手机端**独立版本 | 暂空置，之后基于完善好的 `main` 拉出 |
+
+约定：**新功能一律先提交到 `develop`**；`main` 只从 `develop` 快进，
+不单独提交，避免两条线分叉。
+
+交接时的快照（2026-12-03）：
+
+```
+fee5c0c  develop == origin/develop == main == origin/main
+```
+
