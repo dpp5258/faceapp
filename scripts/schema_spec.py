@@ -43,7 +43,11 @@ REQUIRED_COLUMNS = {
 }
 
 # 允许存在但不再使用的历史表（存在不加分，缺失也不报错）
-# announcements / user_posts 对应的界面已随 P5-5 裁剪删除
+#
+# 2026-12-03 起：这两个表**已从实库删除**（`scripts/migrate_v7.py --apply --force`），
+# 内容归档在 `backups/legacy_tables_archive_<时间戳>.json`。
+# 名单保留是为了**识别尚未迁移的老库** —— `schema_check` 见到它们只提示一句、
+# 不报错，这样拿旧备份恢复后仍能通过结构校验。
 LEGACY_TABLES = ['announcements', 'user_posts']
 
 # 必须存在的索引（缺一个就算不合格）

@@ -19,6 +19,21 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(BASE_DIR, 'databases', 'face_system.db')
 BACKUP_DIR = os.path.join(BASE_DIR, 'databases', 'backups')
 
+
+def _backup_dir() -> str:
+    """备份放在**被迁移的那个库**旁边，而不是仓库里的固定目录。
+
+    之前 `backup_db()` 直接用模块常量 `BACKUP_DIR`，于是测试迁移临时库时
+    （`mod.DB_PATH = tmp_path`，但 `BACKUP_DIR` 没跟着变），每个测试都会往
+    项目的 `databases/backups/` 里丢一份 **0 行的小库副本**。
+    结果攒了 93 个这种垃圾文件，且它们看着像"正式备份"，极易误判。
+
+    现在按 `DB_PATH` 现算：迁移真实库 → `databases/backups/`（行为不变）；
+    迁移临时库 → 临时目录下的 `backups/`，不再污染仓库。
+    """
+    base = os.path.dirname(os.path.abspath(DB_PATH))
+    return os.path.join(base, 'backups')
+
 # 要补的列： (列名, 类型, 说明)
 NEW_COLUMNS = [
     ('skin_score', 'REAL', '综合皮肤评分（替代 beauty_score，新代码只写这个）'),
@@ -43,9 +58,10 @@ LEGACY_BAD_LEN = 8000   # 正常 AI 建议 1500~4000 字；超过此值属于历
 
 
 def backup_db() -> str:
-    os.makedirs(BACKUP_DIR, exist_ok=True)
+    target_dir = _backup_dir()
+    os.makedirs(target_dir, exist_ok=True)
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-    dst = os.path.join(BACKUP_DIR, f'face_system_{stamp}.db')
+    dst = os.path.join(target_dir, f'face_system_{stamp}.db')
     src = sqlite3.connect(DB_PATH)
     dst_conn = sqlite3.connect(dst)
     with dst_conn:

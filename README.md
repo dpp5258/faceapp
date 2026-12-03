@@ -170,8 +170,10 @@ face_count = 0  → 忽略（可能暂时离开）
 | `assessments` | id, user_id(FK), beauty_score, skin_score, acne_score, pore_score, redness_score, uniform_score, algorithm_version, quality_flag, data_status, frame_count | 面部测评记录（含趋势口径所需的全部字段） |
 | `security_logs` | id, user_id(FK), log_type, details, create_time | 安全审计日志（登录、改密、换手机号、管理端操作） |
 
-`announcements` / `user_posts` 是已裁剪功能的历史遗留表，代码不再读写；
-`scripts/schema_spec.py` 把它们登记为 `LEGACY_TABLES`（存在不加分，缺失也不报错）。
+`announcements` / `user_posts` 是已裁剪功能的遗留表，**已于 2026-12-03 从实库删除**
+（`scripts/migrate_v7.py`，内容归档在 `backups/legacy_tables_archive_*.json`）。
+`scripts/schema_spec.py` 仍把它们登记为 `LEGACY_TABLES`，用于识别**尚未迁移的老库**
+（存在只提示、不报错）。详见 `docs/移动端方案/33-遗留表清理与数据丢失复盘.md`。
 
 
 ## 关键设计要点
