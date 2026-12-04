@@ -2,13 +2,12 @@
 
 需求：**扫二维码后不用手输地址，App 自动填好。**
 
-实现拆成两半，各自可测：
-  · 电脑端 `backend/qr.py`：`is_private_ipv4()` / `deep_link()` / `payload()`
-  · 手机端 `mobile/lib/core/connect_link.dart`：同样的白名单 + 解析规则
-    （**手机端 2026-12-04 已移出工作区**，跨语言守卫随之删除，夹具保留）
+实现只有一处：`backend/qr.py` 的 `is_private_ipv4()` / `deep_link()` / `payload()`。
+（历史上手机端 `mobile/lib/core/connect_link.dart` 有一份镜像实现与跨语言守卫，
+手机端 2026-12-04 移出工作区后镜像与守卫已删除，只保留用例夹具。）
 
 覆盖：
-  1. 内外网判定与 Dart 侧**用同一份用例表**（跨语言防漂移）
+  1. 内外网判定读 `fixtures/private_ip_cases.json` 这份用例表（白名单的唯一真源）
   2. 深链格式正确，且不含任何凭据
   3. `payload()` 在公网地址下**不**给出深链（给了也打不开）
   4. 落地页 `/` 里确实带上了「在 App 中打开」按钮
@@ -94,7 +93,7 @@ def test_payload_exposes_deep_link_for_lan_host(monkeypatch):
 
 
 def test_payload_omits_deep_link_for_public_host(monkeypatch):
-    """公网地址下有按钮也打不开（Dart 侧会拒），所以干脆不给。"""
+    """公网地址下有按钮也打不开（深链只收内网 IPv4），所以干脆不给。"""
     from backend import qr
     monkeypatch.setattr(qr, 'current_host', lambda: '8.8.8.8')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['8.8.8.8'])
@@ -193,6 +192,6 @@ def test_connection_endpoint_agrees_with_payload(client):
         assert payload['deep_link'] == (
             f"faceapp://connect?host={payload['server_ip']}&port={payload['port']}")
     else:
-        # 公网地址下不给按钮（Dart 侧会拒），但地址本身照常显示
+        # 公网地址下不给按钮（深链只收内网 IPv4），但地址本身照常显示
         assert payload['deep_linkable'] is False
         assert payload['deep_link'] is None

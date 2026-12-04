@@ -145,7 +145,7 @@
 | 改前后端契约（字段名/结构） | 两侧同时改，并更新跨语言 fixture |
 
 ```powershell
-python -m pytest tests -q        # 后端（180 passed / 2 xfailed / 4 skipped）
+python -m pytest tests -q        # 后端（180 passed / 2 xfailed）
 ```
 
 **⚠️ 真人样本与标定数据集都不入库**（隐私 + 体积）：
@@ -207,6 +207,6 @@ fix/<问题>-<简述>     例：fix/trend-empty-state
 | 改评分权重 | `features/skin_analysis/config.py`，然后第 5 节（升版本 + 重标定） |
 | 看/取桌面端代码（已归档） | `git worktree add ..\faceapp-desktop desktop-final` |
 | 改手机端（已归档） | 先 `git worktree add ..\faceapp-mobile mobile-v0.5.0` 取回源码 |
-| 查算法口径 | `docs/移动端方案/26-趋势口径统一.md`、`04-功能实现方法设计.md` |
-| 查某次事故复盘 | `docs/移动端方案/33-遗留表清理与数据丢失复盘.md` |
-| 加依赖 | `requirements.txt` + `requirements.lock.txt`（`pip freeze` 后去掉本机 wheel 路径） |
+| 查算法口径 | `features/skin_analysis/config.py`（权重/版本）+ `CALIBRATION_NOTES.md`（锚点来源） |
+| 查历史复盘 | `docs/移动端方案/` 已随客户端移除，用 `git log --diff-filter=D -- 'docs/移动端方案/**'` 找到提交再从 `git show <提交>^:...` 取 |
+| 加依赖 | `requirements.txt` 加一条（写清理由）+ `requirements.lock.txt` 加精确版本（**算真实闭包，不是整机 `pip freeze`**） |

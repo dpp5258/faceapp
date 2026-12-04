@@ -37,13 +37,12 @@ def connection_url(host: Optional[str] = None, port: int = 8000) -> str:
 # --------------------------- 扫码直连（深链） ---------------------------
 # 落地页上的「在 App 中打开」按钮跳这个 scheme，App 收到后只**预填**地址。
 #
-# 自定义 scheme 没有归属验证，任何网页都能唤起，所以 App 侧
-# （`mobile/lib/core/connect_link.dart`）只接受**内网 IPv4**，
+# 自定义 scheme 没有归属验证，任何网页都能唤起，所以只接受**内网 IPv4**，
 # 免得恶意页面把用户引到公网服务器上骗密码。
 #
-# 这里的白名单必须与 Dart 侧完全一致 —— 由
-# `tests/fixtures/private_ip_cases.json` 这一份用例表同时约束两边，
-# 改任何一边而没改另一边，两边的测试都会红。
+# 白名单的用例表在 `tests/fixtures/private_ip_cases.json`，
+# 由 `tests/test_connect_link.py` 读它来约束 `is_private_ipv4()`。
+# （历史上手机端有一份 Dart 镜像实现与之对拍，手机端移除后守卫已删除。）
 DEEP_LINK_SCHEME = 'faceapp'
 DEEP_LINK_HOST = 'connect'
 

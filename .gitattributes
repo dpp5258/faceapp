@@ -28,6 +28,6 @@
 *.ttf   binary
 *.otf   binary
 
-# 说明：锁文件（pubspec.lock / requirements*.txt）走通用规则即可。
+# 说明：锁文件（requirements.lock.txt / calibration.json）走通用规则即可。
 # 早期版本这里写过 `-text`，但那会让 git 把工作区的 CRLF 原样存进仓库，
 # 反而在下一次提交时产生整文件 diff。不要加。

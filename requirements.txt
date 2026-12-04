@@ -1,38 +1,41 @@
-﻿# ============================================================
-# AI颜值社交桌面端 — 项目依赖
-# Python >= 3.9
+# ============================================================
+# 肌肤检测后端 — 项目依赖
+# Python >= 3.9（本项目在 3.9.25 下验证）
+#
+# 本文件给人看：写清"为什么要这个包 / 为什么锁这个版本"。
+# 真正给 pip 用的是 requirements.lock.txt（逐包 == 精确锁定）。
+#
+# ⚠️ 不要再往这里加 PyQt6 / face-recognition / dashscope 之类的包：
+#    桌面端已归档（tag desktop-final），人脸特征功能已删除，
+#    AI 建议改为直接用 httpx 调 OpenAI 兼容接口，都不再需要它们。
 # ============================================================
 
-# ── GUI 框架 ──
-
 # ── 计算机视觉 / 图像处理 ──
-# ⚠️ numpy 必须锁在 <2：opencv 4.13 的元数据要求 numpy>=2，但当前 mediapipe/protobuf
-#    组合是在 numpy 1.26 下验证通过的（pip check 会报冲突，属已知且可接受）。
-#    升级 numpy 会连带影响 opencv/mediapipe，本项目不做该升级。
+# ⚠️ numpy 必须锁在 <2：opencv 4.13 的元数据要求 numpy>=2，但当前
+#    mediapipe / protobuf 组合是在 numpy 1.26 下验证通过的
+#    （`pip check` 会报一条冲突，属已知且可接受）。
+#    升级 numpy 会连带影响 opencv/mediapipe 的分数口径，本项目不做该升级。
 opencv-python>=4.8,<4.14
 numpy>=1.24,<2
 
-# ── 人脸识别（依赖 dlib，Windows 需 Visual Studio Build Tools + CMake）──
-# 注意：此包在代码中为延迟导入（try/except），安装失败不阻塞主功能
-# 如不安装，面部特征提取和屏幕防窥功能将不可用
-face-recognition>=1.3.0
-
-# ── 面部网格检测（用于 CV 分析阶段的面部打分）──
-# 注意：protobuf 需 < 4.0，与 mediapipe 兼容
+# ── 面部网格检测（478 关键点，用于 CV 分析）──
+# protobuf 必须 < 4.0，否则 mediapipe 的 .task 模型加载失败
 mediapipe>=0.10.7
 protobuf>=3.20,<4.0
 
-# ── LLM / AI 接口 ──
-dashscope>=1.17
-
-# ── 环境变量管理 ──
-python-dotenv>=1.0
-
-# ── 局域网后端服务（手机端调用）──
+# ── HTTP 服务（对外 API）──
 fastapi>=0.110
 uvicorn>=0.29
 python-multipart>=0.0.9
+pydantic>=2.7
+
+# ── AI 护肤建议 ──
+# 直接用 httpx 说 OpenAI 兼容协议，不装任何厂商 SDK（换供应商只改 .env）
+httpx>=0.27
+
+# ── 辅助 ──
+segno>=1.5            # 启动时生成"手机扫码连接"二维码
+python-dotenv>=1.0    # 读 .env
 
 # ── 测试（TestClient / 自动回归）──
 pytest>=7.0
-httpx>=0.27

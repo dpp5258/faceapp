@@ -117,14 +117,14 @@ faceapp/
 │   ├── backup.py                      备份 / 恢复
 │   └── set_ai_key.py                  交互式写 Key（getpass）
 │
-├── tests/                      4,025   18 个测试文件（180 passed / 2 xfailed）
+├── tests/                      3,974   16 个测试文件 + 2 个夹具/工具（180 passed / 2 xfailed）
 ├── docs/                              设计与实施文档（见文档索引）
 ├── databases/                         运行库（已 gitignore）
 ├── uploads/                           用户原图（已 gitignore）
 └── .github/workflows/ci.yml           CI：pytest
 ```
 
-**合计 65 个 `.py` / 11,312 行。**
+**合计 65 个 `.py` / 11,260 行。**
 
 ---
 
@@ -270,7 +270,7 @@ faceapp/
 ### 0. 前置
 
 - Python **3.9+**（本项目在 3.9.25 下验证）
-- 可选：`face-recognition`（dlib）需要 VS Build Tools + CMake —— 当前无代码引用，可不装
+- 不需要任何 GUI 库：本项目零 PyQt 依赖
 
 ### 1. 装依赖
 
@@ -330,8 +330,8 @@ python -m pytest tests/ -q
 
 | 项 | 结果 |
 |---|---|
-| 本地（有真人样本） | **180 passed / 2 xfailed / 4 skipped** |
-| 新克隆 / CI（无样本、无 .env） | 通过数下降、约 45 项 skip，**仍然 0 失败** |
+| 本地（有真人样本） | **180 passed / 2 xfailed** |
+| 新克隆 / CI（无样本、无 `.env`） | **138 passed / 44 skipped，仍然 0 失败** |
 
 **CI**：`.github/workflows/ci.yml` 在 push / PR 到 `develop`、`main` 时跑 pytest。
 
@@ -411,16 +411,19 @@ feat/<模块>-<简述>     fix/<问题>-<简述>  →  PR 到 develop  →  CI �
 
 ## 文档索引
 
-设计文档集中在 `docs/移动端方案/`（**33 篇**）。虽然手机端已归档，这些文档仍是**设计依据与踩坑记录**，
-重建客户端或做 Web 端照样适用。最值得先看的：
-
 | 文档 | 内容 |
 |---|---|
-| `01-现状调研.md` | 起点：当时有什么、缺什么、9 个坑 |
-| `03-功能清单与取舍.md` | 为什么砍掉一半功能 |
-| `04-功能实现方法设计.md` | 表结构 / service 契约 / API 契约 / 算法口径 |
-| `17` / `28-区域掩膜修复与锚点重标定` | 评分口径的两次大修 |
-| `23-多脸拦截修复.md` | 为什么多脸必须 422 |
-| `26-趋势口径统一.md` | 趋势为什么按口径分组 |
-| `29-管理员权限边界.md` | 管理员为什么只在电脑端（现在归档了，但这套边界仍在后端生效） |
-| `31-P5-7清理记录.md` · `33-遗留表清理与数据丢失复盘.md` | 裁剪记录与那次数据丢失的完整复盘 |
+| `docs/environment.md` | **环境配置手册**：Python 3.9.25 / conda `faceapp` / 49 个依赖 / 一键验证 |
+| `CONTRIBUTING.md` | 开发约定：分层铁律、新增接口 5 步、测试要求、8 条数据红线 |
+| `features/skin_analysis/CALIBRATION_NOTES.md` | 评分锚点怎么来的、重标定流程、版本历史 |
+| `docs/三大功能设计.md` | 课程设计的功能描述 |
+| `docs/问题/` | 早期评审问答与复核结论（Q1–Q4），部分结论已过期 |
+
+> 客户端时代的 33 篇实施记录（原 `docs/移动端方案/`）已随手机端/桌面端一起从工作区移除。
+> 需要查当时的算法口径或事故复盘时，从 git 历史里取：
+>
+> ```bash
+> git log --oneline --diff-filter=D -- 'docs/移动端方案/**'   # 找到删除它的那次提交
+> git show <那次提交>^:docs/移动端方案/26-趋势口径统一.md      # 取回某一篇
+> ```
+
