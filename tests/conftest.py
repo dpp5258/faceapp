@@ -14,11 +14,10 @@ if BASE_DIR not in sys.path:
 FIXTURE_DIR = os.path.join(BASE_DIR, 'tests', 'fixtures', 'same_person')
 
 # ── 手工脚本不进自动测试收集 ──
-# test_face_scoring.py / test_privacy.py 是早期的手工验证脚本：
-# 它们在**导入时**就会去找 test.jpg 并 sys.exit(1)，会直接把 pytest 的
-# 收集阶段打断，让"全项目回归"根本无法运行。现在把它们排除，
-# 自动测试只跑 test_p0_measurement.py 这类真正的 pytest 用例。
-collect_ignore = ['test_face_scoring.py', 'test_privacy.py']
+# 历史上 tests/ 里混着早期手工验证脚本（test_face_scoring.py / test_privacy.py），
+# 它们在**导入时**就去找 test.jpg 并 sys.exit(1)，会把 pytest 的收集阶段打断。
+# 这两个文件已于 2026-12-04 删除（功能早已下线，脚本从未在 CI 里跑过），
+# 这里只保留"按命名排除手工脚本"的规则，新加手工脚本请用 *_manual.py 命名。
 collect_ignore_glob = ['legacy_*', '*_manual.py']
 
 
