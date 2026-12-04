@@ -379,8 +379,23 @@ faceapp/
 ### 1. 装依赖
 
 ```bash
+# 推荐：按锁定版本装（任何人装出同一套版本，分数才可比）
+pip install -r requirements.lock.txt
+
+# 或者只要一个能跑的环境（版本有下限、无精确锁定）
 pip install -r requirements.txt
 ```
+
+> 为什么两份：`requirements.txt` 是给人看的（写清 numpy 为什么锁 <2 这类原因），
+> `requirements.lock.txt` 是给 pip 用的（逐包 `==` 精确版本，由 `pip freeze` 得来并去掉本机 wheel 路径）。
+> 测试里有若干断言比对**具体分数值**，版本漂移会误报。
+
+### 1.5 关于仓库里"没有"的两样东西
+
+| 缺的 | 为什么 | 影响 |
+|---|---|---|
+| `tests/fixtures/same_person/` 真人照片 | 隐私，且体积大，`.gitignore:72` 挡住 | 依赖它的测试**自动 skip**（本地与 CI 都是），其余用例照常跑 |
+| 标定数据集（3,863 张） | 同上 | 只能用现成锚点打分；**改口径要重标定时才需要**它，见 `features/skin_analysis/CALIBRATION_NOTES.md` |
 
 ### 2. 配置 AI（可选，不配也能跑）
 
@@ -440,7 +455,7 @@ flutter build apk --release --split-per-abi     # 或 flutter build apk --releas
 ## 测试
 
 ```bash
-python -m pytest tests/ -q          # 后端 + 契约 + 跨语言一致性
+python -m pytest tests/ -q          # 后端 + 契约 + 跨语言一致性（桌面端 UI 也在这里）
 cd mobile && flutter test            # Flutter 单测
 ```
 
@@ -448,8 +463,17 @@ cd mobile && flutter test            # Flutter 单测
 
 | 套件 | 结果 |
 |---|---|
-| 后端 `pytest` | **192 passed / 2 xfailed** |
+| 后端 `pytest` | **192 passed / 2 xfailed**（本地，含真人样本） |
+| 同一套测试在新克隆 / CI 上 | 通过数下降、**约 45 项自动 skip**（缺真人样本），仍然 0 失败 |
 | Flutter `flutter test` | **60 passed** |
+
+**CI**：`.github/workflows/ci.yml` 在 push / PR 到 `develop`、`main` 时跑这两个套件。
+两个 job 分别是 `pytest`（ubuntu + 无头 Qt）和 `flutter analyze + test`。
+
+> CI 的三个已知覆盖缺口（都是有意为之，不是 bug）：
+> ① 真人样本不入库 → 分数口径相关的测试在 CI 上 skip；
+> ② 没有 `.env` → AI 相关测试走规则模式分支（这本身就要验）；
+> ③ CI 的 OpenCV / numpy 版本必须与本地一致，否则断言具体分数的测试会误报 —— 所以用 `requirements-ci.txt` 钉死版本。
 
 两个 `xfail` 是**真实已知缺陷**，不是摆设：
 
@@ -490,6 +514,25 @@ git worktree remove ..\faceapp-py-v1
 git branch mobile-v1.0 <那时的提交> && git push -u origin mobile-v1.0
 ```
 
+### 多人协作约定
+
+```
+feat/<模块>-<简述>      例：feat/history-page、feat/ondevice-mediapipe
+fix/<问题>-<简述>       例：fix/ai-status-message
+      │
+      ├─ PR 到 develop（不要直接推 develop）
+      ├─ CI 必须绿（pytest 192 项 + flutter 60 项）
+      └─ 至少一人 review 后合并
+```
+
+| 规则 | 说明 |
+|---|---|
+| `develop` 受保护 | 只接受 PR 合并，不接受直推 |
+| `main` 只快进 | 从 `develop` `--ff-only` 合并，不单独提交 |
+| 提交信息 | `<type>(<范围>): <做了什么>`，正文写清**为什么**改、验证了什么 |
+| 动算法必升版本 | 任何影响分数的改动：先 `ALGORITHM_VERSION` +1，再重标定，见 `features/skin_analysis/CALIBRATION_NOTES.md` |
+| 别提交 lock 的 URL 变化 | 用了 Pub 镜像后 `pubspec.lock` 会被改写，提交前 `git checkout mobile/pubspec.lock` |
+
 ---
 
 ## 数据与密钥安全
@@ -502,7 +545,7 @@ git branch mobile-v1.0 <那时的提交> && git push -u origin mobile-v1.0
 | `databases/*.db`、`-wal`、`-shm`、`uploads/`、`backups/` 全部 gitignore | 库里是真实账号、手机号；`uploads/` 是真实人脸照 |
 | **活库不要跟着分支切** | 曾因 `git checkout` + 快进合并把 5.97 MB 运行库换成 4 KB 空库，靠备份恢复。复盘见 `docs/移动端方案/33-遗留表清理与数据丢失复盘.md` |
 | Key 只经 `scripts/set_ai_key.py` 写入 | 避免出现在命令行参数、shell 历史、聊天记录、截图里 |
-| 备份放仓库外 | `D:\faceapp_db_safety\`、`D:\faceapp_archive\` 之类位置 git 完全碰不到 |
+| 备份放仓库外 | `%USERPROFILE%\faceapp_safety\`、`%USERPROFILE%\faceapp_archive\` 之类位置 git 完全碰不到 |
 
 `.gitignore` 只能挡"提交"，**挡不住 checkout / merge / reset**——这是上面那次事故的根因，也是"把运行库挪出仓库"被列为待办的原因。
 

@@ -55,12 +55,12 @@
 本机新版 jni 依赖通过 CMake/ninja 编译，默认用户目录含中文时，arm64 构建会报 `FindFirstFileExA` 路径错误。复用原有英文缓存和镜像，不改依赖版本、不修改全局环境：
 
 ```powershell
-$env:PUB_CACHE = 'C:\pubcache'
+$env:PUB_CACHE = '%PUB_CACHE%'
 $env:PUB_HOSTED_URL = 'https://pub.flutter-io.cn'
 $env:FLUTTER_STORAGE_BASE_URL = 'https://storage.flutter-io.cn'
-$env:JAVA_HOME = 'C:\Program Files\Zulu\zulu-21'
-$env:ANDROID_HOME = 'C:\Android\Sdk'
-cd D:\vscodecoding\faceapp\mobile
+$env:JAVA_HOME = '%JAVA_HOME%'
+$env:ANDROID_HOME = '%ANDROID_HOME%'
+cd <repo>\mobile
 flutter pub get --offline
 flutter build apk --release --no-pub
 ```
