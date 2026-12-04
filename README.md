@@ -354,17 +354,25 @@ faceapp/
 | `POST` | `/api/user/login` | 登录（**管理员 → 403**） |
 | `POST` | `/api/user/register` | 注册（写死 `role=user`） |
 | `GET` | `/api/user/profile` | 本人资料 + 统计 |
+| `PATCH` | `/api/user/profile` | 改用户名 / 手机号（`phone` 传空串 = 解绑） |
+| `POST` | `/api/user/password` | 改密码（旧令牌全部失效，返回新令牌） |
 | `POST` | `/api/user/logout` | 注销当前令牌 |
 | `POST` | `/api/assessments` | 上传单张图并检测（支持 `Idempotency-Key`） |
 | `POST` | `/api/assessments/burst` | 连拍 3–5 帧，取中位数 |
 | `GET` | `/api/assessments` | 分页历史（`{total, page, size, items}`） |
 | `GET` | `/api/assessments/{id}` | 单条详情（归属校验，越权 404） |
+| `DELETE` | `/api/assessments/{id}` | 删本人一条记录（连带清理 `uploads/` 下的原图） |
 | `GET` | `/api/assessments/{id}/image` | 原图（归属校验） |
 | `POST` | `/api/assessments/{id}/ai` | 为该条记录生成建议（**SSE 流式**） |
 | `GET` | `/api/trend` | 趋势：口径 + 点 + 无法出图的原因 |
 | `GET` | `/api/export` | 本人全部数据 JSON（`download=1` 触发附件下载） |
 
 错误统一为 `{"detail": {"code": "...", "message": "..."}}`，`code` 供客户端分支，`message` 直接给人看。
+
+> **账号自助已全部走 HTTP**（2026-12-04）：改密 / 改资料 / 删记录以前只有桌面端能做
+> （逻辑在 `Controllers/user_controller.py`，直连 SQLite）。现已下沉到
+> `services/user_service.py`，桌面端与 HTTP 用**同一份**实现 —— 任何前端（Web 或手机）
+> 都不必再依赖桌面端才能改自己的资料。
 
 ---
 
@@ -463,7 +471,7 @@ cd mobile && flutter test            # Flutter 单测
 
 | 套件 | 结果 |
 |---|---|
-| 后端 `pytest` | **192 passed / 2 xfailed**（本地，含真人样本） |
+| 后端 `pytest` | **214 passed / 2 xfailed**（本地，含真人样本） |
 | 同一套测试在新克隆 / CI 上 | 通过数下降、**约 45 项自动 skip**（缺真人样本），仍然 0 失败 |
 | Flutter `flutter test` | **60 passed** |
 
@@ -524,7 +532,7 @@ feat/<模块>-<简述>      例：feat/history-page、feat/backend-user-service
 fix/<问题>-<简述>       例：fix/ai-status-message
       │
       ├─ PR 到 develop（不要直接推 develop）
-      ├─ CI 必须绿（pytest 192 项 + flutter 60 项）
+      ├─ CI 必须绿（pytest 214 项 + flutter 60 项）
       └─ 至少一人 review 后合并
 ```
 

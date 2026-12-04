@@ -13,7 +13,7 @@
 |---|---|---|---|
 | 算法 + 业务 | Python（`features/` + `services/`） | ✅ | — |
 | 桌面端 | PyQt6 | ✅ 稳定（3 页 + 管理端） | `main.py` |
-| 后端 | FastAPI | ✅ 14 条接口（正在扩展） | `python -m uvicorn backend.main:app` |
+| 后端 | FastAPI | ✅ 17 条接口（账号自助已补齐） | `python -m uvicorn backend.main:app` |
 | 手机端 | Flutter | ✅ 0.5.0（tag `mobile-v0.5.0`） | `mobile/` |
 | Web 端 | 未定技术栈 | ⛔ 暂缓 | 未来的 `/web` |
 
@@ -149,7 +149,7 @@ Controllers/ + views/   backend/routers/
 | 改前后端契约（字段名/结构） | 两侧同时改，并更新跨语言 fixture |
 
 ```powershell
-python -m pytest tests -q        # 后端 + 桌面 UI（192 项）
+python -m pytest tests -q        # 后端 + 桌面 UI（214 项）
 cd mobile; flutter test          # 手机端（60 项）
 ```
 

@@ -153,6 +153,12 @@ def register(username: str, password: str, phone: str | None = None) -> dict:
 
 
 def change_password(user_id: int, old: str, new: str) -> bool:
+    """改密码。
+
+    ⚠️ 2026-12-04 补上审计日志：README 一直宣称"审计覆盖改密"，但这条路径
+    之前**没有写 security_logs**（桌面端与 HTTP 都没有）—— 改密码是最该留痕的
+    凭据变更之一，属于真实漏洞，不是遗漏的装饰。日志只记"改过"，绝不记明文。
+    """
     row = db.query_one('SELECT password FROM users WHERE id = ?', (user_id,))
     if row is None:
         raise AuthError('USER_NOT_FOUND', '用户不存在')
@@ -164,6 +170,7 @@ def change_password(user_id: int, old: str, new: str) -> bool:
     db.execute('UPDATE users SET password = ?, token_version = COALESCE(token_version, 0) + 1 '
                'WHERE id = ?', (hash_password(new), user_id))
     revoke_all(user_id)           # 本进程令牌立即失效
+    _log('change_password', user_id, f'用户 {user_id} 修改密码（旧令牌已全部失效）')
     return True
 
 

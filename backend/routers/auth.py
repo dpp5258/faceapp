@@ -1,9 +1,16 @@
 """账号接口 — backend/routers/auth.py
 
-    POST /api/user/login      账号密码登录，签发令牌
-    POST /api/user/register   注册（注册即 approved）
-    GET  /api/user/profile    当前用户信息（需令牌）
-    POST /api/user/logout     注销当前令牌
+    POST  /api/user/login      账号密码登录，签发令牌
+    POST  /api/user/register   注册（注册即 approved）
+    GET   /api/user/profile    当前用户信息（需令牌）
+    PATCH /api/user/profile    改用户名 / 手机号（需令牌）
+    POST  /api/user/password   改密码（需令牌；改完旧令牌全部失效）
+    POST  /api/user/logout     注销当前令牌
+
+为什么这里只有"表皮"：
+    校验、查重、审计都在 `services/user_service.py` 与 `services/auth_service.py`，
+    桌面端的 `Controllers/user_controller.py` 调的是同一份实现。
+    （见 CONTRIBUTING.md 第 1 节：业务只写在 services/，宿主只做表皮。）
 """
 
 from typing import Optional
@@ -12,7 +19,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from backend.auth import current_user, is_admin_role, reject_admin_remote
-from services import auth_service
+from services import auth_service, user_service
 
 router = APIRouter(prefix="/api/user", tags=["auth"])
 
@@ -28,10 +35,32 @@ class RegisterBody(BaseModel):
     phone: Optional[str] = None
 
 
+class ChangePasswordBody(BaseModel):
+    old_password: str = Field(..., min_length=1, max_length=64)
+    new_password: str = Field(..., min_length=6, max_length=20)
+
+
+class UpdateProfileBody(BaseModel):
+    """两个字段都可选，但**至少要给一个**；`phone` 传空串表示解绑。"""
+
+    username: Optional[str] = Field(default=None, max_length=64)
+    phone: Optional[str] = Field(default=None, max_length=32)
+
+
 def _auth_error(e: auth_service.AuthError) -> HTTPException:
     status = 401 if e.code in {'USER_NOT_FOUND', 'BAD_PASSWORD', 'MISSING_CREDENTIALS'} else 400
     if e.code == 'ACCOUNT_DISABLED':
         status = 403
+    return HTTPException(status, detail={'code': e.code, 'message': e.message})
+
+
+def _user_error(e: user_service.UserError) -> HTTPException:
+    """资料类错误。
+
+    `USERNAME_TAKEN` 用 **400** 而不是 409 —— 与注册接口保持同一口径
+    （注册那边也是 400 + 同一个 code），客户端不必为两处写两套分支。
+    """
+    status = 404 if e.code == 'USER_NOT_FOUND' else 400
     return HTTPException(status, detail={'code': e.code, 'message': e.message})
 
 
@@ -79,6 +108,60 @@ def profile(user: dict = Depends(current_user)):
     except Exception as e:                                  # noqa: BLE001
         stats = {'error': str(e)}
     return {'user': user, 'stats': stats}
+
+
+@router.patch("/profile", summary="修改用户名 / 手机号（需登录）")
+def update_profile(body: UpdateProfileBody, user: dict = Depends(current_user)):
+    """只改**自己**的资料（`user_id` 取自令牌，不接受客户端指定别人）。
+
+    - `username`：2–20 位，重名会被拒
+    - `phone`：11 位，传 `""` 表示解绑
+    - 两个都不给 → 400 `NOTHING_TO_UPDATE`（避免"以为改了其实没改"）
+    """
+    if body.username is None and body.phone is None:
+        raise HTTPException(400, detail={
+            'code': 'NOTHING_TO_UPDATE',
+            'message': '请至少提供一个要修改的字段（username 或 phone）',
+        })
+
+    changed = []
+    try:
+        if body.username is not None:
+            user_service.update_username(user['id'], body.username)
+            changed.append('username')
+        if body.phone is not None:
+            user_service.update_phone(user['id'], body.phone)
+            changed.append('phone')
+        fresh = user_service.get_profile(user['id'])
+    except user_service.UserError as e:
+        raise _user_error(e)
+
+    return {'ok': True, 'changed': changed, 'user': fresh}
+
+
+@router.post("/password", summary="修改密码（需登录）")
+def change_password(body: ChangePasswordBody, user: dict = Depends(current_user)):
+    """改密码。
+
+    `auth_service.change_password()` 会 **递增 token_version 并作废该用户所有令牌**，
+    所以这里改完必须**重新签发一个令牌**返回，否则客户端立刻被踢下线（体验很差）。
+
+    语义上仍然是安全的：旧令牌（包括攻击者手里的）因为版本号对不上而全部失效，
+    新签发的这个带着新版本号 —— 只有调用方拿得到。
+    """
+    try:
+        auth_service.change_password(user['id'], body.old_password, body.new_password)
+    except auth_service.AuthError as e:
+        raise _auth_error(e)
+
+    token = auth_service.issue_token(user['id'])
+    return {
+        'ok': True,
+        'message': '密码已修改，其它设备上的登录已失效',
+        'token': token,
+        'token_type': 'Bearer',
+        'expires_in': auth_service.TOKEN_TTL_SECONDS,
+    }
 
 
 @router.post("/logout", summary="注销当前令牌")

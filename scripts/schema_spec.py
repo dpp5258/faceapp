@@ -13,10 +13,11 @@
 # 每张表要求的列（缺一列就算不合格）
 #
 # ⚠️ `users.face_vector` 仍保留在此：
-#   面部匹配功能已裁掉、不再写入该列，但**不能从表里删**——
-#   `user_controller.get_user_info()` 与 `change_password_dialog` 都按
-#   **位置**取字段（user[2]=password、user[4]=face_vector、user[5]=role）。
-#   删列会让整条元组前移一位，把 role 当 status 读 —— 静默错乱，比留个空列危险得多。
+#   面部匹配功能已裁掉、不再写入该列，但**不要从表里删**——
+#   老库、老备份、以及任何还按 `SELECT *` + 位置取值的代码都会因删列而错位
+#   （`role` 被当 `status` 读，静默错乱，比留个空列危险得多）。
+#   2026-12-04 起项目内已无位置取值：`models/user_model.py` 已删除，
+#   用户资料统一走 `services/user_service.py`（具名字段）。
 REQUIRED_COLUMNS = {
     'users': [
         'id', 'username', 'password', 'phone', 'face_vector',

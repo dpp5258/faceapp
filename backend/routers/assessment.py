@@ -3,10 +3,12 @@
 **全部接口都需要令牌**，并且对"某一条记录"的访问必须做**归属校验**：
 只校验令牌是不够的 —— 拿着自己的合法令牌去改 id 就能看别人的脸，是典型越权。
 
-    POST /api/assessments              上传图片检测（支持 Idempotency-Key 幂等）
-    GET  /api/assessments              我的历史列表（分页）
-    GET  /api/assessments/{id}         单条详情（归属校验）
-    GET  /api/assessments/{id}/image   原始图片（归属校验）
+    POST   /api/assessments              上传图片检测（支持 Idempotency-Key 幂等）
+    POST   /api/assessments/burst        连拍多帧（服务端逐项取中位数）
+    GET    /api/assessments              我的历史列表（分页）
+    GET    /api/assessments/{id}         单条详情（归属校验）
+    GET    /api/assessments/{id}/image   原始图片（归属校验）
+    DELETE /api/assessments/{id}         删除我的一条记录（归属校验）
 
 Q4 复核后加固的四点：
   1. **幂等键原子登记**：先预留，同键的后续请求等待同一个结果；再加数据库唯一索引兜底
@@ -326,3 +328,48 @@ def get_image(record_id: int, user: dict = Depends(current_user)):
     if not os.path.exists(full):
         raise _err(404, 'FILE_MISSING', '图片文件已丢失')
     return FileResponse(full)
+
+
+@router.delete("/{record_id}", summary="删除我的一条记录（归属校验）")
+def delete_assessment(record_id: int, user: dict = Depends(current_user)):
+    """删除自己的记录。删别的一律 404（不区分"不存在"与"不是你的"）。
+
+    顺序刻意是「先取到归属记录 → 再删行 → 最后尽力删图片」：
+
+      · 先取到记录，才知道 `image_path`；删完行就拿不到了
+      · 行删除由 `history_service.delete_assessment()` 做（内含归属校验）
+      · 图片**尽力**删除：删不掉不影响结果，只是留个孤儿文件
+        （孤儿文件清理是独立的运维动作，不该让用户看到 500）
+
+    为什么图省事不直接 `unlink`：`image_path` 是相对项目根的路径，
+    必须确认解析后仍在 `uploads/` 之内才动手，避免被构造出越界删除。
+    """
+    data = history_service.get_assessment_owned(record_id, user['id'])
+    if data is None:
+        raise _err(404, 'NOT_FOUND', '记录不存在')
+
+    image_path = data.get('image_path')
+    if not history_service.delete_assessment(record_id, user['id']):
+        # 并发下可能已被别人删掉；对调用方而言仍是"不存在"
+        raise _err(404, 'NOT_FOUND', '记录不存在')
+
+    image_removed = _unlink_uploaded(image_path)
+    return {'ok': True, 'id': record_id, 'image_removed': image_removed}
+
+
+def _unlink_uploaded(image_path: Optional[str]) -> bool:
+    """删 uploads/ 下的原图。越界、缺失、异常一律返回 False，不抛。"""
+    if not image_path:
+        return False
+    try:
+        upload_root = os.path.realpath(os.path.join(BASE_DIR, 'uploads'))
+        full = os.path.realpath(os.path.join(BASE_DIR, image_path))
+        if not full.startswith(upload_root + os.sep):
+            print(f'[WARN] 拒绝删除 uploads 之外的路径: {image_path}')
+            return False
+        if os.path.isfile(full):
+            os.remove(full)
+            return True
+    except Exception as e:                                  # noqa: BLE001
+        print(f'[WARN] 删除原图失败({image_path}): {e}')
+    return False
