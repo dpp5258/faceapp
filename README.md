@@ -2,7 +2,8 @@
 
 > **手机/浏览器拍一张，后端算一次。**
 > 局域网皮肤检测系统的**后端服务**：算法、业务、数据、HTTP 接口全在这里。
-> 前端不在本仓库 —— 桌面端与手机端的最后一个版本都已打 tag 归档（见[版本锚点](#版本锚点)）。
+> 新增 [肌肤小岛 Web 原型](web/README.md)：直接打开 `web/index.html`，或运行 `python3 -m http.server 8765 --directory web` 预览。当前为界面与交互原型，尚未对接后端检测接口。
+> 桌面端与手机端的最后一个版本已打 tag 归档（见[版本锚点](#版本锚点)）。
 
 <p>
 <img alt="Python" src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white">
