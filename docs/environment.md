@@ -53,8 +53,9 @@ python -V          # 必须显示 3.9.x
 ```powershell
 cd D:\vscodecoding\faceapp
 
-# 推荐：逐包精确锁定，任何人装出同一套版本
-pip install -r requirements.lock.txt
+# 逐包精确锁定，任何人装出同一套版本
+# ⚠️ --no-deps 是必须的，不是可选项（原因见 §二.3）
+pip install --no-deps -r requirements.lock.txt
 ```
 
 `requirements.txt` 是给人看的（写清每个包为什么存在、为什么锁版本），
@@ -64,22 +65,41 @@ pip install -r requirements.lock.txt
 国内网络慢可以加镜像（镜像只影响下载速度，不影响版本）：
 
 ```powershell
-pip install -r requirements.lock.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+pip install --no-deps -r requirements.lock.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
 > Linux/CI 上额外需要 `libgl1 libglib2.0-0 libegl1`（OpenCV / MediaPipe 的运行时库），
 > 见 `.github/workflows/ci.yml`。Windows 不需要。
 
-### 3. `pip check` 会报两条冲突——这是已知的，可以忽略
+### 3. 为什么必须加 `--no-deps`（**最容易装不起来的一步**）
+
+lock 里有两个互相矛盾的元数据约束：
 
 ```
-opencv-python 4.13.0.92 requires numpy>=2, but you have numpy 1.26.4
-opencv-contrib-python 4.13.0.92 requires numpy>=2, but you have numpy 1.26.4
+opencv-python        4.13.0.92  →  numpy>=2   (python_version >= "3.9")
+opencv-contrib-python 4.13.0.92 →  numpy>=2   (python_version >= "3.9")
+numpy                          →  锁在 1.26.4（分数口径的验证基准）
 ```
 
-opencv 的元数据要求 numpy 2.x，但本项目在 **numpy 1.26 + opencv 4.13 + mediapipe 0.10**
-这个组合下验证并通过了全部测试。**不要为了消除这条警告去升 numpy**——会连带
-影响 opencv / mediapipe 的行为，分数口径需要重新标定。
+opencv 4.12 起把 numpy 约束抬到了 2.x。所以**不带 `--no-deps` 时 pip 的解析器
+会直接拒绝**：
+
+```
+ERROR: Cannot install ... and numpy==1.26.4 because these package versions
+       have conflicting dependencies.
+ERROR: ResolutionImpossible
+```
+
+这不是警告，是装不上。三条出路：
+
+| 方案 | 评价 |
+|---|---|
+| **`--no-deps`（本项目采用）** | lock 已是完整闭包（49 个含全部传递依赖），跳过求解即可 |
+| 降 opencv 到 4.11.0.86 | 该版本约束是 `numpy>=1.19.3`，能解；但会改变分数口径，需重标定 |
+| 升 numpy 到 2.x | 违背「验证过的组合」前提，同样要重标定 |
+
+`pip check` 事后仍会报那两条冲突——**可以忽略**：运行时已验证 180 项测试通过
+（numpy 1.26 的 ABI 对这个 opencv 构建是够用的）。
 
 同理 `protobuf` 必须留在 3.20.x（mediapipe 0.10.35 不兼容 protobuf 4）。
 
@@ -198,7 +218,7 @@ conda deactivate
 conda env remove -n faceapp -y
 conda create -n faceapp python=3.9 -y
 conda activate faceapp
-pip install -r requirements.lock.txt
+pip install --no-deps -r requirements.lock.txt
 ```
 
 数据库和上传文件在 `databases/` 与 `uploads/`，**不在环境里**，重建环境不影响数据。

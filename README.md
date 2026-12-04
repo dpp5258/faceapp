@@ -276,13 +276,20 @@ faceapp/
 
 ```bash
 # 推荐：按锁定版本装（任何人装出同一套版本，分数才可比）
-pip install -r requirements.lock.txt
+# ⚠️ 必须带 --no-deps，原因见下方说明
+pip install --no-deps -r requirements.lock.txt
 
 # 或者只要一个能跑的环境（版本有下限、无精确锁定）
 pip install -r requirements.txt
 ```
 
-> `requirements.txt` 给人看（写清 numpy 为什么锁 <2）；`requirements.lock.txt` 给 pip 用（逐包 `==`）。
+> **为什么必须 `--no-deps`**：lock 里 `opencv==4.13` 的元数据要求 `numpy>=2`，
+> 而本项目锁死的 `numpy==1.26.4` 是分数口径的验证基准。这两个约束在 pip 的
+> 解析器里**无解**（不带 `--no-deps` 会直接 `ResolutionImpossible`）。
+> 由于 lock 已列出全部 49 个传递依赖（完整闭包），`--no-deps` 反而是
+> 最确定的装法：装出来的就是这 49 个精确版本，不做任何二次求解。
+>
+> `requirements.txt` 给人看（写清 numpy 为什么锁 <2）；`requirements.lock.txt` 给 pip 用。
 > 测试里有断言比对**具体分数值**，版本漂移会误报。
 
 ### 1.5 仓库里"没有"的两样东西

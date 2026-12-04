@@ -8,7 +8,17 @@
 # 用法（建议用干净虚拟环境，Python 3.9）：
 #     python -m venv .venv && .venv\Scripts\activate   # Windows
 #     python -m venv .venv && source .venv/bin/activate # Linux/macOS
-#     pip install -r requirements.lock.txt
+#     pip install --no-deps -r requirements.lock.txt
+#
+# ⚠️ 为什么必须带 --no-deps（不是可选）：
+#      opencv-python / opencv-contrib-python 4.13 的元数据要求 numpy>=2，
+#      而本项目把 numpy 锁在 1.26.4（分数口径的验证基准）。
+#      两个约束在 pip 解析器里无解，不带 --no-deps 会直接：
+#          ERROR: ResolutionImpossible
+#      本文件已是**完整依赖闭包**（49 个包，每个传递依赖都已列出），
+#      所以跳过求解正是最确定的装法 —— 装出来的就是这 49 个精确版本。
+#      备选方案（降 opencv 到 4.11.0.86 / 升 numpy 到 2.x）都要重标定锚点，不采用。
+#      装完 `pip check` 仍会报那两条冲突，属已知且可忽略。
 #
 # 内容来源：**真实依赖闭包**，不是 pip freeze 的整机快照。
 #      从代码真正 import 的 13 个包（cv2/numpy/mediapipe/protobuf/fastapi/
