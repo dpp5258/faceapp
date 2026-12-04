@@ -14,7 +14,7 @@
 | 算法 + 业务 | Python（`features/` + `services/`） | ✅ | — |
 | 桌面端 | PyQt6 | ✅ 稳定（3 页 + 管理端） | `main.py` |
 | 后端 | FastAPI | ✅ 17 条接口（账号自助已补齐） | `python -m uvicorn backend.main:app` |
-| 手机端 | Flutter | ✅ 0.5.0（tag `mobile-v0.5.0`） | `mobile/` |
+| 手机端 | Flutter | 🗄 已归档（tag `mobile-v0.5.0`） | 源码不在工作区 |
 | Web 端 | 未定技术栈 | ⛔ 暂缓 | 未来的 `/web` |
 
 **核心架构决定（不要推翻）**：算法与业务只有一份，写在同一处；桌面端与 HTTP 都只是「表皮」。
@@ -145,12 +145,10 @@ Controllers/ + views/   backend/routers/
 | 新增/修改 HTTP 接口 | 正常 + 未登录 + 越权 |
 | 改评分 / 掩膜 / 口径 | 断具体数值的测试（跟冻结基线比） |
 | 改鉴权 / 令牌 | 过期、注销、改密后旧令牌失效 |
-| 改 Flutter 数据解析 | 对应 `mobile/test/` 用例 |
 | 改前后端契约（字段名/结构） | 两侧同时改，并更新跨语言 fixture |
 
 ```powershell
 python -m pytest tests -q        # 后端 + 桌面 UI（214 项）
-cd mobile; flutter test          # 手机端（60 项）
 ```
 
 **⚠️ 真人样本与标定数据集都不入库**（隐私 + 体积）：
@@ -197,7 +195,7 @@ fix/<问题>-<简述>     例：fix/trend-empty-state
 4. ❌ 用 `except: pass` 吞掉异常
 5. ❌ 在 `views/` 里写 SQL 或调 `sqlite3`
 6. ❌ 提交生成的 `__pycache__` / `build/` / `.pytest_cache`
-7. ❌ 提交 `pubspec.lock` 里的镜像 URL 变化（见 `mobile/README.md`）
+7. ❌ 在 `backend/routers/` 或 `views/` 里直接 `sqlite3.connect` / 拼 SQL（只允许 `services/` → `models/db.py`）
 8. ❌ 用 CDN 引入前端依赖（局域网可能没有外网）
 9. ❌ 在没升级 `ALGORITHM_VERSION` 的情况下改评分口径
 10. ❌ 直接改已冻结的基线文件（`tests/fixtures/baselines/*.json`）来让测试变绿
@@ -212,7 +210,7 @@ fix/<问题>-<简述>     例：fix/trend-empty-state
 | 加一个 HTTP 接口 | 第 4 节的 5 步 |
 | 改评分权重 | `features/skin_analysis/config.py`，然后第 5 节（升版本 + 重标定） |
 | 改桌面端界面 | `views/`，不许碰算法与 SQL |
-| 改手机端 | `mobile/lib/`，改完 `flutter test` |
+| 改手机端（已归档） | 先 `git worktree add ..\faceapp-mobile mobile-v0.5.0` 取回源码 |
 | 查算法口径 | `docs/移动端方案/26-趋势口径统一.md`、`04-功能实现方法设计.md` |
 | 查某次事故复盘 | `docs/移动端方案/33-遗留表清理与数据丢失复盘.md` |
 | 加依赖 | `requirements.txt` + `requirements.lock.txt`（`pip freeze` 后去掉本机 wheel 路径） |

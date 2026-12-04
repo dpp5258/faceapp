@@ -5,6 +5,7 @@
 实现拆成两半，各自可测：
   · 电脑端 `backend/qr.py`：`is_private_ipv4()` / `deep_link()` / `payload()`
   · 手机端 `mobile/lib/core/connect_link.dart`：同样的白名单 + 解析规则
+    （**手机端 2026-12-04 已移出工作区**，跨语言守卫随之删除，夹具保留）
 
 覆盖：
   1. 内外网判定与 Dart 侧**用同一份用例表**（跨语言防漂移）
@@ -26,7 +27,6 @@ from conftest import BASE_DIR
 sys.path.insert(0, os.path.join(BASE_DIR, 'scripts'))
 
 CASES_PATH = os.path.join(BASE_DIR, 'tests', 'fixtures', 'private_ip_cases.json')
-DART_PATH = os.path.join(BASE_DIR, 'mobile', 'lib', 'core', 'connect_link.dart')
 
 
 @pytest.fixture(scope='module')
@@ -48,22 +48,6 @@ def test_private_ipv4_rejects_public_and_garbage(cases):
     from backend import qr
     for host in cases['reject']:
         assert qr.is_private_ipv4(host) is False, f'应当拒绝: {host!r}'
-
-
-def test_dart_side_shares_the_same_case_table():
-    """确认 Dart 侧真的在读同一份用例表，而不是自己抄了一组数字。
-
-    如果哪天有人把 Dart 测试改成内联列表，这个断言会红 —— 那正是漂移的开始。
-    """
-    assert os.path.exists(DART_PATH), 'Dart 侧 connect_link.dart 不见了'
-    dart_test = os.path.join(BASE_DIR, 'mobile', 'test', 'connect_link_test.dart')
-    assert os.path.exists(dart_test), 'Dart 侧测试文件不见了'
-
-    with open(dart_test, encoding='utf-8') as f:
-        source = f.read()
-    assert 'private_ip_cases.json' in source, (
-        'Dart 测试必须读取 tests/fixtures/private_ip_cases.json，'
-        '否则两边白名单会各自漂移')
 
 
 # ══════════════════════════════════════════════════════════

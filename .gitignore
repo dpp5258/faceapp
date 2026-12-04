@@ -54,17 +54,6 @@ backups/
 # ── 临时/工作目录（体积大，非源码）──
 # temp/ 里有 341MB 的人群数据集与视频抽帧，只保留统计结论（见 docs/移动端方案/17、18）
 temp/
-mobile/.lib_backup/
-mobile/.ui-analyze*.log
-mobile/.ui-build*.log
-mobile/.ui-capture.log
-mobile/.ui-detect-test.log
-mobile/.ui-fix*.log
-mobile/.ui-format.log
-mobile/.ui-nav-red.log
-mobile/.ui-pub-offline.log
-mobile/.ui-review-*.log
-mobile/.ui-test*.log
 
 # ── 测试用的真人样本照片（本仓库为 public，禁止入库）──
 # 缺失时 tests/conftest.py 的 fixture_files 会自动 skip，测试不会红。

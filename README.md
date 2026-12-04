@@ -1,13 +1,13 @@
 # 肌肤检测双端系统 · faceapp
 
 > **手机拍一张，电脑算一次，两端看同一份结果。**
-> 局域网内的双端皮肤检测系统：电脑端负责全部计算与数据管理，手机端只做拍摄与查看，手机上不跑任何 CV。
+> 局域网皮肤检测系统：电脑端负责全部计算与数据管理，客户端只做拍摄与查看。
+> **手机端（Flutter）已移出工作区**，源码保留在 tag `mobile-v0.5.0`；当前仓库以**后端 + 电脑端**为主。
 
 <p>
 <img alt="Python" src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white">
 <img alt="PyQt6" src="https://img.shields.io/badge/Desktop-PyQt6-41CD52">
 <img alt="FastAPI" src="https://img.shields.io/badge/Backend-FastAPI-009688?logo=fastapi&logoColor=white">
-<img alt="Flutter" src="https://img.shields.io/badge/Mobile-Flutter%203.50-02569B?logo=flutter&logoColor=white">
 <img alt="SQLite" src="https://img.shields.io/badge/Storage-SQLite%20WAL-003B57?logo=sqlite&logoColor=white">
 </p>
 
@@ -38,7 +38,7 @@
 
 设计上刻意做了一次**算力与信任的切分**：
 
-| | 手机端 | 电脑端 |
+| | 客户端 | 电脑端 |
 |---|---|---|
 | 拍摄上传 | ✅ 主入口 | ✅ 摄像头也支持 |
 | 人脸检测 / 区域掩膜 / 评分 | ❌ **一律不跑** | ✅ 全部在这里 |
@@ -46,7 +46,7 @@
 | 趋势曲线 | ✅ 只读 | ❌ 不画（只出数字） |
 | 用户管理 / 审计 | ❌ 登录都进不来 | ✅ 仅电脑端 |
 
-手机端之所以能做得这么薄，是因为它把"算不动"这件事变成了优势：没有模型、没有权限争议、没有本地数据残留，换手机也不用迁移。
+客户端之所以能做得这么薄，是因为它把"算不动"这件事变成了优势：没有模型、没有权限争议、没有本地数据残留，换手机也不用迁移。
 
 ---
 
@@ -55,8 +55,8 @@
 | 端 | 技术 | 入口 | 说明 |
 |---|---|---|---|
 | **桌面端** | PyQt6 | `main.py` | 登录、拍摄/选图、评分报告、**记录列表与详情**、个人中心；管理员进管理端（**桌面端不画趋势曲线**） |
-| **后端** | FastAPI + uvicorn | `python -m uvicorn backend.main:app` | 给手机端用的 HTTP/SSE 接口，`0.0.0.0:8000` 监听整个局域网 |
-| **手机端** | Flutter 3.50（15 个 dart 文件 / 3,102 行） | `mobile/` | APK 直装；扫码自动填地址；只调 HTTP 接口 |
+| **后端** | FastAPI + uvicorn | `python -m uvicorn backend.main:app` | 给远程客户端用的 HTTP/SSE 接口，`0.0.0.0:8000` 监听整个局域网 |
+| **手机端（归档）** | Flutter 3.50（15 dart / 3,102 行） | tag `mobile-v0.5.0` | 源码 2026-12-04 移出工作区；需要时 `git worktree add` 取回 |
 | **存储** | SQLite（WAL） | `databases/face_system.db` | 桌面端与后端**两个进程共用同一个库** |
 
 桌面端与后端**不互相调用**——两个进程各自经过 `models/db.py` 直连同一个 SQLite。这是"单写入口"策略的一部分（见[核心链路](#核心链路)）。
@@ -75,7 +75,7 @@
 | **多脸拦截** | 检测上限 3 张脸，超过直接 422 拒绝，而不是悄悄只取第一张 |
 | **护肤建议** | 规则模式（离线、可解释，每条建议带触发指标与档位）+ 在线 AI 增强（OpenAI 兼容端点，SSE 流式，失败自动退回规则模式） |
 | **记录页（桌面）** | 分页列表 + 四区域得分 + 拍摄口径 + AI 建议 + 原图预览；**只读**，不做删除（P5-9 补回，此前只能看最新一条） |
-| **趋势** | 按**口径**分组出图（手机端画曲线；电脑端只有数字，不画图）：算法版本、分析长边、帧数、来源、质量标记五项一致才算同一条曲线 |
+| **趋势** | 按**口径**分组出数据（归档的手机端画过曲线；当前工作区里没有客户端画图）：算法版本、分析长边、帧数、来源、质量标记五项一致才算同一条曲线 |
 | **账号** | 注册 / 登录 / 改密 / 改手机号；PBKDF2-HMAC-SHA256（200,000 次）哈希；内存令牌 12 小时 |
 | **管理员** | 独立管理端（用户管理 / 全站记录 / 安全日志 / 系统状态四页签），**只在电脑端存在** |
 | **审计** | 登录、改密、换手机号、导出、管理端操作全部写 `security_logs` |
@@ -93,17 +93,17 @@
 
 | 项 | 数量 |
 |---|---:|
-| Python 文件 / 行数（不含 mobile、temp） | **90 个 / 14,660 行** |
-| ├ 测试 | 21 个 / 4,578 行 |
-| ├ 服务层 | 8 个 / 2,175 行 |
-| ├ 脚本 | 16 个 / 1,932 行 |
+| Python 文件 / 行数（不含 temp） | **90 个 / 14,856 行** |
+| ├ 测试 | 21 个 / 4,679 行 |
+| ├ 服务层 | 9 个 / 2,297 行 |
 | ├ 界面 | 14 个 / 2,060 行 |
-| ├ 后端 | 12 个 / 1,402 行 |
+| ├ 脚本 | 16 个 / 1,933 行 |
+| ├ 后端 | 12 个 / 1,532 行 |
 | ├ 算法 | 7 个 / 1,308 行 |
-| ├ 控制器 | 6 个 / 702 行 |
-| └ 模型 + 工具 + 入口 | 6 个 / 477 行 |
-| Flutter | 15 个 / 3,102 行 |
+| ├ 控制器 | 6 个 / 640 行 |
+| └ 模型 + 工具 + 入口 | 5 个 / 407 行 |
 | 数据库表 | 3 张（`users` / `assessments` / `security_logs`） |
+| ~~Flutter 客户端~~ | 15 dart / 3,102 行 —— 已移出，见 tag `mobile-v0.5.0` |
 
 ---
 
@@ -113,8 +113,8 @@
 
 ```
         ┌──────────────┐                    ┌───────────────────────────────┐
-        │  手机端 APK   │  HTTP / SSE        │        电脑（同一台）          │
-        │  Flutter     │ ─────────────────► │  ┌─────────────────────────┐  │
+        │  客户端        │  HTTP / SSE        │        电脑（同一台）          │
+        │  手机已归档    │ ─────────────────► │  ┌─────────────────────────┐  │
         │              │   0.0.0.0:8000     │  │ FastAPI  backend/       │  │
         │  只拍照 · 只读 │ ◄───────────────── │  │  → services/            │  │
         └──────────────┘   报告 / 趋势      │  │  → features/ (CV, AI)   │  │
@@ -136,7 +136,7 @@
 | **M** 模型 | `models/` | 唯一 SQL 出口，统一走 `models/db.py` |
 | **F** 算法 | `features/` | **纯逻辑，零 Qt 依赖**，可脱离界面单独测试 |
 | **服务** | `services/` | 桌面端与后端共用的业务层（授权、分析、趋势、导出、备份） |
-| **后端** | `backend/` | 只给手机端用的 HTTP 外壳，业务逻辑一律下沉到 `services/` |
+| **后端** | `backend/` | 给远程客户端用的 HTTP 外壳，业务逻辑一律下沉到 `services/` |
 
 `features/` 不依赖 Qt 是硬约束——有测试专门在**全新解释器的子进程**里 import 各 service，一旦某处偷偷把 PyQt 拉进来就会失败。
 
@@ -190,12 +190,12 @@ faceapp/
 │   ├── export_service.py              JSON 导出（递归擦除凭据）
 │   └── backup_service.py              zip 备份 / 校验 / 还原
 │
-├── backend/                    1,402   HTTP 外壳（仅手机端）
+├── backend/                    1,402   HTTP 外壳（远程客户端）
 │   ├── main.py                        FastAPI 应用 + 落地页 / 前端页
 │   ├── auth.py                        令牌依赖 + **管理员远程拒绝**
 │   ├── qr.py                          局域网 IP 探测 + 深链 + 二维码
 │   ├── config.py                      路径、上传上限、允许格式
-│   ├── static/index.html              手机浏览器可用的网页版界面
+│   ├── static/index.html              浏览器可用的网页版界面
 │   └── routers/                       auth / assessment / ai / trend / export / system
 │
 ├── scripts/                    1,932   运维与数据脚本
@@ -210,7 +210,6 @@ faceapp/
 │   └── audit_dataset.py               数据集分布审计
 │
 ├── tests/                      4,578   后端与跨语言契约测试（21 个文件）
-├── mobile/                            Flutter 手机端（15 dart / 3,102 行）
 ├── docs/                              设计与实施文档（见文档索引）
 ├── databases/                         运行库（.db / -wal / -shm 均已 gitignore）
 ├── uploads/                           用户原图（已 gitignore）
@@ -291,7 +290,7 @@ faceapp/
 
 ```
 桌面端登录 ──► services.auth_service.login() ──► SQLite（本地直连，无网络）
-手机端登录 ──► POST /api/user/login ──────────► role=admin ? 403 ADMIN_LOCAL_ONLY
+客户端登录 ──► POST /api/user/login ──────────► role=admin ? 403 ADMIN_LOCAL_ONLY
 ```
 
 **管理员能力从不进入网络**，靠的是**传输边界**而不是设备识别——不需要判断"这是不是手机"，只要请求走了 HTTP，管理员就拿不到令牌。
@@ -382,7 +381,6 @@ faceapp/
 
 - Python **3.9+**（本项目在 3.9.25 下验证）
 - Windows 上 `face-recognition` 需要 Visual Studio Build Tools + CMake（可选，缺失只影响已下线的向量功能）
-- 手机端开发另需 Flutter 3.50+ 与 Android SDK
 
 ### 1. 装依赖
 
@@ -436,35 +434,35 @@ python scripts/create_user.py --list
 # 电脑端（桌面界面）
 python main.py
 
-# 后端（手机端需要；监听整个局域网）
+# 后端（远程客户端需要；监听整个局域网）
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
 启动后终端会打印当前局域网地址与二维码；也可以浏览器打开 `http://<电脑IP>:8000/` 看落地页。
 
-### 5. 手机端
+### 5. 手机端（已归档，需要时才取回）
+
+Flutter 客户端已于 2026-12-04 移出工作区，源码完整保留在 tag **`mobile-v0.5.0`**：
 
 ```bash
-cd mobile
+# 另开目录取回（不要 checkout 到当前工作区）
+git worktree add ..\faceapp-mobile mobile-v0.5.0
+cd ..\faceapp-mobile\mobile
 flutter pub get
-flutter build apk --release --split-per-abi     # 或 flutter build apk --release
+flutter build apk --release --split-per-abi
 ```
 
-产物在 `mobile/build/app/outputs/flutter-apk/`。装好后：
+现成 APK 也在仓库外留了一份：`D:\faceapp_data\apk\faceapp-arm64.apk`。
 
-1. 手机与电脑连**同一 Wi-Fi**
-2. 扫电脑上的二维码 → 点「在 App 中打开」→ 地址自动填好
-3. 用 `demo` 之类的普通账号登录（**管理员账号在手机上登不进来，这是设计如此，不是故障**）
-
-> 局域网访问需要在 Windows 防火墙放行 8000 端口；若公司网络开了"客户端隔离"，手机与电脑即使同 Wi-Fi 也互相不可见。
+> 局域网访问需要在 Windows 防火墙放行 8000 端口；若网络开了"客户端隔离"，
+> 手机与电脑即使同 Wi-Fi 也互相不可见。
 
 ---
 
 ## 测试
 
 ```bash
-python -m pytest tests/ -q          # 后端 + 契约 + 跨语言一致性（桌面端 UI 也在这里）
-cd mobile && flutter test            # Flutter 单测
+python -m pytest tests/ -q          # 后端 + 契约（桌面端 UI 也在这里）
 ```
 
 当前状态：
@@ -473,10 +471,9 @@ cd mobile && flutter test            # Flutter 单测
 |---|---|
 | 后端 `pytest` | **214 passed / 2 xfailed**（本地，含真人样本） |
 | 同一套测试在新克隆 / CI 上 | 通过数下降、**约 45 项自动 skip**（缺真人样本），仍然 0 失败 |
-| Flutter `flutter test` | **60 passed** |
 
-**CI**：`.github/workflows/ci.yml` 在 push / PR 到 `develop`、`main` 时跑这两个套件。
-两个 job 分别是 `pytest`（ubuntu + 无头 Qt）和 `flutter analyze + test`。
+**CI**：`.github/workflows/ci.yml` 在 push / PR 到 `develop`、`main` 时跑 `pytest`
+（ubuntu + 无头 Qt）。手机端移出后，flutter job 已一并移除。
 
 > CI 的三个已知覆盖缺口（都是有意为之，不是 bug）：
 > ① 真人样本不入库 → 分数口径相关的测试在 CI 上 skip；
@@ -492,7 +489,7 @@ cd mobile && flutter test            # Flutter 单测
 
 痘痘指标对光照特别敏感是主因，留给后续重标定。
 
-**跨语言漂移守卫**：`tests/fixtures/private_ip_cases.json` 同时被 Python 与 Dart 测试读取，两侧对"哪些地址算私有网段"的判断必须一致，改一边不改另一边会立刻红。趋势口径字段同理。
+**跨语言漂移守卫（已随手机端归档）**：`tests/fixtures/private_ip_cases.json` 原本同时被 Python 与 Dart 测试读取。手机端移出后只剩 Python 侧在跑，夹具保留 —— 将来重建客户端时直接用它对齐。
 
 ---
 
@@ -516,11 +513,8 @@ git worktree remove ..\faceapp-py-v1
 
 > ⚠️ **不要 `git checkout computer-v1.0`。** 那个提交的树里含有 `databases/face_system.db`，检出去会用 2026-06 的旧库覆盖你现在的运行库；反过来，检出任一**不含**该文件的 ref 又会把它删掉。两个方向都会动你的数据。想看老代码只用 `git worktree`。
 
-`mobile-v1.0` 等手机端 1.0 完成时再建：
-
-```bash
-git branch mobile-v1.0 <那时的提交> && git push -u origin mobile-v1.0
-```
+手机端的版本锚点是 tag **`mobile-v0.5.0`**（源码不在当前工作区）。将来若重建客户端并到 1.0，
+再按同样方式打 `mobile-v1.0` 即可 —— 仍然用 tag，不用分支。
 
 ### 多人协作约定
 
@@ -532,7 +526,7 @@ feat/<模块>-<简述>      例：feat/history-page、feat/backend-user-service
 fix/<问题>-<简述>       例：fix/ai-status-message
       │
       ├─ PR 到 develop（不要直接推 develop）
-      ├─ CI 必须绿（pytest 214 项 + flutter 60 项）
+      ├─ CI 必须绿（pytest 全绿）
       └─ 至少一人 review 后合并
 ```
 
@@ -542,7 +536,6 @@ fix/<问题>-<简述>       例：fix/ai-status-message
 | `main` 只快进 | 从 `develop` `--ff-only` 合并，不单独提交 |
 | 提交信息 | `<type>(<范围>): <做了什么>`，正文写清**为什么**改、验证了什么 |
 | 动算法必升版本 | 任何影响分数的改动：先 `ALGORITHM_VERSION` +1，再重标定，见 `features/skin_analysis/CALIBRATION_NOTES.md` |
-| 别提交 lock 的 URL 变化 | 用了 Pub 镜像后 `pubspec.lock` 会被改写，提交前 `git checkout mobile/pubspec.lock` |
 
 ---
 
@@ -569,12 +562,10 @@ fix/<问题>-<简述>       例：fix/ai-status-message
 | 1 | 同一人分数稳定性不足 | 见上节两个 xfail，光照敏感 |
 | 2 | 额头区域偏差 | 实测偏差约 30.8，成因未定位，暂保持原样 |
 | 3 | 质量门禁不拦截 | 阈值是暂定值，缺真实坏样本标定 |
-| 4 | 手机端不能导出数据 | 导出只有桌面端与 HTTP 接口 |
 | 5 | 令牌存内存 | 后端重启即全部失效；单机场景可接受 |
-| 6 | APK 是 debug 签名 | 换 release 签名必须先卸载旧包 |
 | 7 | 运行库仍在仓库目录内 | 靠 `.gitignore` + 纪律，尚未彻底挪出 |
 | 8 | 用户名长度不一致 | 注册 1–6 位，改名 2–20 位 |
-| 9 | 桌面端没有趋势曲线 | 记录列表与详情已有（P5-9 补回），但趋势只画在手机端；电脑端只出数字 |
+| 5 | 桌面端没有趋势曲线 | 记录列表与详情已有，但趋势只出数字不画图（唯一画过曲线的是已归档的手机端） |
 | 10 | 评分基准里残留 8 个死常量 | `MALE_IDEAL_*` / `FEMALE_IDEAL_*` 仍被 import，但打分已改走人群锚点，实际未使用 |
 
 ---
