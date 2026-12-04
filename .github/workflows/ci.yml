@@ -71,4 +71,15 @@ jobs:
           python -c "import sys, cv2, numpy, mediapipe, fastapi; print('python', sys.version.split()[0]); print('cv2', cv2.__version__, '/ numpy', numpy.__version__, '/ mediapipe', mediapipe.__version__, '/ fastapi', fastapi.__version__)"
 
       - name: 跑测试
-        run: python -m pytest tests -q --tb=short
+        run: |
+          set +e
+          python -m pytest tests -q --tb=line -rf > "$RUNNER_TEMP/pytest.log" 2>&1
+          code=$?
+          tail -n 60 "$RUNNER_TEMP/pytest.log"
+          # 失败摘要转成注解：GitHub Actions 的原始日志需要登录才能下载，
+          # 而注解可以通过公开 API 读到（/repos/{owner}/{repo}/check-runs/{id}/annotations），
+          # 这样失败原因在仓库公开的状态下也能定位。
+          grep -E '^(/|FAILED|ERROR)' "$RUNNER_TEMP/pytest.log" | head -n 10 \
+            | sed 's/%/%25/g' \
+            | while IFS= read -r line; do echo "::error::$line"; done
+          exit $code
