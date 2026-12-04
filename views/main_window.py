@@ -5,8 +5,9 @@ P5-5 裁剪后只剩两栏：**主页（检测）** 与 **个人**。
 社交/发帖、吃苹果游戏、面部匹配、屏幕防窥在 `03-功能清单与取舍.md` 里
 已确定不做。
 
-保留的原则：桌面端只负责「拍摄→检测→看分数」这一条主线，
-追踪与展示的主战场是手机端（Flutter），电脑主要作为算力与存储宿主。
+P5-9 补回第三栏 **记录**：裁剪时连原来的历史页一起删了，结果是普通用户在电脑上
+只能看到主页那一条「上次测评结果」，想翻旧记录必须掏手机。现在恢复成只读列表 +
+详情（见 `pages/history_page.py`），趋势曲线仍只留在手机端。
 """
 
 from PyQt6.QtWidgets import (
@@ -16,6 +17,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import pyqtSignal
 
 from .pages.home_page import HomePage
+from .pages.history_page import HistoryPage
 from .pages.profile_page import ProfilePage
 from .styles.style_manager import apply_global_style
 
@@ -64,20 +66,35 @@ class MainWindow(QMainWindow):
         top_layout.addStretch()
 
         self.btn_home = QPushButton("主页")
+        self.btn_history = QPushButton("记录")
         self.btn_profile = QPushButton("个人")
         top_layout.addWidget(self.btn_home)
+        top_layout.addWidget(self.btn_history)
         top_layout.addWidget(self.btn_profile)
 
         # 页面堆叠器
+        self.home_page = HomePage(self.user_info)
+        self.history_page = HistoryPage(self.user_info)
+        self.profile_page = ProfilePage(self.user_info)
         self.stacked_widget = QStackedWidget()
-        self.stacked_widget.addWidget(HomePage(self.user_info))
-        self.stacked_widget.addWidget(ProfilePage(self.user_info))
+        self.stacked_widget.addWidget(self.home_page)       # 0
+        self.stacked_widget.addWidget(self.history_page)    # 1
+        self.stacked_widget.addWidget(self.profile_page)    # 2
 
         main_layout.addWidget(top_bar)
         main_layout.addWidget(self.stacked_widget)
 
         self.btn_home.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(0))
-        self.btn_profile.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(1))
+        self.btn_history.clicked.connect(self._go_history)
+        self.btn_profile.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(2))
+
+    def _go_history(self):
+        """切到记录页时重新拉一次 —— 刚做完检测就能看到新记录。"""
+        self.stacked_widget.setCurrentIndex(1)
+        try:
+            self.history_page.reload()
+        except Exception as e:                                  # noqa: BLE001
+            print(f"[WARN] 刷新记录页失败: {e}")
 
     def logout(self):
         """退出登录：关窗并发信号（由登录窗接回）。"""
