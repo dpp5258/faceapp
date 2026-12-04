@@ -1,0 +1,32 @@
+root = true
+
+# ── 通用 ─────────────────────────────────────────────
+[*]
+charset = utf-8
+end_of_line = crlf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# ── Flutter / 配置：2 空格缩进 ────────────────────────
+[*.{dart,json,yaml,yml}]
+indent_size = 2
+
+# ── Markdown：行尾空格有意义（换行），别删 ─────────────
+[*.md]
+trim_trailing_whitespace = false
+
+# ── 生成的锁文件：整文件机器写，不要人去动 ─────────────
+[{requirements.lock.txt,requirements-ci.txt,pubspec.lock,calibration.json}]
+insert_final_newline = true
+
+# ── 二进制：不参与任何文本规则 ─────────────────────────
+[*.{png,jpg,jpeg,webp,apk,mp3,task,zip,db,xlsx}]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+
+# 说明：仓库内的 blob 统一为 LF（由 git 自动转换），
+#       Windows 工作区检出为 CRLF —— 因此这里写 crlf。

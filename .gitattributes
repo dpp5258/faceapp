@@ -1,0 +1,33 @@
+# 行尾与二进制处理
+#
+# 背景：团队在 Windows 上开发，但仓库历史里已经混过 CRLF/LF。
+# 这里只声明"哪些是文本、哪些是二进制"，具体检出成什么行尾交给 git 的
+# core.autocrlf 决定（Windows 上检出为 CRLF，仓库内 blob 存 LF）。
+#
+# ⚠️ 不要加 `*.py text eol=lf` 这类强制规则：会让工作区与既有文件不一致，
+#    产生整文件级的 diff，把真正的改动淹掉。
+
+* text=auto
+
+# ── 二进制：禁止行尾转换与文本合并 ──────────────────────
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.webp  binary
+*.gif   binary
+*.ico   binary
+*.apk   binary
+*.mp3   binary
+*.wav   binary
+*.task  binary
+*.tflite binary
+*.onnx  binary
+*.zip   binary
+*.db    binary
+*.xlsx  binary
+*.ttf   binary
+*.otf   binary
+
+# 说明：锁文件（pubspec.lock / requirements*.txt）走通用规则即可。
+# 早期版本这里写过 `-text`，但那会让 git 把工作区的 CRLF 原样存进仓库，
+# 反而在下一次提交时产生整文件 diff。不要加。

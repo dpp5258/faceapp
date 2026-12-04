@@ -516,8 +516,11 @@ git branch mobile-v1.0 <那时的提交> && git push -u origin mobile-v1.0
 
 ### 多人协作约定
 
+> 📘 **完整规范见 [`CONTRIBUTING.md`](CONTRIBUTING.md)** —— 分层铁律、新增接口的 5 步、
+> 算法改动流程、测试要求、8 条数据红线、10 条明确禁止。这里只放最常用的部分。
+
 ```
-feat/<模块>-<简述>      例：feat/history-page、feat/ondevice-mediapipe
+feat/<模块>-<简述>      例：feat/history-page、feat/backend-user-service
 fix/<问题>-<简述>       例：fix/ai-status-message
       │
       ├─ PR 到 develop（不要直接推 develop）
