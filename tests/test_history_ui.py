@@ -63,7 +63,11 @@ REGION_METRICS = {
 
 @pytest.fixture(scope='session')
 def qapp():
-    app = QApplication.instance() or QApplication([])
+    """同 test_admin_ui：Qt 起不来就跳过，别让 CI 因为缺 headless 依赖变红。"""
+    try:
+        app = QApplication.instance() or QApplication([])
+    except Exception as e:                                      # noqa: BLE001
+        pytest.skip(f'Qt 平台插件不可用，跳过 UI 测试：{e}')
     yield app
 
 

@@ -33,7 +33,16 @@ from models import db                       # noqa: E402
 
 @pytest.fixture(scope='session')
 def qapp():
-    app = QApplication.instance() or QApplication([])
+    """Qt 平台插件不可用时跳过，而不是弄红整个测试套件。
+
+    CI（ubuntu-latest）若缺 headless 依赖（libEGL / libxkbcommon 等），
+    构造 QApplication 会抛 RuntimeError。那种环境里 UI 测试本来就没法跑，
+    跳过 + 写明原因，比报一堆看不出所以然的失败更有用。
+    """
+    try:
+        app = QApplication.instance() or QApplication([])
+    except Exception as e:                                      # noqa: BLE001
+        pytest.skip(f'Qt 平台插件不可用，跳过 UI 测试：{e}')
     yield app
 
 

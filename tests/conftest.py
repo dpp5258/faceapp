@@ -31,13 +31,29 @@ def detector():
 
 @pytest.fixture(scope='session')
 def fixture_files():
-    files = sorted(
-        [os.path.join(FIXTURE_DIR, f) for f in os.listdir(FIXTURE_DIR)
-         if f.lower().endswith(('.png', '.jpg'))]
-    )
+    """同人样本图列表。
+
+    ⚠️ `tests/fixtures/same_person/` **不入库**（`.gitignore:72`，里面是真人照片）。
+    因此**新克隆和 CI 上这个目录根本不存在** —— 这里必须跳过而不是报错，
+    否则 `os.listdir` 会抛 FileNotFoundError，把 setup 阶段变成 ERROR。
+    """
+    return sample_images()
+
+
+def sample_images(n=None):
+    """取张真人样本；缺失时 skip 当前测试。
+
+    给那些自己 `glob` 样本路径的测试文件用（它们不走 `fixture_files` 夹具）。
+    同理：样本不入库，CI 上必然缺失，跳过是正确行为而不是失败。
+    """
+    files = []
+    if os.path.isdir(FIXTURE_DIR):
+        files = sorted(
+            [os.path.join(FIXTURE_DIR, f) for f in os.listdir(FIXTURE_DIR)
+             if f.lower().endswith(('.png', '.jpg'))])
     if not files:
-        pytest.skip(f'样本目录为空: {FIXTURE_DIR}')
-    return files
+        pytest.skip(f'真人样本不入库（.gitignore:72），缺失时跳过：{FIXTURE_DIR}')
+    return files if n is None else files[:n]
 
 
 def load(path):

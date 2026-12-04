@@ -13,22 +13,73 @@ import 'package:faceapp_mobile/pages/report_page.dart';
 import 'package:faceapp_mobile/ui/skin_theme.dart';
 import '../test/app_flow_test.dart' show MemoryServer;
 
+/// 返回第一个存在的文件路径；都不存在返回 null。
+String? _firstExisting(List<String?> candidates) {
+  for (final c in candidates) {
+    if (c == null || c.isEmpty) continue;
+    if (File(c).existsSync()) return c;
+  }
+  return null;
+}
+
+/// 由当前 Dart 可执行文件（flutter 的 dart）反推 Flutter SDK 根目录，
+/// 再拼出 MaterialIcons 的路径。推不出来就返回 null，交给候选列表兜底。
+String? _flutterSdkRelativeIcons() {
+  try {
+    // .../flutter/bin/cache/dart-sdk/bin/dart.exe  → 往上 4 层 → .../flutter
+    final dart = File(Platform.resolvedExecutable);
+    final sdkRoot = dart.parent.parent.parent.parent.parent;
+    final icons =
+        File('${sdkRoot.path}${Platform.pathSeparator}bin${Platform.pathSeparator}'
+            'cache${Platform.pathSeparator}artifacts${Platform.pathSeparator}'
+            'material_fonts${Platform.pathSeparator}MaterialIcons-Regular.otf');
+    return icons.existsSync() ? icons.path : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 void main() {
   testWidgets('渲染390×844真实组件供人工视觉检查', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.runAsync(() async {
-      final bytes = File('C:/Windows/Fonts/msyh.ttc').readAsBytesSync();
-      await (FontLoader('PreviewSans')
-            ..addFont(Future.value(ByteData.sublistView(bytes))))
-          .load();
-      final icons = File(
-              'C:/dev/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
-          .readAsBytesSync();
-      await (FontLoader('MaterialIcons')
-            ..addFont(Future.value(ByteData.sublistView(icons))))
-          .load();
+      // 字体路径**不写死**：不同机器上 Flutter SDK 与系统字体位置都不一样。
+      // 可用环境变量覆盖：
+      //   FACEAPP_PREVIEW_FONT  中文字体（默认试几个常见系统字体）
+      //   FACEAPP_MATERIAL_ICONS MaterialIcons 的 otf（默认从 flutter SDK 推导）
+      final cjk = _firstExisting([
+        if (Platform.environment['FACEAPP_PREVIEW_FONT'] != null)
+          Platform.environment['FACEAPP_PREVIEW_FONT']!,
+        r'C:\Windows\Fonts\msyh.ttc',
+        r'C:\Windows\Fonts\msyh.ttf',
+        '/System/Library/Fonts/PingFang.ttc',
+        '/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc',
+      ]);
+      if (cjk != null) {
+        final bytes = File(cjk).readAsBytesSync();
+        await (FontLoader('PreviewSans')
+              ..addFont(Future.value(ByteData.sublistView(bytes))))
+            .load();
+      } else {
+        // 找不到中文字体不算失败：截图里中文会显示成方块，但布局照样能看
+        // ignore: avoid_print
+        print('[capture_ui] 未找到中文字体，截图中的中文可能不显示。'
+            '可用 FACEAPP_PREVIEW_FONT 指定。');
+      }
+
+      final icons = _firstExisting([
+        if (Platform.environment['FACEAPP_MATERIAL_ICONS'] != null)
+          Platform.environment['FACEAPP_MATERIAL_ICONS']!,
+        _flutterSdkRelativeIcons(),
+      ]);
+      if (icons != null) {
+        final bytes = File(icons).readAsBytesSync();
+        await (FontLoader('MaterialIcons')
+              ..addFont(Future.value(ByteData.sublistView(bytes))))
+            .load();
+      }
     });
     final theme = SkinTheme.theme;
     final fontTheme = theme.copyWith(

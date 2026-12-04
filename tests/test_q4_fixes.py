@@ -56,9 +56,9 @@ def _token(client):
 
 
 def _img_bytes():
-    import glob
     import cv2
-    fx = sorted(glob.glob(os.path.join(BASE_DIR, 'tests', 'fixtures', 'same_person', '*.png')))[0]
+    from conftest import sample_images
+    fx = sample_images(1)[0]        # 样本不入库：缺失时 skip（CI / 新克隆）
     ok, buf = cv2.imencode('.png', load(fx))
     assert ok
     return buf.tobytes()

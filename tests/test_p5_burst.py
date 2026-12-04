@@ -50,10 +50,9 @@ def api(tmp_path, monkeypatch):
 
 
 def _frames(n=5):
-    import glob
     import cv2
-    files = sorted(glob.glob(os.path.join(BASE_DIR, 'tests', 'fixtures',
-                                          'same_person', '*.png')))[:n]
+    from conftest import sample_images
+    files = sample_images(n)        # 样本不入库：缺失时 skip（CI / 新克隆）
     out = []
     for f in files:
         ok, buf = cv2.imencode('.png', load(f))
@@ -71,10 +70,9 @@ def _blank():
 
 def _frames_large(n=3, long_edge=1600):
     """放大到长边 long_edge 的帧 —— 用来触发服务端分辨率归一化。"""
-    import glob
     import cv2
-    files = sorted(glob.glob(os.path.join(BASE_DIR, 'tests', 'fixtures',
-                                          'same_person', '*.png')))[:n]
+    from conftest import sample_images
+    files = sample_images(n)        # 样本不入库：缺失时 skip（CI / 新克隆）
     out = []
     for f in files:
         img = load(f)

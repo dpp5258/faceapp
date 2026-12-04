@@ -219,9 +219,8 @@ def test_desktop_commits_cv_before_ai_and_uses_original_size(tmp_path, monkeypat
     # 造一张"大图"（超过归一化长边）用来验证原图尺寸落库
     import numpy as np
     import cv2
-    from conftest import load
-    import glob
-    fx = sorted(glob.glob(os.path.join(BASE_DIR, 'tests', 'fixtures', 'same_person', '*.png')))[0]
+    from conftest import load, sample_images
+    fx = sample_images(1)[0]        # 样本不入库：缺失时 skip（CI / 新克隆）
     big = cv2.resize(load(fx), None, fx=3.0, fy=3.0, interpolation=cv2.INTER_CUBIC)
     img_path = str(tmp_path / 'big.png')
     cv2.imencode('.png', big)[1].tofile(img_path)
