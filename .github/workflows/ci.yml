@@ -55,8 +55,17 @@ jobs:
       - name: 安装系统库（OpenCV / MediaPipe 需要）
         run: |
           sudo apt-get update
+          # libgl1 / libglib2.0-0  ：OpenCV 运行时
+          # libegl1 / libgles2    ：MediaPipe 建 GL 上下文
+          #                         （缺 libGLESv2.so.2 时构造 FaceLandmarker 会 OSError）
+          # libgomp1              ：MediaPipe 的 OpenMP
           sudo apt-get install -y --no-install-recommends \
-            libgl1 libglib2.0-0 libegl1
+            libgl1 libglib2.0-0 libegl1 libgomp1
+          # libgles2 的包名在 Debian/Ubuntu 各版本间变过，装不上就退回 mesa 那个名字
+          sudo apt-get install -y --no-install-recommends libgles2 \
+            || sudo apt-get install -y --no-install-recommends libgles2-mesa
+          # 自证：真的落地了才往下走（否则后面会在 pytest 里以 OSError 的形态出现）
+          ls -l /usr/lib/x86_64-linux-gnu/libGLESv2.so.2
 
       - name: 安装 Python 依赖
         run: |
