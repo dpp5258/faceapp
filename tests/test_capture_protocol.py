@@ -1,4 +1,8 @@
-"""移动端趋势使用真实采集口径，不把多帧摘要默认为单帧。"""
+"""采集口径落库契约 — tests/test_capture_protocol.py
+
+（原文件名 test_mobile_contract.py：手机端已归档到 tag mobile-v0.5.0，
+ 但这条契约与客户端是谁无关 —— 多帧摘要必须记 frame_count，不能冒充单帧。）
+"""
 from models import db
 from scripts import create_tables
 from services import history_service

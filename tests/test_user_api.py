@@ -294,23 +294,3 @@ def test_delete_refuses_path_outside_uploads(api, tmp_path):
     assert r.json()['image_removed'] is False
     assert victim.exists(), '越界路径被删掉了，这是安全问题'
 
-
-# ══════════════════════════════════════════════════════════
-# 5. 桌面端与 HTTP 走同一份实现（回归守卫）
-# ══════════════════════════════════════════════════════════
-def test_desktop_controller_uses_same_service(api, monkeypatch):
-    """桌面端 UserController 必须调 services.user_service，不能自己再写一份。"""
-    from Controllers.user_controller import UserController
-
-    token = _login(api, 'alice', 'alice123456')     # 确认 HTTP 侧可用
-    assert token
-
-    uid = _uid('alice')
-    ok, msg = UserController.update_username(uid, 'alice_desktop')
-    assert ok, msg
-    # 同一条库记录被改（说明两边动的是同一份数据、同一套校验）
-    assert db.query_one('SELECT username FROM users WHERE id = ?', (uid,))['username'] == 'alice_desktop'
-
-    # 桌面端的失败提示来自服务层的同一条规则（重名）
-    ok, msg = UserController.update_username(uid, 'bob')
-    assert ok is False and '占用' in msg

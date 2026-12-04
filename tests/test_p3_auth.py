@@ -10,7 +10,6 @@
   4. API：未登录 401；正常上传 200；越权 404；图片越权 404
   5. 上传限制：超大体积 413、超大像素 413、格式非法 400、无人脸 422
   6. 幂等：同 key 重复提交只建一条记录
-  7. 桌面端 AuthController 走同一套账号逻辑
 """
 
 import os
@@ -251,21 +250,3 @@ def test_no_plaintext_password_in_db(api):
         assert auth_service.is_hashed(r['password']), f'{r["username"]} 密码仍是明文'
         assert r['password'] not in ('alice123456', 'bob123456')
 
-
-# ══════════════════════════════════════════════════════════
-# 8. 桌面端走同一套账号逻辑
-# ══════════════════════════════════════════════════════════
-def test_desktop_auth_uses_same_service(api):
-    from Controllers.auth_controller import AuthController
-
-    ok, msg, user = AuthController.handle_login('alice', 'alice123456')
-    assert ok and user['username'] == 'alice'
-
-    ok, msg, _ = AuthController.handle_login('alice', 'wrong')
-    assert ok is False
-
-    ok, msg = AuthController.handle_register('carol', None, 'carol123456', 'carol123456')
-    assert ok, msg
-    row = db.query_one("SELECT password, status FROM users WHERE username='carol'")
-    assert auth_service.is_hashed(row['password'])
-    assert row['status'] == 'approved', '注册应立即 approved'

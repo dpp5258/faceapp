@@ -8,8 +8,8 @@
     POST  /api/user/logout     注销当前令牌
 
 为什么这里只有"表皮"：
-    校验、查重、审计都在 `services/user_service.py` 与 `services/auth_service.py`，
-    桌面端的 `Controllers/user_controller.py` 调的是同一份实现。
+    校验、查重、审计都在 `services/user_service.py` 与 `services/auth_service.py`。
+    桌面端（已归档到 tag `desktop-final`）当时调的也是同一份实现。
     （见 CONTRIBUTING.md 第 1 节：业务只写在 services/，宿主只做表皮。）
 """
 

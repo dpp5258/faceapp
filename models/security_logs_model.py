@@ -4,7 +4,7 @@
 改用户名、登录、以及管理端动作，是独立于已删功能的安全审计需求。
 
 P5-7 清理时删掉了 `get_all_logs()` / `get_logs_by_user()`：
-管理端的「安全日志」页签改用 `Controllers/admin_controller.list_security_logs()`
+管理端的「安全日志」页签（已随桌面端归档）当时改用 `admin_controller.list_security_logs()`
 （`models.db.query()` + 关联用户名 + 上限），不再需要这两个返回裸元组的方法。
 
 ⚠️ 本文件仍自带一份 `sqlite3.connect(DB_PATH)`，不跟随 `models.db.DB_PATH`。

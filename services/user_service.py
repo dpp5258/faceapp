@@ -6,11 +6,12 @@
     职责                          不归这里管
     ─────────────────────────     ────────────────────────────────────────
     get_profile(user_id)          密码        → auth_service.change_password
-    update_username(...)          状态/封禁    → Controllers/admin_controller
+    update_username(...)          状态/封禁    → 无（管理端已随桌面端归档，见 tag desktop-final）
     update_phone(...)             注册/登录    → auth_service
 
-为什么下沉（而不是继续留在 `Controllers/user_controller.py`）：
-    · 控制器是**桌面端的表皮**，HTTP 接口够不着它；后端要提供「改资料」就只能重写一份
+为什么下沉（历史背景）：
+    · 这段逻辑原本在 `Controllers/user_controller.py`（桌面端表皮，2026-12-04 随桌面端归档）；
+      放在控制器里时 HTTP 接口够不着它，后端要提供「改资料」就只能重写一份
     · 两份实现 = 两份校验规则、两份审计日志格式，迟早对不上
 
 数据访问一律走 `models/db.py`（`models/user_model` 里那套 `SELECT *` 裸元组 + 自带

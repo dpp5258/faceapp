@@ -16,7 +16,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import JSONResponse
 
 # 允许以 `python backend/main.py` 直接运行时也能 import 到项目包
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -24,17 +24,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from backend import config                                   # noqa: E402
 from backend.routers import ai, assessment, auth, export, system, trend  # noqa: E402
 
-STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static')
-
 app = FastAPI(
     title="FaceApp Backend — 皮肤检测局域网服务",
     version=config.ALGORITHM_VERSION,
     description=(
-        "手机端（Flutter）通过局域网调用本服务完成皮肤检测。\n\n"
+        "任意远程客户端（浏览器 / App）通过局域网调用本服务完成皮肤检测。\n\n"
         "**1. 连通性**：`/api/ping` 返回 `server_ip`，核对与手机上填的一致。\n"
         "**2. 鉴权**：`/api/user/login` 拿令牌，之后的检测/历史/图片接口都在 "
         "`Authorization: Bearer <token>` 下。\n"
-        "**3. 手机测试页**：手机浏览器打开 `/app`（内含登录 + 拍照 + 评分）。"
+        "**3. 账号自助**：`PATCH /api/user/profile`、`POST /api/user/password`、"
+        "`DELETE /api/assessments/{id}`。"
     ),
 )
 
@@ -140,18 +139,10 @@ def root():
 <li>登录（演示账号 <b>demo / demo123456</b>）</li>
 </ol>
 <div class="row">
-  <a class="btn ghost" href="/app">直接用网页版</a>
   <a class="btn ghost" href="/api/qr.png">二维码图片</a>
 </div>
 <div class="tag">其他网卡（不要填这些）：{', '.join(others) if others else '无'}</div>
 </div></body></html>""")
-
-
-@app.get("/app", include_in_schema=False)
-def mobile_test_page():
-    """手机端极简测试页：拍照 → 上传 → 展示分数（自包含，不依赖任何 CDN）。"""
-    return FileResponse(os.path.join(STATIC_DIR, 'index.html'),
-                        media_type='text/html')
 
 
 @app.on_event("startup")

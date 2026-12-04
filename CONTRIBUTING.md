@@ -12,12 +12,12 @@
 | 端 | 技术 | 状态 | 入口 |
 |---|---|---|---|
 | 算法 + 业务 | Python（`features/` + `services/`） | ✅ | — |
-| 桌面端 | PyQt6 | ✅ 稳定（3 页 + 管理端） | `main.py` |
+| 桌面端 | PyQt6 | 🗄 已归档（tag `desktop-final`） | 源码不在工作区 |
 | 后端 | FastAPI | ✅ 17 条接口（账号自助已补齐） | `python -m uvicorn backend.main:app` |
 | 手机端 | Flutter | 🗄 已归档（tag `mobile-v0.5.0`） | 源码不在工作区 |
 | Web 端 | 未定技术栈 | ⛔ 暂缓 | 未来的 `/web` |
 
-**核心架构决定（不要推翻）**：算法与业务只有一份，写在同一处；桌面端与 HTTP 都只是「表皮」。
+**核心架构决定（不要推翻）**：算法与业务只有一份，写在同一处；任何宿主（HTTP，或归档的桌面端）都只是「表皮」。
 
 ---
 
@@ -28,9 +28,9 @@
             ↑
         services/            业务编排，可被任何宿主调用
             ↑
-   ┌────────┴────────┐
-Controllers/ + views/   backend/routers/
-   （桌面表皮）           （HTTP 表皮）
+        backend/routers/     HTTP 表皮（只做边界，不写业务）
+
+（归档的桌面端当年也是挂在 services/ 之上，见 tag desktop-final）
 ```
 
 **依赖只能从上往下，禁止反向**：
@@ -38,9 +38,8 @@ Controllers/ + views/   backend/routers/
 | 规则 | 说明 |
 |---|---|
 | `features/` 不许 import `services/`、`Controllers/`、`views/`、`backend/`、PyQt6 | 有测试专门守：在**全新解释器的子进程**里 import 各 service，一旦把 Qt 拉进来就失败 |
-| `services/` 不许 import `Controllers/`、`views/`、`backend/` | 服务层要能被两个宿主共用 |
+| `services/` 不许 import `backend/` | 服务层要能被任何宿主复用 |
 | `backend/routers/` 不许写业务逻辑 | 路由只做：解析入参 → 调 service → 组装响应 |
-| `views/` 不许写 SQL、不许算分 | 只碰 Qt |
 | 所有 SQL 只走 `models/db.py` | 禁止任何地方再出现 `sqlite3.connect(...)` |
 
 **判断方法**：如果你在 `backend/routers/` 里写了一个 `if` 判断业务规则，那就是写错层了 —— 把它挪进 `services/`。
@@ -54,8 +53,6 @@ Controllers/ + views/   backend/routers/
 | `features/` | CV 算法、锚点标定、LLM 提示词 | 数据库、Qt、HTTP |
 | `services/` | 业务编排、鉴权、趋势、导出、备份 | Qt 控件、HTTP 细节 |
 | `models/` | 表结构与 CRUD（统一走 `db.py`） | 业务判断 |
-| `Controllers/` | 桌面端编排（取数 → 调 service → 回填界面） | 业务规则 |
-| `views/` | PyQt 界面 | SQL、评分 |
 | `backend/routers/` | HTTP 边界：校验、鉴权、错误码 | 业务逻辑 |
 | `backend/static/` | 网页（`index.html`） | 后端逻辑 |
 | `scripts/` | 运维/迁移/标定/一次性工具 | 被运行时 import 的业务代码 |
@@ -101,7 +98,7 @@ Controllers/ + views/   backend/routers/
 ## 4. 新增一个后端接口的标准动作（5 步，缺一不可）
 
 ```text
-① services/ 里加函数          ← 业务逻辑只写在这里，桌面端将来也能用
+① services/ 里加函数          ← 业务逻辑只写在这里，将来任何前端都能用
 ② 写测试（先写测试更好）        ← tests/test_<router>.py，正常 + 越权各一条
 ③ backend/routers/ 加路由     ← 只做：解析 → 调 service → 组装响应
 ④ 跑全量测试                   ← python -m pytest tests -q 必须全绿
@@ -114,7 +111,7 @@ Controllers/ + views/   backend/routers/
 - [ ] 越权访问返回 404
 - [ ] 错误走统一格式（`_err(...)`）
 - [ ] 测试覆盖：正常路径、未登录、别人的数据
-- [ ] 桌面端能复用这个 service（没有依赖 `Request`/`UploadFile` 之类 HTTP 对象）
+- [ ] 这个 service 不依赖 `Request`/`UploadFile` 之类 HTTP 对象（否则换个宿主就用不了）
 
 ---
 
@@ -148,7 +145,7 @@ Controllers/ + views/   backend/routers/
 | 改前后端契约（字段名/结构） | 两侧同时改，并更新跨语言 fixture |
 
 ```powershell
-python -m pytest tests -q        # 后端 + 桌面 UI（214 项）
+python -m pytest tests -q        # 后端（180 passed / 2 xfailed / 4 skipped）
 ```
 
 **⚠️ 真人样本与标定数据集都不入库**（隐私 + 体积）：
@@ -193,9 +190,8 @@ fix/<问题>-<简述>     例：fix/trend-empty-state
 2. ❌ 让前端/客户端跑 CV 模型（瘦客户端是刻意设计）
 3. ❌ 把管理端（跨用户数据、封禁）开放成 HTTP 接口 —— 「管理员只在电脑端」是安全边界
 4. ❌ 用 `except: pass` 吞掉异常
-5. ❌ 在 `views/` 里写 SQL 或调 `sqlite3`
 6. ❌ 提交生成的 `__pycache__` / `build/` / `.pytest_cache`
-7. ❌ 在 `backend/routers/` 或 `views/` 里直接 `sqlite3.connect` / 拼 SQL（只允许 `services/` → `models/db.py`）
+7. ❌ 在 `backend/routers/` 里直接 `sqlite3.connect` / 拼 SQL（只允许 `services/` → `models/db.py`）
 8. ❌ 用 CDN 引入前端依赖（局域网可能没有外网）
 9. ❌ 在没升级 `ALGORITHM_VERSION` 的情况下改评分口径
 10. ❌ 直接改已冻结的基线文件（`tests/fixtures/baselines/*.json`）来让测试变绿
@@ -209,7 +205,7 @@ fix/<问题>-<简述>     例：fix/trend-empty-state
 | 加一个字段到检测记录 | `scripts/create_tables.py` + 新 `migrate_vN.py` + `schema_spec.py` + service + 测试 |
 | 加一个 HTTP 接口 | 第 4 节的 5 步 |
 | 改评分权重 | `features/skin_analysis/config.py`，然后第 5 节（升版本 + 重标定） |
-| 改桌面端界面 | `views/`，不许碰算法与 SQL |
+| 看/取桌面端代码（已归档） | `git worktree add ..\faceapp-desktop desktop-final` |
 | 改手机端（已归档） | 先 `git worktree add ..\faceapp-mobile mobile-v0.5.0` 取回源码 |
 | 查算法口径 | `docs/移动端方案/26-趋势口径统一.md`、`04-功能实现方法设计.md` |
 | 查某次事故复盘 | `docs/移动端方案/33-遗留表清理与数据丢失复盘.md` |

@@ -198,13 +198,3 @@ def test_recommendation_rules_are_explainable():
     # 无 Key 时必须回退规则模式而不是报错
     fallback = r.ai_suggest({}, api_key=None, metrics=metrics, regions=regions)
     assert fallback['source'] == 'rule'
-
-
-# ── 7. 桌面端控制器不再自己实现业务 ──────────────────────
-def test_desktop_controller_delegates_to_services():
-    src = open(os.path.join(BASE_DIR, 'Controllers', 'assessment_controller.py'),
-               encoding='utf-8').read()
-    assert 'services.assessment_service' in src or 'assessment_service as svc' in src
-    for token in ('build_analysis_report', 'create_face_region_masks', 'sqlite3',
-                  'INSERT INTO assessments'):
-        assert token not in src, f'控制器里仍残留业务逻辑: {token}'

@@ -110,19 +110,25 @@ def test_token_invalidated_after_external_password_change(api, tmp_path):
         '另一个进程改密后，旧令牌仍然有效'
 
 
-# ── 3. 桌面改密窗口走新服务（哈希账号）────────────────────
+# ── 3. 哈希账号也能改密（Q4 原始 bug：明文比对导致哈希账号改不了）──────
 def test_change_password_service_accepts_hashed_account(api):
-    from Controllers.auth_controller import AuthController
+    """Q4 #3 回归：改密必须走哈希校验。
 
-    ok, msg = AuthController.handle_change_password(1, 'alice123456', 'newpass123', 'newpass123')
-    assert ok, msg
+    历史上 `UserController.update_password()` 用 `user[2] != old_password` 做明文比对，
+    哈希账号即使输对旧密码也提示「旧密码错误」。现在统一走
+    `auth_service.change_password()`（PBKDF2 校验 + token_version 递增）。
+
+    桌面端删掉后这条回归改在服务层验证 —— 它本来就是服务层的契约。
+    """
+    assert auth_service.change_password(1, 'alice123456', 'newpass123') is True
+
     row = db.query_one("SELECT password FROM users WHERE username='alice'")
-    assert auth_service.is_hashed(row['password'])
+    assert auth_service.is_hashed(row['password']), '改密后必须仍是哈希'
     assert auth_service.verify_password('newpass123', row['password'])[0]
 
     # 旧密码不再可用
-    ok2, _, _ = AuthController.handle_login('alice', 'alice123456')
-    assert ok2 is False
+    with pytest.raises(auth_service.AuthError):
+        auth_service.login('alice', 'alice123456')
 
 
 # ── 4. 中文密码不再 500 ────────────────────────────────────
