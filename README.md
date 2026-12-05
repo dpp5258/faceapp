@@ -82,7 +82,7 @@
 | 图像质量门禁 | 曝光/模糊/人脸过小/多脸 → 可执行的中文提示（当前策略：只告警不拦截） |
 | 护肤建议 | 规则模式（离线、可解释）+ 在线 AI 增强（OpenAI 兼容、SSE 流式、失败自动退回规则） |
 | 趋势 | 按**口径**分组：算法版本、分析长边、帧数、来源、质量标记五项一致才是同一条曲线 |
-| 账号 | 注册 / 登录 / 改密 / 改资料；PBKDF2-HMAC-SHA256（200,000 次）；改密后旧令牌全部失效 |
+| 账号 | 注册 / 登录 / 改密 / 改资料；PBKDF2-HMAC-SHA256（200,000 次）；令牌落库（**重启不掉线**）；改密后旧令牌全部失效 |
 | 数据 | 历史分页、详情、原图、删除、JSON 导出、zip 备份与还原 |
 | 审计 | 登录、改密、改资料、导出、删除全部写 `security_logs` |
 
@@ -127,7 +127,7 @@ faceapp/
 ├── services/                   2,298   业务层（唯一实现）
 │   ├── assessment_service.py          分析主链：质量门禁 → CV → 打分 → 入库
 │   ├── user_service.py                改用户名/手机号（校验 + 查重 + 审计）
-│   ├── auth_service.py                PBKDF2 / 明文兼容升级 / 内存令牌
+│   ├── auth_service.py                PBKDF2 / 明文兼容升级 / 令牌落库 + 滑动续期
 │   ├── history_service.py             历史、详情、趋势口径分组
 │   ├── quality_service.py             拍摄质量判定（只告警不拦截）
 │   ├── recommendation_service.py      规则模式 + AI 增强双模
@@ -241,7 +241,7 @@ faceapp/
 |---|---|
 | 口令哈希 | `pbkdf2_sha256$200000$salt$digest` |
 | 明文兼容 | 旧明文库可登录，成功后**自动升级** |
-| 令牌 | 内存字典，12 小时 TTL，**重启即失效** |
+| 令牌 | 落 `sessions` 表（只存 sha256），12 小时**空闲**窗口，滑动续期，**后端重启不掉线** |
 | 强制下线 | 改密后 `token_version` 递增，旧令牌立即作废 |
 
 ### 6. 扫码打开网页版
@@ -276,6 +276,7 @@ faceapp/
 | `users` | id, username, password, phone, face_vector, role, status, create_time, token_version | `password` 为 PBKDF2 哈希；`face_vector` 已不再写入 |
 | `assessments` | id, user_id, 综合分与四指标、`region_metrics`、口径字段、`data_status`、`image_path` | 一条检测记录 |
 | `security_logs` | id, user_id, log_type, details, create_time | 登录 / 改密 / 改资料 / 导出 / 删除 |
+| `sessions` | token_hash, user_id, create_time, last_seen, expires_at, token_version, ua, ip | 登录会话（**只存 sha256**，删用户级联删除） |
 
 遗留表 `announcements` / `user_posts` 已于 2026-12-03 从实库删除
 （`scripts/migrate_v7.py`，内容归档在 `backups/legacy_tables_archive_*.json`）。
@@ -456,9 +457,8 @@ feat/<模块>-<简述>     fix/<问题>-<简述>  →  PR 到 develop  →  CI �
 | 2 | 额头区域偏差 | 实测约 30.8，成因未定位 |
 | 3 | 质量门禁不拦截 | 阈值是暂定值，缺真实坏样本 |
 | 4 | **管理能力目前没有入口** | 原桌面管理端已随 `desktop-final` 归档；要恢复得重建前端或做 Web 管理端 |
-| 5 | 令牌存内存 | 后端重启即全部失效（P2 待做：`sessions` 表） |
-| 6 | 运行库仍在仓库目录内 | 靠 `.gitignore` + 纪律，尚未彻底挪出 |
-| 7 | 用户名长度不一致 | 注册 1–6 位，改名 2–20 位 |
+| 5 | 运行库仍在仓库目录内 | 靠 `.gitignore` + 纪律，尚未彻底挪出 |
+| 6 | 用户名长度不一致 | 注册 1–6 位，改名 2–20 位 |
 
 ---
 

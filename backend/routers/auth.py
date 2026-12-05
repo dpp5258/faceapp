@@ -15,13 +15,25 @@
 
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from backend.auth import current_user, is_admin_role, reject_admin_remote
 from services import auth_service, user_service
 
 router = APIRouter(prefix="/api/user", tags=["auth"])
+
+
+def _client_hints(request: Optional[Request]) -> dict:
+    """取 UA / IP 记进会话行 —— 出问题时能回答"这个会话是哪台设备开的"。
+
+    只是**排查线索**，不参与任何鉴权判断：UA 可伪造、IP 在 NAT 后也不唯一。
+    """
+    if request is None:
+        return {}
+    ua = (request.headers.get('user-agent') or '')[:200] or None
+    ip = request.client.host if request.client else None
+    return {'ua': ua, 'ip': ip}
 
 
 class LoginBody(BaseModel):
@@ -65,7 +77,7 @@ def _user_error(e: user_service.UserError) -> HTTPException:
 
 
 @router.post("/login", summary="登录并获取令牌")
-def login(body: LoginBody):
+def login(body: LoginBody, request: Request):
     """账号密码登录。
 
     ⚠️ **管理员账号一律拒签令牌**（403 ADMIN_LOCAL_ONLY）。
@@ -83,19 +95,19 @@ def login(body: LoginBody):
         raise _auth_error(e)
     if is_admin_role(user.get('role')):
         reject_admin_remote()
-    token = auth_service.issue_token(user['id'])
+    token = auth_service.issue_token(user['id'], **_client_hints(request))
     return {'token': token, 'token_type': 'Bearer',
             'expires_in': auth_service.TOKEN_TTL_SECONDS, 'user': user}
 
 
 @router.post("/register", summary="注册（注册即通过）")
-def register(body: RegisterBody):
+def register(body: RegisterBody, request: Request):
     """注册。`auth_service.register()` 写死 role='user'，注册不出管理员。"""
     try:
         user = auth_service.register(body.username, body.password, body.phone)
     except auth_service.AuthError as e:
         raise _auth_error(e)
-    token = auth_service.issue_token(user['id'])
+    token = auth_service.issue_token(user['id'], **_client_hints(request))
     return {'token': token, 'user': user}
 
 
@@ -140,7 +152,8 @@ def update_profile(body: UpdateProfileBody, user: dict = Depends(current_user)):
 
 
 @router.post("/password", summary="修改密码（需登录）")
-def change_password(body: ChangePasswordBody, user: dict = Depends(current_user)):
+def change_password(body: ChangePasswordBody, request: Request,
+                    user: dict = Depends(current_user)):
     """改密码。
 
     `auth_service.change_password()` 会 **递增 token_version 并作废该用户所有令牌**，
@@ -154,7 +167,7 @@ def change_password(body: ChangePasswordBody, user: dict = Depends(current_user)
     except auth_service.AuthError as e:
         raise _auth_error(e)
 
-    token = auth_service.issue_token(user['id'])
+    token = auth_service.issue_token(user['id'], **_client_hints(request))
     return {
         'ok': True,
         'message': '密码已修改，其它设备上的登录已失效',

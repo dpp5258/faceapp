@@ -4,7 +4,8 @@
   · 密码哈希（PBKDF2-HMAC-SHA256），**不再明文存库**
   · 兼容历史明文密码：首次登录成功时自动升级为哈希
   · 登录状态校验（banned / rejected 一律拒绝）
-  · 内存令牌：签发 / 校验 / 注销 / 过期（服务重启即失效，单机场景可接受）
+  · 令牌落库（`sessions` 表）：签发 / 校验 / 注销 / 过期 / 滑动续期
+    **后端重启不会让已登录用户掉线**（原来存内存，一重启全员掉线）
 
 安全说明（写进文档，别含糊）：
   · 局域网 + 明文 HTTP 环境下，令牌并不等于安全 —— 正式部署必须 HTTPS
@@ -17,7 +18,6 @@ from __future__ import annotations
 import hashlib
 import os
 import secrets
-import threading
 import time
 
 from models import db
@@ -27,7 +27,13 @@ PBKDF2_ITERATIONS = 200_000
 HASH_PREFIX = 'pbkdf2_sha256'
 
 # ── 令牌参数 ──
+# TOKEN_TTL_SECONDS 是**空闲窗口**：每次访问会滑动续期，
+# 所以活跃用户不会"登录满 12 小时"被踢；闲置超过 12 小时才失效。
 TOKEN_TTL_SECONDS = 12 * 3600
+
+# 续期的节流间隔：剩余时间少于 TTL-该值时才写库，约等于"每 5 分钟最多写一次"。
+# 不节流的话每个请求都会 UPDATE 一次 sessions，白白制造写锁。
+TOKEN_RENEW_INTERVAL = 300
 
 # 单机场景没有审核流程：pending 允许登录（仅提示），banned/rejected 硬拒
 ALLOW_PENDING_LOGIN = True
@@ -189,63 +195,112 @@ def _log(log_type: str, user_id, details: str):
 
 
 # ══════════════════════════════════════════════════════════
-# 令牌（内存）
+# 令牌（落库：sessions 表）
 # ══════════════════════════════════════════════════════════
-_tokens = {}                      # token -> {'user_id', 'exp'}
-_lock = threading.Lock()
-
-
-def issue_token(user_id: int, ttl: int = TOKEN_TTL_SECONDS) -> str:
-    """签发令牌，并把**当时的凭据版本**记在令牌里。
-
-    这样即使另一个进程把密码改了（token_version +1），本进程也只需比对一次
-    数据库版本就能让旧令牌失效 —— 做不到这一点时，桌面端与 API 双进程运行时
-    "改密了但旧令牌还能用"。
+# 历史：原来是 `_tokens = {}` 一个内存字典，**后端一重启所有人都掉线**
+# （改代码、重新部署、断电重开都会触发）。这不符合任何真实系统的行为——
+# 教务系统重启服务时，正在填表的学生不会被跳回登录页。
+#
+# 现在令牌落 SQLite 的 sessions 表：
+#   · 库里只存 `sha256(token)`，**不存明文** —— 库泄露 ≠ 所有会话被接管
+#   · 滑动过期：每次访问续期，活跃用户不会"登录满 12 小时"突然掉线
+#   · 续期按 TOKEN_RENEW_INTERVAL 节流，避免每个请求都写库
+#   · 改密 / 禁用仍走 `token_version`，跨进程立即失效
+def _token_hash(token: str) -> str:
+    """令牌在库里只存哈希。用 SHA-256 而不是 PBKDF2：
+    令牌本身是 32 字节随机串，不存在"弱口令被彩虹表"的问题，不需要慢哈希，
+    而认证是每个请求都要走的路径，慢哈希会直接压垮吞吐。
     """
+    return hashlib.sha256(token.encode('utf-8')).hexdigest()
+
+
+def issue_token(user_id: int, ttl: int = TOKEN_TTL_SECONDS,
+                ua: str | None = None, ip: str | None = None) -> str:
+    """签发令牌并落库，同时记下**当时的凭据版本**。
+
+    记版本是为了让"另一个进程改了密码"也能立即失效本进程签出的令牌
+    —— 做不到这一点时，桌面端与 API 双进程会出现"改密了但旧令牌还能用"。
+    """
+    db.ensure_sessions_table()
     token = secrets.token_urlsafe(32)
-    with _lock:
-        _tokens[token] = {'user_id': int(user_id), 'exp': time.time() + ttl,
-                          'ver': token_version_of(user_id)}
+    now = time.time()
+    db.execute(
+        'INSERT INTO sessions (token_hash, user_id, last_seen, expires_at, token_version, ua, ip) '
+        'VALUES (?, ?, ?, ?, ?, ?, ?)',
+        (_token_hash(token), int(user_id), now, now + ttl,
+         token_version_of(user_id), ua, ip))
     return token
 
 
 def resolve_token(token: str | None) -> int | None:
-    """令牌 → user_id；过期、不存在或**凭据版本已变**时返回 None。"""
+    """令牌 → user_id；不存在、已过期、或**凭据版本已变**时返回 None。
+
+    一次查询同时拿到"会话记录"和"用户当前的凭据版本"，顺带判断用户是否还存在
+    （LEFT JOIN 出的 uid 为 NULL 说明账号已被删除）。
+    """
     if not token:
         return None
-    now = time.time()
-    with _lock:
-        rec = _tokens.get(token)
-        if rec is None:
-            return None
-        if rec['exp'] <= now:
-            _tokens.pop(token, None)
-            return None
-        user_id = rec['user_id']
-        issued_ver = rec.get('ver')
-
-    if issued_ver is None or token_version_of(user_id) != issued_ver:
-        revoke_token(token)           # 凭据已变（改密/禁用），本地也清掉
+    db.ensure_sessions_table()
+    h = _token_hash(token)
+    row = db.query_one(
+        'SELECT s.user_id, s.expires_at, s.token_version AS issued_ver, '
+        '       u.id AS uid, COALESCE(u.token_version, 0) AS current_ver '
+        'FROM sessions s LEFT JOIN users u ON u.id = s.user_id '
+        'WHERE s.token_hash = ?', (h,))
+    if row is None:
         return None
-    return user_id
+
+    now = time.time()
+    if row['expires_at'] <= now:
+        db.execute('DELETE FROM sessions WHERE token_hash = ?', (h,))
+        return None
+
+    if row['uid'] is None:                      # 账号已被删除
+        db.execute('DELETE FROM sessions WHERE token_hash = ?', (h,))
+        return None
+
+    if row['issued_ver'] != row['current_ver']:
+        revoke_token(token)                     # 凭据已变（改密/禁用）
+        return None
+
+    # 滑动续期：剩余时间已不足 TTL - RENEW_INTERVAL，说明至少过去了一个续期间隔。
+    # 这样每个令牌最多每 TOKEN_RENEW_INTERVAL 秒写一次库。
+    if row['expires_at'] - now < TOKEN_TTL_SECONDS - TOKEN_RENEW_INTERVAL:
+        db.execute('UPDATE sessions SET last_seen = ?, expires_at = ? WHERE token_hash = ?',
+                   (now, now + TOKEN_TTL_SECONDS, h))
+    return int(row['user_id'])
 
 
 def revoke_token(token: str | None) -> bool:
     if not token:
         return False
-    with _lock:
-        return _tokens.pop(token, None) is not None
+    db.ensure_sessions_table()
+    before = len(db.query('SELECT 1 FROM sessions WHERE token_hash = ?', (_token_hash(token),)))
+    db.execute('DELETE FROM sessions WHERE token_hash = ?', (_token_hash(token),))
+    return before > 0
 
 
 def revoke_all(user_id: int) -> int:
-    with _lock:
-        dead = [t for t, r in _tokens.items() if r['user_id'] == int(user_id)]
-        for t in dead:
-            _tokens.pop(t, None)
-        return len(dead)
+    """删掉该用户所有会话（改密 / 禁用 / 强制下线）。"""
+    db.ensure_sessions_table()
+    n = len(db.query('SELECT 1 FROM sessions WHERE user_id = ?', (int(user_id),)))
+    db.execute('DELETE FROM sessions WHERE user_id = ?', (int(user_id),))
+    return n
+
+
+def purge_expired_tokens(now: float | None = None) -> int:
+    """清掉过期会话。启动时调一次即可，返回删除条数。
+
+    不做过期就该删：sessions 只增不减的话，长期运行会积一堆死行。
+    """
+    db.ensure_sessions_table()
+    t = time.time() if now is None else now
+    n = len(db.query('SELECT 1 FROM sessions WHERE expires_at <= ?', (t,)))
+    db.execute('DELETE FROM sessions WHERE expires_at <= ?', (t,))
+    return n
 
 
 def reset_tokens():
-    """测试用。"""
-    with _lock:
-        _tokens.clear()
+    """测试用：清空所有会话。"""
+    db.ensure_sessions_table()
+    db.execute('DELETE FROM sessions')

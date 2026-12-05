@@ -173,6 +173,14 @@ def warm_up_model():
         qr_mod.print_terminal_qr(port=config.PORT)
     except Exception as e:                                   # noqa: BLE001
         print(f'[startup] 二维码打印失败（不影响使用）: {e}')
+    # 顺手清掉过期会话：sessions 只增不减的话，长期运行会积一堆死行。
+    # 令牌已落库，所以这里清理**不会**影响任何正在登录的用户。
+    try:
+        from services import auth_service
+        removed = auth_service.purge_expired_tokens()
+        print(f'[startup] 清理过期会话 {removed} 条')
+    except Exception as e:                                   # noqa: BLE001
+        print(f'[startup] ⚠️ 清理过期会话失败（不影响启动）: {e}')
     try:
         from services import assessment_service as svc
         svc.get_detector()
