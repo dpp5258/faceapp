@@ -667,6 +667,11 @@ let hospitalFile = null;       // 真正要上传的 File 对象
 let hospitalTimer = null;
 let hospitalRun = 0;
 let hospitalRecords = [];      // 服务端返回的历史记录（首页也读它的 length）
+// 令牌失效时把面板切回登录态的函数（在 openHospital 里赋值）。
+// 为什么需要它：令牌只存后端内存，**服务一重启就全部失效**；api.js 收到 401 只会
+// 静默清掉 sessionStorage，不会重画界面 —— 结果就是面板一直显示"已登录：xxx"、
+// 开始按钮禁用、错误提示写着"登录已过期"，但**登录框不回来**，用户无处可登录。
+let refreshAuthUI = null;
 
 function stopHospitalScan() {
   clearInterval(hospitalTimer);
@@ -742,7 +747,8 @@ function openHospital() {
   }
 
   // ── 登录区：未登录显示表单，已登录显示账号 ──
-  function renderLogin() {
+  // note 非空时作为提示显示（用于"登录已过期，请重新登录"这类被动登出场景）
+  function renderLogin(note) {
     const box = content.querySelector('.detect-login');
     if (!api) {
       box.innerHTML = '<p class="detect-login-status is-bad">接口脚本未加载，请重新构建网页。</p>';
@@ -771,12 +777,20 @@ function openHospital() {
       + '  <label class="detect-field">密码<input class="detect-password" type="password" autocomplete="current-password" aria-label="密码"></label>'
       + '</div>'
       + '<div class="detect-login-row"><button type="button" class="detect-login-button">登录</button></div>'
-      + '<p class="detect-login-status" role="status">演示账号 demo / demo123456（如果已创建）</p>';
+      + '<p class="detect-login-status" role="status"></p>';
 
     const status = box.querySelector('.detect-login-status');
     const btn = box.querySelector('.detect-login-button');
     const userInput = box.querySelector('.detect-username');
     const passInput = box.querySelector('.detect-password');
+
+    // 被动登出（401）时把原因直接写在登录框里，用户才知道发生了什么
+    if (note) {
+      status.textContent = note;
+      status.className = 'detect-login-status is-bad';
+    } else {
+      status.textContent = '演示账号 demo / demo123456（若不存在就用自己注册的账号）';
+    }
 
     function submit() {
       const username = userInput.value.trim();
@@ -923,6 +937,10 @@ function openHospital() {
       });
     }).catch(function (err) {
       if (run !== hospitalRun) return;
+      // 401 之后 api.js 已清掉会话，这里必须把登录框还回来
+      if (api && !api.isLoggedIn() && refreshAuthUI) {
+        refreshAuthUI('登录已过期，请重新登录后再检测。');
+      }
       showError(api.friendly(err));
       statusEl.textContent = '分析失败';
       scanLine.hidden = true;
@@ -932,14 +950,25 @@ function openHospital() {
       clearInterval(hospitalTimer);
       hospitalTimer = null;
       progressPanel.hidden = true;
-      start.textContent = '重新检测';
+      // 已登出时不要写成"重新检测"——那时按钮是禁用的，文案会误导
+      start.textContent = (api && api.isLoggedIn()) ? '重新检测' : '开始检测';
       syncStart();
     });
   }
 
+  // 令牌失效（后端重启 / 过期 / 改了密码）时唯一的出口：把面板切回登录态。
+  // 不做这件事的话，界面会一直停在"已登录"的假象里，用户点检测只会看到
+  // "登录已过期"却找不到登录框 —— 这就是"登录了却无法分析"的真实原因。
+  refreshAuthUI = function (note) {
+    renderLogin(note);
+    start.textContent = '开始检测';
+    syncStart();
+  };
+
   start.onclick = detect;
   renderLogin();
   syncStart();
+  // 已登录但令牌可能已失效：立刻打一次历史列表验证，401 会触发 refreshAuthUI
   if (api && api.isLoggedIn()) loadRecords(content, { silent: true });
 
   districtDialog.querySelector('.district-close').textContent = '返回小岛';
@@ -974,6 +1003,10 @@ function loadRecords(content, opts) {
     root.dispatchEvent(new CustomEvent('skin-record-updated'));
     return page;
   }).catch(function (err) {
+    // 打开面板时的那次校验如果 401，说明存着的令牌已失效 → 立刻切回登录态
+    if (api && !api.isLoggedIn() && refreshAuthUI) {
+      refreshAuthUI('登录已过期，请重新登录。');
+    }
     if (!opts.silent) {
       region.replaceChildren();
       const p = document.createElement('p');
