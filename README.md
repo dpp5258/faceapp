@@ -30,7 +30,7 @@
 | 分数由锚点映射算出，不是拍脑袋的系数 | `calibration.json`（人群 p10/p90，3,863 张样本标定） |
 | 改任何指标口径都必须升版本 + 重新标定 | `features/skin_analysis/config.py:47` + `CALIBRATION_NOTES.md` |
 | 只有口径五项一致的数据才画在同一条趋势线上 | `history_service.TREND_PROTOCOL_FIELDS` |
-| 连拍逐项取中位数降噪，任一顿多脸则整组拒绝 | `assessment_service.analyze_burst` |
+| 连拍逐项取中位数降噪，任意一帧多脸则整组拒绝 | `assessment_service.analyze_burst` |
 | 无人脸 / 多脸 / 过曝 / 模糊 / 倾斜在分析前拦 | `quality_service.check` |
 | 分数口径有自动化回归守卫 | `tests/test_p0_measurement.py` |
 
@@ -53,6 +53,7 @@
 
 ## 目录
 
+- [定位](#定位)
 - [这是什么](#这是什么)
 - [分层与依赖方向](#分层与依赖方向)
 - [目录结构](#目录结构)
