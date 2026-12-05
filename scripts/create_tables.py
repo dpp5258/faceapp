@@ -19,7 +19,13 @@ import sqlite3
 import sys
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
 DEFAULT_DB = os.path.join(BASE_DIR, 'databases', 'face_system.db')
+
+# sessions（令牌）表的 DDL 唯一来源在 models/db.py ——
+# 运行时要在缺表时自动补建，依赖方向必须是 scripts → models。
+from models.db import SESSIONS_DDL, SESSIONS_INDEXES     # noqa: E402
 
 DDL = [
     # 1. 用户表
@@ -88,6 +94,12 @@ DDL = [
     #
     # 对应界面已随 P5-5 裁剪删除。已登记到 `schema_spec.LEGACY_TABLES`：
     # 老库里残留的表无害、缺少也不报错。新库不建，避免"留着一张永远没数据的表"。
+
+    # 5. 会话（令牌落库，v8）
+    #
+    # 为什么要落库：原来令牌存在 Python 字典里，**后端一重启所有人都掉线**。
+    # 库里只存 sha256(token)，不存明文 —— 库泄露不等于会话被接管。
+    SESSIONS_DDL,
 ]
 
 INDEXES = [
@@ -101,7 +113,7 @@ INDEXES = [
     # 幂等键唯一约束：兜住"同键并发提交"的竞态（应用层锁只在单进程内有效）
     'CREATE UNIQUE INDEX IF NOT EXISTS uq_assessments_idem '
     'ON assessments(user_id, idempotency_key) WHERE idempotency_key IS NOT NULL',
-]
+] + SESSIONS_INDEXES
 
 
 def create_all(db_path: str | None = None) -> str:

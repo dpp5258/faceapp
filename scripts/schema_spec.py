@@ -41,6 +41,11 @@ REQUIRED_COLUMNS = {
     ],
     # 凭据变更加审计（改密/换手机号/改用户名）—— 与已删除的面部匹配无关，保留
     'security_logs': ['id', 'user_id', 'log_type', 'details', 'create_time'],
+    # v8：令牌落库（原来存内存，后端一重启全员掉线）
+    'sessions': [
+        'token_hash', 'user_id', 'create_time', 'last_seen',
+        'expires_at', 'token_version', 'ua', 'ip',
+    ],
 }
 
 # 允许存在但不再使用的历史表（存在不加分，缺失也不报错）
@@ -55,6 +60,8 @@ LEGACY_TABLES = ['announcements', 'user_posts']
 REQUIRED_INDEXES = {
     'assessments': ['idx_assessments_user_time', 'idx_assessments_version',
                     'uq_assessments_idem'],
+    # v8：会话表的两条索引 —— 按用户删（改密）与清理过期都靠它们
+    'sessions': ['idx_sessions_user', 'idx_sessions_exp'],
 }
 
 # quality_flag / data_status 的取值域

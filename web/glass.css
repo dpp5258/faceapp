@@ -1,0 +1,60 @@
+#storybook-island{height:100svh;min-height:600px;color:#193e4b;font-size:16px}
+#storybook-island .brand,#storybook-island .weather,#storybook-island .status,#storybook-island .forecast,#storybook-island .tools{
+  --glass-x:25%;--glass-y:10%;
+  background:radial-gradient(ellipse at var(--glass-x) var(--glass-y),#ffffff66,transparent 65%),linear-gradient(135deg,#ffffff4a,#e7fcff14 48%,#ffffff30);
+  border:1px solid #ffffff85;
+  box-shadow:inset 0 1px 1px #ffffffed,inset 0 -1px 1px #ffffff55,0 8px 30px #17506818,0 2px 6px #16445d0a;
+  -webkit-backdrop-filter:blur(16px) saturate(145%);backdrop-filter:blur(16px) saturate(145%);
+}
+#storybook-island .weather,#storybook-island .forecast,#storybook-island .tools{isolation:isolate}
+#storybook-island .weather:before,#storybook-island .forecast:before,#storybook-island .tools:before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:linear-gradient(120deg,#ffffff85,transparent 25%,transparent 75%,#ffffff50);
+  padding:1px;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
+}
+#storybook-island .brand{top:26px;left:28px;padding:10px 16px;border-radius:30px;font-size:12px;letter-spacing:2px}
+#storybook-island .weather{top:100px;left:28px;width:232px;padding:24px;border-radius:28px;pointer-events:auto}
+#storybook-island .eyebrow{font-size:11px;letter-spacing:2px;opacity:.7}
+#storybook-island .city{font-size:21px;margin-top:12px}
+#storybook-island .temperature{font-size:72px;line-height:1.13;letter-spacing:-4px;margin-top:2px}
+#storybook-island .description{font-size:16px;margin-top:12px}
+#storybook-island .sub{font-size:12px;margin-top:7px;opacity:.8}
+#storybook-island .metrics{margin-top:22px;padding-top:16px;border-top:1px solid #ffffff70;gap:25px;font-size:12px}
+#storybook-island .metrics strong{font-size:15px}
+#storybook-island .status{right:28px;top:28px;padding:10px 16px;border-radius:30px;font-size:12px;max-width:none;opacity:1}
+#storybook-island .forecast{bottom:26px;width:min(580px,calc(100% - 48px));padding:15px 14px;gap:8px;border-radius:25px;color:#193e4b;pointer-events:auto}
+#storybook-island .day{font-size:12px;white-space:nowrap;flex:1;padding:2px 0}
+#storybook-island .day:first-child{background:#ffffff33;border-radius:15px}
+#storybook-island .symbol{font-size:23px;margin:5px 0;color:#315d6c}
+#storybook-island .tools{right:28px;bottom:150px;gap:3px;padding:5px;border-radius:24px}
+#storybook-island button{min-width:42px;min-height:42px;border:0;border-radius:18px;background:transparent;box-shadow:none;padding:8px 11px;font-size:14px;color:#193e4b;transition:background .15s,transform .15s;touch-action:manipulation}
+#storybook-island button:hover{background:#ffffff55}
+#storybook-island button:active{transform:scale(.94);background:#ffffff80}
+#storybook-island button[data-action="in"],#storybook-island button[data-action="out"]{font-size:22px;padding:3px 8px}
+@supports not (backdrop-filter:blur(1px)){#storybook-island .weather,#storybook-island .forecast,#storybook-island .tools,#storybook-island .status,#storybook-island .brand{background:#dff0f0e8}}
+@media(max-width:700px){#storybook-island .status{display:none}}
+@media(max-width:600px){
+  #storybook-island{min-height:600px}
+  #storybook-island .brand{left:18px;top:18px;padding:9px 14px;font-size:11px}
+  #storybook-island .weather{top:78px;left:18px;right:18px;width:auto;height:145px;border-radius:24px;padding:17px 20px}
+  #storybook-island .weather .eyebrow{display:none}
+  #storybook-island .city{font-size:18px;margin:0}
+  #storybook-island .temperature{font-size:57px;margin-top:0}
+  #storybook-island .description{left:124px;top:22px;font-size:15px;margin:0}
+  #storybook-island .sub{left:124px;top:52px;font-size:11px;margin:0}
+  #storybook-island .metrics{left:124px;top:78px;margin:0;padding:0;border:0;gap:20px;font-size:11px}
+  #storybook-island .metrics strong{font-size:13px}
+  #storybook-island .forecast{bottom:18px;width:calc(100% - 36px);padding:11px 6px;gap:2px;border-radius:23px}
+  #storybook-island .day{font-size:11px}
+  #storybook-island .symbol{font-size:22px;margin:3px 0}
+  #storybook-island .tools{right:18px;bottom:128px;padding:4px;gap:0;border-radius:22px}
+  #storybook-island button{min-width:42px;min-height:42px;padding:7px 10px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#storybook-island button{transition:none}}
+#storybook-island .sunlight-veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 75% -8%,#fff5b4b0,transparent 43%),linear-gradient(116deg,transparent 49%,#fff9d41c 52%,transparent 58%,#fff9d412 63%,transparent 70%);mix-blend-mode:screen;opacity:.65}
+#storybook-island .sun-orb{position:absolute;left:48%;top:7%;width:44px;height:44px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 42% 38%,#fffef3,#fff3bc 65%,#ffe8a3);box-shadow:0 0 24px 12px #fff3bd90,0 0 80px 48px #fff4bc45,0 0 160px 80px #fff4bc20;opacity:.9}
+#storybook-island button.sea-motion{position:absolute;left:28px;bottom:30px;font-size:12px;padding:8px 14px;min-height:38px;border:1px solid #ffffff85;border-radius:22px;background:#effffb45;backdrop-filter:blur(16px);box-shadow:inset 0 1px 1px #fff9,0 6px 22px #17506815}
+@media(max-width:900px){#storybook-island button.sea-motion{bottom:152px;left:18px}}
+@media(max-width:600px){#storybook-island button.sea-motion{bottom:192px;left:18px;font-size:11px;min-height:36px}}
+@media(max-width:600px){#storybook-island .sun-orb{left:auto;right:35px;top:24px;width:32px;height:32px;opacity:.8}}

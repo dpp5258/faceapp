@@ -17,8 +17,10 @@ import os
 import sqlite3
 from contextlib import contextmanager
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, 'databases', 'face_system.db')
+# 路径唯一真源在 models/paths.py。
+# 这里**必须**用 `from ... import DB_PATH` 绑定成本模块的模块级名字：
+# 测试会 `monkeypatch.setattr(db, 'DB_PATH', 临时库)`，引用同一名字才生效。
+from models.paths import DB_PATH                     # noqa: F401
 
 BUSY_TIMEOUT_MS = 5000
 
@@ -111,6 +113,47 @@ def backup_to(dest_path: str, path: str | None = None) -> str:
     return dest_path
 
 
-def integrity_ok(path: str | None = None) -> bool:
-    with read(path) as conn:
-        return conn.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
+# ══════════════════════════════════════════════════════════
+# sessions 表（令牌持久化）
+# ══════════════════════════════════════════════════════════
+# DDL 放在数据层而不是 scripts/create_tables.py，两个原因：
+#   1. 运行时要在**缺表时自动补建**：缺这张表会让所有人都登不进来，而 500 的
+#      报错信息大概率被埋掉，部署方很难猜到"要先跑迁移"。
+#   2. 依赖方向必须是 `scripts → models`。反过来（services 运行时 import scripts）
+#      会把"运维脚本"变成运行时依赖，违反分层。
+# `scripts/create_tables.py` 与 `scripts/migrate_v8.py` 都从这里取同一份 DDL，
+# 不存在"建表脚本与运行时各写一份"的漂移风险。
+SESSIONS_DDL = '''CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+    last_seen REAL NOT NULL,
+    expires_at REAL NOT NULL,
+    token_version INTEGER DEFAULT 0,
+    ua TEXT,
+    ip TEXT,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+)'''
+
+SESSIONS_INDEXES = [
+    'CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id)',
+    'CREATE INDEX IF NOT EXISTS idx_sessions_exp ON sessions(expires_at)',
+]
+
+_ensured_paths = set()
+
+
+def ensure_sessions_table(path: str | None = None) -> None:
+    """确保 sessions 表存在（幂等）。每个库路径只执行一次。
+
+    按路径缓存的原因：测试会把 `db.DB_PATH` 换成一个个临时库，
+    只用"全局布尔标记"会导致第二个临时库上不再建表。
+    """
+    key = path or db_path()
+    if key in _ensured_paths:
+        return
+    with tx(path) as cur:
+        cur.execute(SESSIONS_DDL)
+        for idx in SESSIONS_INDEXES:
+            cur.execute(idx)
+    _ensured_paths.add(key)

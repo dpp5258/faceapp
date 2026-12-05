@@ -1,8 +1,46 @@
-# 肌肤检测后端 · faceapp
+# 肌肤小岛 · 皮肤健康检测网站（faceapp）
 
-> **手机/浏览器拍一张，后端算一次。**
-> 局域网皮肤检测系统的**后端服务**：算法、业务、数据、HTTP 接口全在这里。
-> 前端不在本仓库 —— 桌面端与手机端的最后一个版本都已打 tag 归档（见[版本锚点](#版本锚点)）。
+> **一个以皮肤检测为中心的皮肤健康网站：拍一张，看分数，追踪变化。**
+> 检测有严格的口径标准（同一份算法、同一套标定、按口径分组才画趋势），
+> 目的是让人能**追踪并记录自己的皮肤状态**，而不只是玩一次就忘。
+> 另有一组基于面部扫描的趣味功能（3D 小岛、小游戏、面相分析），负责把使用门槛降下来。
+>
+> 本仓库同时包含**后端**（算法 / 业务 / 数据 / HTTP，Python）与**前端**（`web/`，Three.js）。
+> 启动后端后打开 `http://<电脑IP>:8000/web/` 就是完整网站。
+> 早期桌面端（PyQt6）与手机端（Flutter）已归档到 tag，见[版本锚点](#版本锚点)。
+
+## 定位
+
+**一句话**：以皮肤检测为中心、关注皮肤健康的网站——检测要严格标准，状态要能追踪，外加基于面部扫描的趣味功能。
+
+| 层次 | 内容 | 主/辅 |
+|---|---|---|
+| **核心** | 皮肤检测：痘痘 / 毛孔 / 泛红 / 均匀度四项指标 + 0–100 综合分，四区域加权 | 主体 |
+| **核心** | 追踪：按**口径**分组的历史曲线 | 主体——"关注健康"靠它落地 |
+| **外壳** | 3D 童话小岛与卡通医院：让检测不像体检表 | 降低门槛 |
+| **趣味** | 基于面部扫描的小游戏、面相分析 | 附加价值，不是卖点 |
+
+**边界（写死的，不要模糊）**：分数是计算机视觉算法的测量结果，**不是医学诊断**，
+不能作为就医依据。这句话写在报告页脚和前端免责声明里。
+
+**"严格标准"具体指什么**（都已落到代码与测试里，不是口号）：
+
+| 标准 | 落在哪 |
+|---|---|
+| 分数由锚点映射算出，不是拍脑袋的系数 | `calibration.json`（人群 p10/p90，3,863 张样本标定） |
+| 改任何指标口径都必须升版本 + 重新标定 | `features/skin_analysis/config.py:47` + `CALIBRATION_NOTES.md` |
+| 只有口径五项一致的数据才画在同一条趋势线上 | `history_service.TREND_PROTOCOL_FIELDS` |
+| 连拍逐项取中位数降噪，任意一帧多脸则整组拒绝 | `assessment_service.analyze_burst` |
+| 无人脸 / 多脸 / 过曝 / 模糊 / 倾斜在分析前拦 | `quality_service.check` |
+| 分数口径有自动化回归守卫 | `tests/test_p0_measurement.py` |
+
+**已知的量化缺口**（定位要求"能追踪"，所以这些是要修的，不是可以忽略的）：
+
+| 缺陷 | 现状 | 目标 |
+|---|---|---|
+| 同人综合分极差 | 超出目标（`xfail`） | ≤ 2.0 |
+| 亮度扰动鲁棒性 | 平均 ≈4.6 | ≤ 2.0 |
+| 痘痘同人相对极差 | **99.4%**（同人两次能差一倍） | 未设断言 |
 
 <p>
 <img alt="Python" src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white">
@@ -15,6 +53,7 @@
 
 ## 目录
 
+- [定位](#定位)
 - [这是什么](#这是什么)
 - [分层与依赖方向](#分层与依赖方向)
 - [目录结构](#目录结构)
@@ -32,8 +71,9 @@
 
 ## 这是什么
 
-一套**瘦客户端架构**的皮肤检测后端。客户端只负责拍照上传与展示，
+本项目是一个**皮肤健康网站**，架构上是**瘦客户端**：浏览器只负责拍照上传与展示，
 **人脸检测、区域分割、评分、趋势口径、AI 建议全部在服务端完成**。
+这一节描述的是服务端（也就是本仓库的主要部分）的能力。
 
 | 能力 | 说明 |
 |---|---|
@@ -42,7 +82,7 @@
 | 图像质量门禁 | 曝光/模糊/人脸过小/多脸 → 可执行的中文提示（当前策略：只告警不拦截） |
 | 护肤建议 | 规则模式（离线、可解释）+ 在线 AI 增强（OpenAI 兼容、SSE 流式、失败自动退回规则） |
 | 趋势 | 按**口径**分组：算法版本、分析长边、帧数、来源、质量标记五项一致才是同一条曲线 |
-| 账号 | 注册 / 登录 / 改密 / 改资料；PBKDF2-HMAC-SHA256（200,000 次）；改密后旧令牌全部失效 |
+| 账号 | 注册 / 登录 / 改密 / 改资料；PBKDF2-HMAC-SHA256（200,000 次）；令牌落库（**重启不掉线**）；改密后旧令牌全部失效 |
 | 数据 | 历史分页、详情、原图、删除、JSON 导出、zip 备份与还原 |
 | 审计 | 登录、改密、改资料、导出、删除全部写 `security_logs` |
 
@@ -80,14 +120,14 @@ faceapp/
 ├── backend/                    1,523   HTTP 外壳
 │   ├── main.py                        FastAPI 应用 + 落地页
 │   ├── auth.py                        令牌依赖 + **管理员远程拒绝**
-│   ├── qr.py                          局域网 IP 探测 + 深链 + 二维码
+│   ├── qr.py                          局域网 IP 探测 + 二维码（指向 /web/）
 │   ├── config.py                      路径、上传上限、允许格式
 │   └── routers/                       auth / assessment / ai / trend / export / system
 │
 ├── services/                   2,298   业务层（唯一实现）
 │   ├── assessment_service.py          分析主链：质量门禁 → CV → 打分 → 入库
 │   ├── user_service.py                改用户名/手机号（校验 + 查重 + 审计）
-│   ├── auth_service.py                PBKDF2 / 明文兼容升级 / 内存令牌
+│   ├── auth_service.py                PBKDF2 / 明文兼容升级 / 令牌落库 + 滑动续期
 │   ├── history_service.py             历史、详情、趋势口径分组
 │   ├── quality_service.py             拍摄质量判定（只告警不拦截）
 │   ├── recommendation_service.py      规则模式 + AI 增强双模
@@ -103,15 +143,14 @@ faceapp/
 │       ├── agent.py                   LLM 建议（OpenAI 兼容流式）
 │       └── schemas.py                 共享类型
 │
-├── models/                       225   数据层
+├── models/                       179   数据层
 │   ├── db.py                          **唯一 SQL 出口**（绝对路径 + WAL + busy_timeout）
-│   ├── assessments_model.py           检测记录读写
-│   └── security_logs_model.py         审计日志
+│   └── assessments_model.py           检测记录读写
 │
 ├── scripts/                    1,933   运维与数据脚本
 │   ├── create_tables.py               建表（幂等）
 │   ├── create_user.py                 建账号（--random-password 不回显）
-│   ├── migrate_v2…v7.py               逐版迁移（默认演练，--apply 才动手）
+│   ├── migrate_v2…v7.py               逐版迁移（**仅老库升级**，新环境用 create_tables）
 │   ├── schema_check.py                实库 vs 规格 体检
 │   ├── calibrate.py                   重新标定锚点
 │   ├── backup.py                      备份 / 恢复
@@ -124,7 +163,7 @@ faceapp/
 └── .github/workflows/ci.yml           CI：pytest
 ```
 
-**合计 65 个 `.py` / 11,260 行。**
+**合计 64 个 `.py` / 11,184 行。**
 
 ---
 
@@ -202,15 +241,21 @@ faceapp/
 |---|---|
 | 口令哈希 | `pbkdf2_sha256$200000$salt$digest` |
 | 明文兼容 | 旧明文库可登录，成功后**自动升级** |
-| 令牌 | 内存字典，12 小时 TTL，**重启即失效** |
+| 令牌 | 落 `sessions` 表（只存 sha256），12 小时**空闲**窗口，滑动续期，**后端重启不掉线** |
 | 强制下线 | 改密后 `token_version` 递增，旧令牌立即作废 |
 
-### 6. 扫码直连
+### 6. 扫码打开网页版
 
 ```
-二维码内容 = http://<当前局域网IP>:8000（每次请求实时计算 ⇒ DHCP 换 IP 也不会指向旧地址）
-深链        = faceapp://connect?host=<IP>&port=8000（只给私有网段，拒绝域名与 127.0.0.1）
+二维码内容 = http://<当前局域网IP>:8000/web/（每次请求实时计算 ⇒ DHCP 换 IP 也不会指向旧地址）
+落地页      = http://<当前局域网IP>:8000/        （显示地址 + 「打开网页版」按钮）
 ```
+
+手机用**系统相机**扫终端里打印的二维码 → 直接进网页版 → 登录 → 检测。
+
+> 2026-12 删掉了手机端遗留的 `faceapp://connect` 深链与「在 App 中打开」按钮：
+> 手机 App 已归档（tag `mobile-v0.5.0`），没有任何东西响应那个 scheme，
+> 手机上点它毫无反应。现在二维码与落地页都直接指向 `/web/`。
 
 ### 7. 导出与备份
 
@@ -231,6 +276,7 @@ faceapp/
 | `users` | id, username, password, phone, face_vector, role, status, create_time, token_version | `password` 为 PBKDF2 哈希；`face_vector` 已不再写入 |
 | `assessments` | id, user_id, 综合分与四指标、`region_metrics`、口径字段、`data_status`、`image_path` | 一条检测记录 |
 | `security_logs` | id, user_id, log_type, details, create_time | 登录 / 改密 / 改资料 / 导出 / 删除 |
+| `sessions` | token_hash, user_id, create_time, last_seen, expires_at, token_version, ua, ip | 登录会话（**只存 sha256**，删用户级联删除） |
 
 遗留表 `announcements` / `user_posts` 已于 2026-12-03 从实库删除
 （`scripts/migrate_v7.py`，内容归档在 `backups/legacy_tables_archive_*.json`）。
@@ -244,9 +290,10 @@ faceapp/
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| `GET` | `/` | 落地页（局域网地址 + 二维码） |
+| `GET` | `/` | 落地页（局域网地址 + 「打开网页版」按钮） |
+| `GET` | `/web/` | **网页版前端**（Three.js 肌肤小岛） |
 | `GET` | `/api/ping` · `/api/info` · `/api/connection` | 心跳 / 诊断 / 连接信息 |
-| `GET` | `/api/qr.png` · `/api/qr.svg` | 连接二维码 |
+| `GET` | `/api/qr.png` · `/api/qr.svg` | 连接二维码（内容 = `/web/` 地址） |
 | `POST` | `/api/user/login` | 登录（**管理员 → 403**） |
 | `POST` | `/api/user/register` | 注册（写死 `role=user`） |
 | `GET` | `/api/user/profile` | 本人资料 + 统计 |
@@ -322,8 +369,9 @@ python scripts/create_user.py --list
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
-启动后终端打印当前局域网地址与二维码；浏览器打开 `http://<电脑IP>:8000/` 看落地页，
-`/docs` 看接口文档。
+启动后终端打印当前局域网地址与该地址的**二维码**（手机相机一扫直接进网页版）。
+浏览器打开 `http://<电脑IP>:8000/web/` 就是完整网站；`/` 是落地页；
+`/docs` 是接口文档。
 
 > 局域网访问需要在 Windows 防火墙放行 8000 端口；网络若开了"客户端隔离"，其它设备看不到这台机器。
 
@@ -409,10 +457,8 @@ feat/<模块>-<简述>     fix/<问题>-<简述>  →  PR 到 develop  →  CI �
 | 2 | 额头区域偏差 | 实测约 30.8，成因未定位 |
 | 3 | 质量门禁不拦截 | 阈值是暂定值，缺真实坏样本 |
 | 4 | **管理能力目前没有入口** | 原桌面管理端已随 `desktop-final` 归档；要恢复得重建前端或做 Web 管理端 |
-| 5 | 令牌存内存 | 后端重启即全部失效（P2 待做：`sessions` 表） |
-| 6 | 运行库仍在仓库目录内 | 靠 `.gitignore` + 纪律，尚未彻底挪出 |
-| 7 | 用户名长度不一致 | 注册 1–6 位，改名 2–20 位 |
-| 8 | 评分基准里残留 8 个死常量 | `MALE_IDEAL_*` / `FEMALE_IDEAL_*` 仍被 import 但已不使用 |
+| 5 | 运行库仍在仓库目录内 | 靠 `.gitignore` + 纪律，尚未彻底挪出 |
+| 6 | 用户名长度不一致 | 注册 1–6 位，改名 2–20 位 |
 
 ---
 
@@ -422,8 +468,8 @@ feat/<模块>-<简述>     fix/<问题>-<简述>  →  PR 到 develop  →  CI �
 |---|---|
 | `docs/environment.md` | **环境配置手册**：Python 3.9.25 / conda `faceapp` / 49 个依赖 / 一键验证 |
 | `CONTRIBUTING.md` | 开发约定：分层铁律、新增接口 5 步、测试要求、8 条数据红线 |
+| `web/README.md` | **前端说明**：怎么打开、检测流程、仍是原型的部分 |
 | `features/skin_analysis/CALIBRATION_NOTES.md` | 评分锚点怎么来的、重标定流程、版本历史 |
-| `docs/三大功能设计.md` | 课程设计的功能描述 |
 | `docs/问题/` | 早期评审问答与复核结论（Q1–Q4），部分结论已过期 |
 
 > 客户端时代的 33 篇实施记录（原 `docs/移动端方案/`）已随手机端/桌面端一起从工作区移除。

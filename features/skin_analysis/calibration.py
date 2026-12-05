@@ -103,11 +103,6 @@ def effective_algorithm_version() -> str:
     return ALGORITHM_VERSION if _identity['matched'] else f'{ALGORITHM_VERSION}-fallback'
 
 
-def identity() -> dict:
-    load()
-    return dict(_identity)
-
-
 def reset_cache():
     """测试用：清掉缓存，强制重新读文件。"""
     global _cache, _identity

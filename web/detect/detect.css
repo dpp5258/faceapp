@@ -1,0 +1,107 @@
+/* 检测报告与登录区样式 — web/detect/detect.css
+ *
+ * 选择器前缀与 hospital.css 保持一致（#storybook-island .xxx），
+ * 因为 district 弹窗挂在 #storybook-island 内部。
+ * 颜色沿用医院面板的米绿/奶油色系，避免看起来像另一个产品。
+ */
+
+/* ── 报告头部 ───────────────────────────────────────── */
+#storybook-island .detect-report-title{display:flex;align-items:center;gap:12px}
+#storybook-island .detect-report-title>span:first-child{font-size:26px;color:#99ac88}
+#storybook-island .detect-report-title h3{margin:0;font-size:18px;font-weight:500}
+#storybook-island .detect-report-title p{font-size:12px;color:#81907f;margin:4px 0}
+
+/* ── 综合分 ─────────────────────────────────────────── */
+#storybook-island .detect-head{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;margin-top:16px}
+#storybook-island .detect-score{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;padding:14px 18px;border-radius:20px;background:#ffffffb0;border:1px solid #ffffffd0}
+#storybook-island .detect-score-num{font-size:46px;line-height:1;font-weight:300;letter-spacing:-2px}
+#storybook-island .detect-score-unit{font-size:14px;color:#81907f}
+#storybook-island .detect-score-label{flex-basis:100%;font-size:11px;color:#81907f;letter-spacing:1px;margin-top:2px}
+#storybook-island .detect-flags{display:flex;flex-wrap:wrap;gap:7px;align-content:center}
+#storybook-island .detect-badge{font-size:11px;padding:4px 10px;border-radius:12px;background:#eee8dc;color:#756e5b;white-space:nowrap}
+#storybook-island .detect-photo{margin:0;width:76px;height:76px;border-radius:16px;overflow:hidden;background:#e1e9dd;border:1px solid #ffffffcf}
+#storybook-island .detect-photo img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ── 分数配色 ───────────────────────────────────────── */
+#storybook-island .is-good{color:#3f8461}
+#storybook-island .is-mid{color:#a9781f}
+#storybook-island .is-low{color:#ab4f46}
+#storybook-island .is-none{color:#9aa39b}
+#storybook-island .detect-badge.is-good{background:#dbeee2;color:#3f8461}
+#storybook-island .detect-badge.is-mid{background:#f5e8d1;color:#a9781f}
+#storybook-island .detect-badge.is-low{background:#f6dedb;color:#ab4f46}
+
+/* ── 四项指标 ───────────────────────────────────────── */
+#storybook-island .detect-metrics,#storybook-island .detect-regions,#storybook-island .detect-quality{margin-top:20px}
+#storybook-island .detect-metrics h4,#storybook-island .detect-regions h4,#storybook-island .detect-quality h4{font-size:13px;font-weight:500;color:#5c7568;margin:0 0 10px;letter-spacing:1px}
+#storybook-island .detect-metric{margin-bottom:11px}
+#storybook-island .detect-metric-row{display:flex;align-items:baseline;gap:8px;font-size:13px}
+#storybook-island .detect-metric-row b{font-weight:500;min-width:44px}
+#storybook-island .detect-metric-hint{font-size:10px;color:#93a094}
+#storybook-island .detect-metric-row em{margin-left:auto;font-style:normal;font-size:15px;font-weight:500}
+#storybook-island .detect-bar{height:7px;border-radius:6px;background:#dfe7dc;overflow:hidden;margin-top:5px}
+#storybook-island .detect-bar i{display:block;height:100%;border-radius:6px;background:#7d9e8a;transition:width .35s ease}
+#storybook-island .detect-bar i.is-good{background:#5fa07b}
+#storybook-island .detect-bar i.is-mid{background:#d3a34a}
+#storybook-island .detect-bar i.is-low{background:#c37769}
+#storybook-island .detect-bar i.is-none{background:#c6cec3}
+
+/* ── 四个区域 ───────────────────────────────────────── */
+/* 用 auto-fit + minmax 按**容器**宽度自适应：侧栏 420px 时自动 2 列，
+   宽面板时才是 4 列。写死 repeat(4,1fr) 在窄面板里会挤成 77px 一列。 */
+#storybook-island .detect-region-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:11px}
+#storybook-island .detect-region{background:#ffffff8f;border:1px solid #ffffffcf;border-radius:16px;padding:12px}
+#storybook-island .detect-region header{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:8px}
+#storybook-island .detect-region header b{font-size:13px;font-weight:500}
+#storybook-island .detect-region header span{font-size:16px;font-weight:500}
+#storybook-island .detect-region ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+#storybook-island .detect-region li{display:flex;justify-content:space-between;font-size:11px;color:#7e8d80}
+#storybook-island .detect-region li em{font-style:normal;font-weight:500}
+#storybook-island .detect-region.is-invalid{opacity:.72}
+#storybook-island .detect-region-empty{font-size:11px;color:#8a9486;margin:0}
+
+/* ── 拍摄质量 ───────────────────────────────────────── */
+#storybook-island .detect-quality ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+#storybook-island .detect-quality li{font-size:12px;color:#71857a;display:flex;gap:7px;align-items:baseline}
+#storybook-island .detect-check-mark{width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font-size:10px;flex:none;background:#dbeee2;color:#3f8461}
+#storybook-island .detect-quality li.is-bad .detect-check-mark{background:#f6dedb;color:#ab4f46}
+#storybook-island .detect-note{font-size:11px;color:#98866c;margin:8px 0 0}
+
+/* ── 元信息与免责 ───────────────────────────────────── */
+#storybook-island .detect-meta{font-size:11px;color:#94a095;margin:16px 0 0;word-break:break-all}
+#storybook-island .detect-disclaimer{font-size:11px;color:#8a9486;margin:8px 0 0;line-height:1.6}
+
+/* ── 登录区 ─────────────────────────────────────────── */
+#storybook-island .detect-login{background:#ffffff55;border:1px solid #ffffffcf;border-radius:16px;padding:12px;margin-bottom:14px}
+#storybook-island .detect-login-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:9px}
+#storybook-island .detect-login-head b{font-size:13px;font-weight:500}
+#storybook-island .detect-login-head span{font-size:11px;color:#7e8d80}
+#storybook-island .detect-login-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#storybook-island .detect-login-row+.detect-login-row{margin-top:8px}
+#storybook-island .detect-field{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#7e8d80}
+#storybook-island .detect-field input,#storybook-island .detect-field select{font:inherit;font-size:13px;padding:8px 10px;border:1px solid #d5dfd3;border-radius:11px;background:#fffdf8;color:#315b52;min-height:38px}
+#storybook-island .detect-field input:focus-visible,#storybook-island .detect-field select:focus-visible{outline:3px solid #85a69a;outline-offset:2px}
+#storybook-island .detect-login-status{font-size:11px;margin:8px 0 0;color:#7e8d80}
+#storybook-island .detect-login-status.is-bad{color:#ab4f46}
+#storybook-island .detect-login-status.is-good{color:#3f8461}
+#storybook-island .detect-account{display:flex;align-items:center;gap:8px;font-size:12px;color:#4d6b5c}
+#storybook-island .detect-account b{font-weight:500}
+#storybook-island .detect-account button{margin-left:auto;font-size:11px;padding:5px 10px}
+
+/* ── 记录列表 ───────────────────────────────────────── */
+#storybook-island .detect-record-row{display:flex;align-items:center;gap:12px;padding:13px;border-radius:15px;background:#fff8;margin:10px 0}
+#storybook-island .detect-record-score{font-size:26px;font-weight:300;min-width:60px;letter-spacing:-1px}
+#storybook-island .detect-record-body{min-width:0;flex:1}
+#storybook-island .detect-record-body b{font-size:13px;font-weight:500;display:block}
+#storybook-island .detect-record-body p{font-size:11px;color:#7e8d80;margin:4px 0 0;word-break:break-all}
+#storybook-island .detect-record-thumb{width:52px;height:52px;border-radius:12px;overflow:hidden;background:#e1e9dd;flex:none}
+#storybook-island .detect-record-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+#storybook-island .detect-empty{font-size:12px;color:#8a9486}
+
+/* ── 窄屏 ───────────────────────────────────────────── */
+@media(max-width:600px){
+  #storybook-island .detect-head{grid-template-columns:auto 1fr;gap:10px}
+  #storybook-island .detect-photo{display:none}
+  #storybook-island .detect-score-num{font-size:38px}
+  #storybook-island .detect-login-row{grid-template-columns:1fr}
+}

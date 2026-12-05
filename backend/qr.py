@@ -4,13 +4,18 @@
 用户还得回来查 IP、手输。
 
 方案：
-  · 二维码内容 = `http://<当前局域网IP>:<端口>`（每次请求实时计算，永远是最新 IP）
+  · 二维码内容 = `http://<当前局域网IP>:<端口>/web/`（每次请求实时计算，永远是最新 IP）
   · 三种呈现：终端 ASCII（启动时直接看）、PNG（网页/图片）、SVG（矢量，任意缩放）
-  · 手机用**系统相机**扫 → 打开落地页（`/`）→ 点「在 App 中打开」→ App 自动填好地址
+  · 手机用**系统相机**扫 → 直接进网页版，一步到位
 
-**App 内没有扫码入口**：`mobile_scanner` 会带来 +6.6MB 的 Google 依赖，
-且默认走 Google Play 服务识别，国内多数机型没有 GMS（见 `22` 号文档）。
-扫码交给系统相机，App 只用深链接收结果 —— 不引依赖、不要相机权限。
+## 2026-12：删掉了手机端遗留的深链
+
+原来这里还有一套 `faceapp://connect?host=..&port=..` 深链，配「在 App 中打开」按钮，
+让 Flutter App 自动填地址。手机端已归档（tag `mobile-v0.5.0`），没有任何东西会响应
+这个 scheme —— 手机上点那个按钮**毫无反应**，扫码的人只会困惑。
+
+现在前端只有网页版一种形态，所以：二维码直接指向 `/web/`，落地页也只放一个
+「打开肌肤小岛（网页版）」按钮。
 
 只编码局域网地址，**不含任何令牌或密码**，所以接口不需要鉴权。
 """
@@ -24,6 +29,9 @@ from typing import Optional
 
 from backend.routers.system import _all_ipv4, _primary_lan_ip
 
+# 网页版挂载点（见 backend/main.py 的 StaticFiles 挂载）
+WEB_PATH = '/web/'
+
 
 def current_host() -> str:
     """当前对外可达的局域网 IP（与 /api/ping 的 server_ip 一致）。"""
@@ -31,21 +39,20 @@ def current_host() -> str:
 
 
 def connection_url(host: Optional[str] = None, port: int = 8000) -> str:
+    """服务根地址，例如 `http://192.168.1.5:8000`。"""
     return f'http://{host or current_host()}:{port}'
 
 
-# --------------------------- 扫码直连（深链） ---------------------------
-# 落地页上的「在 App 中打开」按钮跳这个 scheme，App 收到后只**预填**地址。
-#
-# 自定义 scheme 没有归属验证，任何网页都能唤起，所以只接受**内网 IPv4**，
-# 免得恶意页面把用户引到公网服务器上骗密码。
-#
-# 白名单的用例表在 `tests/fixtures/private_ip_cases.json`，
-# 由 `tests/test_connect_link.py` 读它来约束 `is_private_ipv4()`。
-# （历史上手机端有一份 Dart 镜像实现与之对拍，手机端移除后守卫已删除。）
-DEEP_LINK_SCHEME = 'faceapp'
-DEEP_LINK_HOST = 'connect'
+def web_url(host: Optional[str] = None, port: int = 8000) -> str:
+    """网页版地址 —— 二维码与落地页都用它，扫码即可直接进应用。"""
+    return connection_url(host, port).rstrip('/') + WEB_PATH
 
+
+# --------------------------- 内网判定 ---------------------------
+# 用途：判断探测到的地址手机是否真的够得着。如果只有公网地址或虚拟网卡地址，
+# 落地页要如实提示"可能连不上"，而不是给一个点了没反应的按钮。
+#
+# 用例表在 `tests/fixtures/private_ip_cases.json`，由 `tests/test_connect_link.py` 读取。
 _IPV4_RE = re.compile(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$')
 
 
@@ -67,26 +74,20 @@ def is_private_ipv4(host: str) -> bool:
     )
 
 
-def deep_link(host: Optional[str] = None, port: int = 8000) -> str:
-    """`faceapp://connect?host=<内网IP>&port=<端口>`（不含任何凭据）。"""
-    return (f'{DEEP_LINK_SCHEME}://{DEEP_LINK_HOST}'
-            f'?host={host or current_host()}&port={port}')
-
-
 def payload() -> dict:
     """给客户端用的连接信息（也可以直接渲染成文字）。"""
     host = current_host()
-    linkable = is_private_ipv4(host)
+    reachable = is_private_ipv4(host)
     return {
         'server_ip': host,
         'all_ips': _all_ipv4(),
         'port': 8000,
         'url': connection_url(host),
-        'deep_link': deep_link(host) if linkable else None,
-        'deep_linkable': linkable,
-        'hint': ('手机与电脑需在同一 Wi-Fi；扫二维码后点「在 App 中打开」可自动填好地址。'
-                 if linkable else
-                 '手机与电脑需在同一 Wi-Fi；当前地址不在内网范围，请在 App 中手动填写。'),
+        'web_url': web_url(host),
+        'reachable': reachable,
+        'hint': ('手机与电脑连同一个 Wi-Fi；扫二维码会直接打开网页版。'
+                 if reachable else
+                 '手机与电脑连同一个 Wi-Fi；当前地址不在内网范围，手机可能连不上。'),
     }
 
 
@@ -97,7 +98,7 @@ def _qr(text: str):
 
 def png_bytes(text: Optional[str] = None, scale: int = 8) -> bytes:
     """生成 PNG 字节（白底黑码，便于任何背景上都能扫）。"""
-    qr = _qr(text or connection_url())
+    qr = _qr(text or web_url())
     buf = io.BytesIO()
     qr.save(buf, kind='png', scale=scale, border=2, dark='black', light='white')
     return buf.getvalue()
@@ -106,7 +107,7 @@ def png_bytes(text: Optional[str] = None, scale: int = 8) -> bytes:
 def svg_text(text: Optional[str] = None) -> str:
     """SVG 文本。注意 segno 的 svg writer 写出的是 **bytes**，
     必须用 BytesIO 接收再解码（用 StringIO 会抛 TypeError）。"""
-    qr = _qr(text or connection_url())
+    qr = _qr(text or web_url())
     buf = io.BytesIO()
     qr.save(buf, kind='svg', scale=8, border=2, dark='#000000', light='#ffffff')
     return buf.getvalue().decode('utf-8')
@@ -118,10 +119,10 @@ def print_terminal_qr(port: int = 8000) -> None:
     注意：部分 Windows 终端（GBK 代码页）显示方块字符可能错位，
     所以同时把 URL 用纯文本打印一遍，二维码只是"省得手输"的便利。
     """
-    url = connection_url(port=port)
+    url = web_url(port=port)
     try:
         print('')
-        print('  ┌─ 手机连接：用相机或 App 内扫码 ─────────────────────')
+        print('  ┌─ 手机访问：用系统相机扫码，直接打开网页版 ───────────')
         print(f'  │  {url}')
         print(f'  │  其他网卡地址：{", ".join(_all_ipv4())}')
         print('  └────────────────────────────────────────────────────')

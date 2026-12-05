@@ -1,16 +1,9 @@
-"""皮肤分析评分基准参数 & 权重配置 & LLM 模型设置"""
+"""皮肤分析：权重、算法版本、归一化与各项阈值参数
 
-# ── 男性基准参数 (Male Baseline) ──
-MALE_IDEAL_ACNE = 17.04   # 痘痘基准
-MALE_IDEAL_PORE = 29.60   # 毛孔基准
-MALE_IDEAL_RED = 5.92     # 泛红基准
-MALE_IDEAL_EVEN = 47.11   # 均匀度基准
-
-# ── 女性基准参数 (Female Baseline) ──
-FEMALE_IDEAL_ACNE = 10.78 # 痘痘基准
-FEMALE_IDEAL_PORE = 24.04 # 毛孔基准
-FEMALE_IDEAL_RED = 6.91   # 泛红基准
-FEMALE_IDEAL_EVEN = 45.47 # 均匀度基准
+注：原来的 `MALE_IDEAL_*` / `FEMALE_IDEAL_*` 八个"基准值"已删除。
+打分自 cv-1.2.0 起改为**人群锚点映射**（见 `calibration.json`），
+这八个常数只剩 import、没有任何计算在读，留着会让人误以为打分还走"基准比值"。
+"""
 
 # ── 单区域内四项指标权重（痘痘、毛孔、泛红、均匀度 → 综合分）─
 WEIGHTS = {
@@ -27,9 +20,6 @@ REGION_WEIGHTS = {
     'left_cheek': 0.30,
     'chin': 0.15,
 }
-
-# ── LLM 模型配置 ──
-DEFAULT_LLM_MODEL = "qwen-plus"
 
 # ══════════════════════════════════════════════════════════
 # P0 测量正确性参数（2026-12-01 修订）

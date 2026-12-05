@@ -1,0 +1,35 @@
+#storybook-island .skin-overview{width:205px;padding:20px;top:100px;left:28px;border-radius:26px;pointer-events:auto;color:#234451}
+#storybook-island .skin-overview-kicker{font-size:10px;letter-spacing:2px;color:#577987}
+#storybook-island .skin-overview h1{font-size:22px;font-weight:500;line-height:1.4;margin:8px 0 16px}
+#storybook-island .skin-overview dl{margin:0;display:grid;gap:12px}
+#storybook-island .skin-overview dl>div{display:grid;gap:4px}
+#storybook-island .skin-overview dt{font-size:11px;color:#496b76}
+#storybook-island .skin-overview dd{margin:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#storybook-island .skin-today{padding-top:12px;margin-top:15px;border-top:1px solid #fff9;font-size:12px;line-height:1.6}
+#storybook-island .skin-today span{display:block;color:#496b76;font-size:11px}
+#storybook-island button.skin-enter{width:100%;margin-top:14px;min-height:40px;border-radius:15px;background:#d7e5d7c9;border:1px solid #fff9;font-size:13px}
+#storybook-island .skin-overview-note{font-size:10px;color:#4e6d76;margin:10px 0 0}
+#storybook-island .skin-actions{width:min(590px,calc(100% - 48px));padding:10px;gap:5px}
+#storybook-island .skin-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:3px;min-width:0;min-height:74px;font-size:13px;border-radius:17px}
+#storybook-island .skin-actions button:first-child{background:#ffffff33}
+#storybook-island .skin-actions .skin-action-icon{font-size:24px;color:#3f6875;line-height:1.2}
+#storybook-island .skin-actions small{font-size:10px;color:#4c6e78;white-space:nowrap}
+#storybook-island .district-dialog.skin-form-mode{width:min(430px,calc(100% - 28px));background:linear-gradient(145deg,#f3f0e5f5,#dce8e0f5);text-align:left}
+#storybook-island .skin-form-kicker{font-size:10px;letter-spacing:2px;color:#7a9185}
+#storybook-island .skin-form-mode h2{color:#355b51;margin:10px 0;font-size:23px}
+#storybook-island .skin-form-description{font-size:13px;color:#647c73}
+#storybook-island .skin-field{display:flex;flex-direction:column;gap:8px;margin:18px 0;font-size:14px}
+#storybook-island .skin-field select,#storybook-island .skin-field textarea{font:inherit;font-size:16px;color:#294a50;background:#ffffff8c;border:1px solid #afc8bd;border-radius:12px;padding:10px;width:100%;box-sizing:border-box}
+#storybook-island .skin-form-checks{border:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+#storybook-island .skin-form-checks legend{font-size:14px;margin-bottom:10px}
+#storybook-island .skin-form-checks label{display:flex;align-items:center;gap:5px;padding:8px 10px;background:#fff8;border:1px solid #ccdad0;border-radius:12px;font-size:13px}
+#storybook-island .skin-form-checks input{accent-color:#7c9d8b}
+#storybook-island .skin-session-note{font-size:11px;line-height:1.6;color:#677e73}
+#storybook-island button.skin-save{display:block;width:100%;background:#7d9e8a;color:#fffaf0;margin-top:18px;min-height:44px;font-size:15px}
+#storybook-island .skin-diary-list{margin-top:22px;font-size:13px}
+#storybook-island .skin-diary-list h3{font-size:15px;font-weight:500}
+#storybook-island .skin-diary-list article{padding:10px 0;border-top:1px solid #c9d7cd}
+#storybook-island .skin-diary-list strong{font-size:12px;font-weight:500}
+#storybook-island .skin-diary-list article p{white-space:pre-wrap;overflow-wrap:anywhere}
+#storybook-island .skin-diary-error{font-size:12px;color:#a1544c}
+@media(max-width:600px){#storybook-island .skin-overview{top:78px;left:18px;right:18px;width:auto;padding:14px 16px;border-radius:23px}#storybook-island .skin-overview-kicker,#storybook-island .skin-overview-note{display:none}#storybook-island .skin-overview h1{font-size:18px;margin:0 0 10px}#storybook-island .skin-overview dl{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#storybook-island .skin-overview dd{font-size:12px}#storybook-island .skin-overview dt{font-size:10px}#storybook-island .skin-today{display:none}#storybook-island button.skin-enter{position:absolute;right:12px;top:10px;width:auto;min-height:32px;margin:0;padding:5px 10px;font-size:11px}#storybook-island .skin-actions{padding:7px;gap:2px;width:calc(100% - 36px)}#storybook-island .skin-actions button{font-size:11px;min-height:70px;padding:5px 3px}#storybook-island .skin-actions .skin-action-icon{font-size:23px}#storybook-island .skin-actions small{font-size:9px}}

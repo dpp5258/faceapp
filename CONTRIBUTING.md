@@ -15,7 +15,7 @@
 | 桌面端 | PyQt6 | 🗄 已归档（tag `desktop-final`） | 源码不在工作区 |
 | 后端 | FastAPI | ✅ 17 条接口（账号自助已补齐） | `python -m uvicorn backend.main:app` |
 | 手机端 | Flutter | 🗄 已归档（tag `mobile-v0.5.0`） | 源码不在工作区 |
-| Web 端 | 未定技术栈 | ⛔ 暂缓 | 未来的 `/web` |
+| Web 端 | HTML / CSS / JavaScript / Three.js | ✅ **检测已接后端**（登录/上传/报告/记录）；面相与小游戏仍是原型 | `http://<电脑IP>:8000/web/` |
 
 **核心架构决定（不要推翻）**：算法与业务只有一份，写在同一处；任何宿主（HTTP，或归档的桌面端）都只是「表皮」。
 
@@ -52,12 +52,39 @@
 |---|---|---|
 | `features/` | CV 算法、锚点标定、LLM 提示词 | 数据库、Qt、HTTP |
 | `services/` | 业务编排、鉴权、趋势、导出、备份 | Qt 控件、HTTP 细节 |
-| `models/` | 表结构与 CRUD（统一走 `db.py`） | 业务判断 |
+| `models/` | 表结构与 CRUD（统一走 `db.py`）、**路径唯一真源 `paths.py`** | 业务判断 |
 | `backend/routers/` | HTTP 边界：校验、鉴权、错误码 | 业务逻辑 |
-| `backend/static/` | 网页（`index.html`） | 后端逻辑 |
+| `web/` | 网页（Three.js，由后端挂到 `/web`） | 后端逻辑 |
 | `scripts/` | 运维/迁移/标定/一次性工具 | 被运行时 import 的业务代码 |
 | `tests/` | 自动测试 | 需要人工看的手工脚本（命名 `*_manual.py`） |
-| `docs/` | 设计与实施记录 | 运行时依赖 |
+| `docs/` | 环境手册等长期有效文档 | 运行时依赖 |
+
+### 2.1 路径只允许写在一处：`models/paths.py`
+
+```
+BASE_DIR / DB_DIR / DB_PATH / UPLOAD_DIR / BACKUP_DIR
+TEMP_DIR / MODEL_ASSET_DIR / FACE_LANDMARKER_PATH
+```
+
+**禁止**在别处再拼一遍 `os.path.join(BASE_DIR, 'databases', 'face_system.db')`
+——历史上这句话被算了三份（backend/config、models/db、services/backup_service），
+而且 `services/` 为了拿 `UPLOAD_DIR` 反向 import 了 `backend`，破坏层依赖。
+
+`paths.py` 只依赖 `os`，处于依赖图最底层，任何层都可以引用它。
+（`scripts/` 里的 `DEFAULT_DB` 是独立 CLI 的默认值，暂时例外。）
+
+### 2.2 迁移脚本只用于升级**老库**
+
+`scripts/migrate_v2…v7.py` 的作用是把**已有的老数据库**逐版升到当前 schema。
+
+**新环境不需要它们** —— 直接跑：
+
+```powershell
+python scripts/create_tables.py     # 一步产出最新 schema
+```
+
+`migrate_all.py` 只串了 v2…v5；v6 是被 `test_p5_burst.py` 单独测的，
+v7 是一次性操作（删遗留表，已执行完）。不要把 `create_tables.py` 换成迁移链。
 
 ---
 
@@ -203,6 +230,7 @@ fix/<问题>-<简述>     例：fix/trend-empty-state
 | 我要… | 去哪 |
 |---|---|
 | 加一个字段到检测记录 | `scripts/create_tables.py` + 新 `migrate_vN.py` + `schema_spec.py` + service + 测试 |
+| 改路径 / 加目录 | **只改 `models/paths.py`**（第 2.1 节） |
 | 加一个 HTTP 接口 | 第 4 节的 5 步 |
 | 改评分权重 | `features/skin_analysis/config.py`，然后第 5 节（升版本 + 重标定） |
 | 看/取桌面端代码（已归档） | `git worktree add ..\faceapp-desktop desktop-final` |

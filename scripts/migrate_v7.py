@@ -29,6 +29,10 @@ P5-5 把「广场 / 公告 / 内容审核」整条链路裁掉了，但两张表
     python scripts/migrate_v7.py --db path.db    # 指定库
 """
 
+# ⚠️ 本脚本**只用于升级老数据库**。
+#    新环境请直接 `python scripts/create_tables.py` —— 它一步产出最新 schema，
+#    不需要依次跑 v2…v7。详见 CONTRIBUTING「迁移脚本」一节。
+
 from __future__ import annotations
 
 import argparse

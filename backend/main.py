@@ -16,13 +16,14 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 # 允许以 `python backend/main.py` 直接运行时也能 import 到项目包
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend import config                                   # noqa: E402
 from backend.routers import ai, assessment, auth, export, system, trend  # noqa: E402
+from models.paths import FACE_LANDMARKER_PATH                  # noqa: E402
 
 app = FastAPI(
     title="FaceApp Backend — 皮肤检测局域网服务",
@@ -43,6 +44,24 @@ app.include_router(assessment.router)
 app.include_router(ai.router)
 app.include_router(trend.router)
 app.include_router(export.router)
+
+# ── 静态前端 ──────────────────────────────────────────────────────────
+# 把 web/ 挂到 /web，手机/电脑打开 http://<电脑IP>:8000/web/ 即可用。
+#
+# 为什么由后端托管而不是另起一个 http.server：
+#   页面里的 fetch('/api/...') 必须是**同源**请求，否则浏览器要 CORS 预检，
+#   而本服务没有 CORS 中间件。同源托管把这个问题从源头消掉，也顺带让手机只记一个地址。
+#
+# 目录不存在时静默跳过：仓库里没有 web/ 的部署形态（例如只部署后端）不应启动失败。
+_WEB_DIR = os.path.join(str(Path(__file__).resolve().parent.parent), 'web')
+if os.path.isdir(_WEB_DIR):
+    from fastapi.staticfiles import StaticFiles                  # noqa: E402
+
+    @app.get('/web/studio/face_landmarker.task', include_in_schema=False)
+    def studio_face_landmarker():
+        return FileResponse(FACE_LANDMARKER_PATH, media_type='application/octet-stream')
+
+    app.mount('/web', StaticFiles(directory=_WEB_DIR, html=True), name='web')
 
 
 @app.middleware("http")
@@ -88,27 +107,29 @@ async def validation_error_handler(request, exc):             # noqa: ARG001
 def root():
     """扫码落地页：手机用系统相机扫终端/网页上的二维码后会打开这里。
 
-    两个目的，按优先级：
-      1. **「在 App 中打开」** —— 跳 `faceapp://connect?host=..&port=..`，
-         App 收到后把地址直接预填好，用户不用手输（扫码直连）。
-      2. 万一没装 App，页面上仍然大字写着「主机:端口」，可以照着手填。
+    2026-12 起前端只有**网页版**一种形态（手机 App 已归档到 tag `mobile-v0.5.0`），
+    所以这一页只做一件事：把人送到 `/web/`。
 
-    为什么不用 JS 自动跳转：自定义 scheme 无人响应时，部分浏览器/ROM 会弹
-    「无法打开页面」之类的对话框，比"少点一下"更让人困惑。一次点击更可预期。
+    历史说明：这里原来有个「在 App 中打开」按钮，跳 `faceapp://connect?...` 深链
+    让 App 自动填地址。App 归档后那个 scheme 没人响应，手机上点了毫无反应 ——
+    已删除，详见 `backend/qr.py` 的模块说明。
+
+    为什么按钮是普通链接而不是 JS 自动跳转：用户扫码后可能想先看清地址，
+    或者本来就想在电脑上打开；一进来就被强行跳转反而不便。
     """
     from backend import qr as qr_mod
     from fastapi.responses import HTMLResponse
     info = qr_mod.payload()
     others = info['all_ips'][1:]
-    deep_link = info.get('deep_link')
 
-    if deep_link:
-        primary = (f'<a class="btn wide" href="{deep_link}">在 App 中打开（自动填入地址）</a>'
+    if info['reachable']:
+        primary = ('<a class="btn wide" href="/web/">打开肌肤小岛（网页版）</a>'
                    '<div class="muted" style="margin-top:10px;text-align:center">'
-                   '没装 App？照下面的地址手动填写即可。</div>')
+                   '手机与电脑需连同一个 Wi-Fi。</div>')
     else:
-        primary = ('<div class="muted" style="margin-top:14px">当前地址不在内网范围，'
-                   '无法扫码直连，请在 App 里手动填写下面的地址。</div>')
+        primary = ('<div class="muted" style="margin-top:14px">'
+                   '当前探测到的地址不在内网范围，手机可能连不上。'
+                   '请确认电脑连的是手机所在的那个 Wi-Fi，再照下面的地址手动输入。</div>')
 
     return HTMLResponse(f"""<!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -135,8 +156,8 @@ def root():
 <div class="addr">{info['server_ip']}:{info['port']}</div>
 {primary}
 <ol>
-<li>手动填写时：电脑地址 <b>{info['server_ip']}</b>，端口 <b>{info['port']}</b></li>
-<li>登录（演示账号 <b>demo / demo123456</b>）</li>
+<li>或在浏览器里直接打开 <b>{info['web_url']}</b></li>
+<li>登录（演示账号 <b>demo / demo123456</b>；没有就用自己注册的）</li>
 </ol>
 <div class="row">
   <a class="btn ghost" href="/api/qr.png">二维码图片</a>
@@ -158,6 +179,14 @@ def warm_up_model():
         qr_mod.print_terminal_qr(port=config.PORT)
     except Exception as e:                                   # noqa: BLE001
         print(f'[startup] 二维码打印失败（不影响使用）: {e}')
+    # 顺手清掉过期会话：sessions 只增不减的话，长期运行会积一堆死行。
+    # 令牌已落库，所以这里清理**不会**影响任何正在登录的用户。
+    try:
+        from services import auth_service
+        removed = auth_service.purge_expired_tokens()
+        print(f'[startup] 清理过期会话 {removed} 条')
+    except Exception as e:                                   # noqa: BLE001
+        print(f'[startup] ⚠️ 清理过期会话失败（不影响启动）: {e}')
     try:
         from services import assessment_service as svc
         svc.get_detector()
