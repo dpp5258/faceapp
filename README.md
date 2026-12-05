@@ -143,10 +143,9 @@ faceapp/
 │       ├── agent.py                   LLM 建议（OpenAI 兼容流式）
 │       └── schemas.py                 共享类型
 │
-├── models/                       225   数据层
+├── models/                       179   数据层
 │   ├── db.py                          **唯一 SQL 出口**（绝对路径 + WAL + busy_timeout）
-│   ├── assessments_model.py           检测记录读写
-│   └── security_logs_model.py         审计日志
+│   └── assessments_model.py           检测记录读写
 │
 ├── scripts/                    1,933   运维与数据脚本
 │   ├── create_tables.py               建表（幂等）
@@ -164,7 +163,7 @@ faceapp/
 └── .github/workflows/ci.yml           CI：pytest
 ```
 
-**合计 65 个 `.py` / 11,260 行。**
+**合计 64 个 `.py` / 11,184 行。**
 
 ---
 
@@ -452,7 +451,6 @@ feat/<模块>-<简述>     fix/<问题>-<简述>  →  PR 到 develop  →  CI �
 | 5 | 令牌存内存 | 后端重启即全部失效（P2 待做：`sessions` 表） |
 | 6 | 运行库仍在仓库目录内 | 靠 `.gitignore` + 纪律，尚未彻底挪出 |
 | 7 | 用户名长度不一致 | 注册 1–6 位，改名 2–20 位 |
-| 8 | 评分基准里残留 8 个死常量 | `MALE_IDEAL_*` / `FEMALE_IDEAL_*` 仍被 import 但已不使用 |
 
 ---
 

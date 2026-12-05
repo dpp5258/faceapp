@@ -109,8 +109,3 @@ def backup_to(dest_path: str, path: str | None = None) -> str:
         dst.close()
         src.close()
     return dest_path
-
-
-def integrity_ok(path: str | None = None) -> bool:
-    with read(path) as conn:
-        return conn.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'

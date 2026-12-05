@@ -174,14 +174,6 @@ def change_password(user_id: int, old: str, new: str) -> bool:
     return True
 
 
-def bump_token_version(user_id: int) -> int:
-    """凭据版本 +1：让**所有进程**里的旧令牌失效（改密/禁用时调用）。"""
-    db.execute('UPDATE users SET token_version = COALESCE(token_version, 0) + 1 WHERE id = ?',
-               (user_id,))
-    revoke_all(user_id)
-    return token_version_of(user_id)
-
-
 def token_version_of(user_id: int) -> int:
     row = db.query_one('SELECT COALESCE(token_version, 0) AS v FROM users WHERE id = ?',
                        (user_id,))

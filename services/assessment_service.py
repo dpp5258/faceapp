@@ -735,14 +735,3 @@ def analyze(image_bytes: bytes, user_id: int, gender: str = 'female',
                       if committed['image_path'] else None),
         'create_time': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
     }
-
-
-# ── 历史查询：转发到 history_service（保持旧调用点可用）──
-def get_assessments(user_id: int, page: int = 1, size: int = 20) -> dict:
-    from services import history_service
-    return history_service.list_assessments(user_id, page=page, size=size)
-
-
-def get_assessment(record_id: int) -> dict | None:
-    from services import history_service
-    return history_service.get_assessment(record_id)
