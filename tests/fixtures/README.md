@@ -85,8 +85,10 @@ tests/fixtures/
 python tests/gen_baseline.py --tag v0_pre_p0
 
 # 可选参数：--gender male    --dir same_person
-# 跑测试（pytest 目前尚未安装：pip install pytest）
-pytest tests/ -v
+# 跑测试
+python -m pytest tests -v
 ```
 
-> ⚠️ **当前环境未安装 pytest**（`Q1-复核结论.md` C2 项）。P0-6 的一部分工作就是把它装上并让基线可自动断言。
+> 依赖装法见 `docs/environment.md`（必须带 `--no-deps`）。
+> 本地有真人样本时：**180 passed / 2 xfailed**；缺样本时依赖它的用例自动 skip
+> （`138 passed / 44 skipped`），两种情况下都必须是 **0 失败**。
