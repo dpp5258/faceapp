@@ -101,27 +101,29 @@ async def validation_error_handler(request, exc):             # noqa: ARG001
 def root():
     """扫码落地页：手机用系统相机扫终端/网页上的二维码后会打开这里。
 
-    两个目的，按优先级：
-      1. **「在 App 中打开」** —— 跳 `faceapp://connect?host=..&port=..`，
-         App 收到后把地址直接预填好，用户不用手输（扫码直连）。
-      2. 万一没装 App，页面上仍然大字写着「主机:端口」，可以照着手填。
+    2026-12 起前端只有**网页版**一种形态（手机 App 已归档到 tag `mobile-v0.5.0`），
+    所以这一页只做一件事：把人送到 `/web/`。
 
-    为什么不用 JS 自动跳转：自定义 scheme 无人响应时，部分浏览器/ROM 会弹
-    「无法打开页面」之类的对话框，比"少点一下"更让人困惑。一次点击更可预期。
+    历史说明：这里原来有个「在 App 中打开」按钮，跳 `faceapp://connect?...` 深链
+    让 App 自动填地址。App 归档后那个 scheme 没人响应，手机上点了毫无反应 ——
+    已删除，详见 `backend/qr.py` 的模块说明。
+
+    为什么按钮是普通链接而不是 JS 自动跳转：用户扫码后可能想先看清地址，
+    或者本来就想在电脑上打开；一进来就被强行跳转反而不便。
     """
     from backend import qr as qr_mod
     from fastapi.responses import HTMLResponse
     info = qr_mod.payload()
     others = info['all_ips'][1:]
-    deep_link = info.get('deep_link')
 
-    if deep_link:
-        primary = (f'<a class="btn wide" href="{deep_link}">在 App 中打开（自动填入地址）</a>'
+    if info['reachable']:
+        primary = ('<a class="btn wide" href="/web/">打开肌肤小岛（网页版）</a>'
                    '<div class="muted" style="margin-top:10px;text-align:center">'
-                   '没装 App？照下面的地址手动填写即可。</div>')
+                   '手机与电脑需连同一个 Wi-Fi。</div>')
     else:
-        primary = ('<div class="muted" style="margin-top:14px">当前地址不在内网范围，'
-                   '无法扫码直连，请在 App 里手动填写下面的地址。</div>')
+        primary = ('<div class="muted" style="margin-top:14px">'
+                   '当前探测到的地址不在内网范围，手机可能连不上。'
+                   '请确认电脑连的是手机所在的那个 Wi-Fi，再照下面的地址手动输入。</div>')
 
     return HTMLResponse(f"""<!doctype html><html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -148,8 +150,8 @@ def root():
 <div class="addr">{info['server_ip']}:{info['port']}</div>
 {primary}
 <ol>
-<li>手动填写时：电脑地址 <b>{info['server_ip']}</b>，端口 <b>{info['port']}</b></li>
-<li>登录（演示账号 <b>demo / demo123456</b>）</li>
+<li>或在浏览器里直接打开 <b>{info['web_url']}</b></li>
+<li>登录（演示账号 <b>demo / demo123456</b>；没有就用自己注册的）</li>
 </ol>
 <div class="row">
   <a class="btn ghost" href="/api/qr.png">二维码图片</a>

@@ -120,7 +120,7 @@ faceapp/
 ├── backend/                    1,523   HTTP 外壳
 │   ├── main.py                        FastAPI 应用 + 落地页
 │   ├── auth.py                        令牌依赖 + **管理员远程拒绝**
-│   ├── qr.py                          局域网 IP 探测 + 深链 + 二维码
+│   ├── qr.py                          局域网 IP 探测 + 二维码（指向 /web/）
 │   ├── config.py                      路径、上传上限、允许格式
 │   └── routers/                       auth / assessment / ai / trend / export / system
 │
@@ -244,12 +244,18 @@ faceapp/
 | 令牌 | 内存字典，12 小时 TTL，**重启即失效** |
 | 强制下线 | 改密后 `token_version` 递增，旧令牌立即作废 |
 
-### 6. 扫码直连
+### 6. 扫码打开网页版
 
 ```
-二维码内容 = http://<当前局域网IP>:8000（每次请求实时计算 ⇒ DHCP 换 IP 也不会指向旧地址）
-深链        = faceapp://connect?host=<IP>&port=8000（只给私有网段，拒绝域名与 127.0.0.1）
+二维码内容 = http://<当前局域网IP>:8000/web/（每次请求实时计算 ⇒ DHCP 换 IP 也不会指向旧地址）
+落地页      = http://<当前局域网IP>:8000/        （显示地址 + 「打开网页版」按钮）
 ```
+
+手机用**系统相机**扫终端里打印的二维码 → 直接进网页版 → 登录 → 检测。
+
+> 2026-12 删掉了手机端遗留的 `faceapp://connect` 深链与「在 App 中打开」按钮：
+> 手机 App 已归档（tag `mobile-v0.5.0`），没有任何东西响应那个 scheme，
+> 手机上点它毫无反应。现在二维码与落地页都直接指向 `/web/`。
 
 ### 7. 导出与备份
 
@@ -283,9 +289,10 @@ faceapp/
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| `GET` | `/` | 落地页（局域网地址 + 二维码） |
+| `GET` | `/` | 落地页（局域网地址 + 「打开网页版」按钮） |
+| `GET` | `/web/` | **网页版前端**（Three.js 肌肤小岛） |
 | `GET` | `/api/ping` · `/api/info` · `/api/connection` | 心跳 / 诊断 / 连接信息 |
-| `GET` | `/api/qr.png` · `/api/qr.svg` | 连接二维码 |
+| `GET` | `/api/qr.png` · `/api/qr.svg` | 连接二维码（内容 = `/web/` 地址） |
 | `POST` | `/api/user/login` | 登录（**管理员 → 403**） |
 | `POST` | `/api/user/register` | 注册（写死 `role=user`） |
 | `GET` | `/api/user/profile` | 本人资料 + 统计 |
@@ -361,8 +368,9 @@ python scripts/create_user.py --list
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
-启动后终端打印当前局域网地址与二维码；浏览器打开 `http://<电脑IP>:8000/` 看落地页，
-`/docs` 看接口文档。
+启动后终端打印当前局域网地址与该地址的**二维码**（手机相机一扫直接进网页版）。
+浏览器打开 `http://<电脑IP>:8000/web/` 就是完整网站；`/` 是落地页；
+`/docs` 是接口文档。
 
 > 局域网访问需要在 Windows 防火墙放行 8000 端口；网络若开了"客户端隔离"，其它设备看不到这台机器。
 

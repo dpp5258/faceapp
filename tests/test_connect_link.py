@@ -1,18 +1,21 @@
-"""扫码直连（深链自动填入）验收测试 — tests/test_connect_link.py
+"""扫码连接与落地页 — tests/test_connect_link.py
 
-需求：**扫二维码后不用手输地址，App 自动填好。**
+需求：**手机扫二维码就能直接打开网页版，不用手输地址。**
 
-实现只有一处：`backend/qr.py` 的 `is_private_ipv4()` / `deep_link()` / `payload()`。
-（历史上手机端 `mobile/lib/core/connect_link.dart` 有一份镜像实现与跨语言守卫，
-手机端 2026-12-04 移出工作区后镜像与守卫已删除，只保留用例夹具。）
+实现：`backend/qr.py` 的 `web_url()` / `payload()` / `is_private_ipv4()`。
+
+## 2026-12 变更
+
+删掉了手机端遗留的深链（`faceapp://connect?...`）与「在 App 中打开」按钮：
+手机 App 已归档（tag `mobile-v0.5.0`），没有任何东西响应那个 scheme，
+扫码的人点上去只会困惑。现在二维码与落地页都直接指向 `/web/`。
 
 覆盖：
-  1. 内外网判定读 `fixtures/private_ip_cases.json` 这份用例表（白名单的唯一真源）
-  2. 深链格式正确，且不含任何凭据
-  3. `payload()` 在公网地址下**不**给出深链（给了也打不开）
-  4. 落地页 `/` 里确实带上了「在 App 中打开」按钮
-  5. `/` 是 HTML 落地页，不是被重复定义覆盖掉的 JSON（历史上踩过）
-  6. 落地的 hint 不再承诺做不到的事
+  1. 内网判定读 `fixtures/private_ip_cases.json`（白名单的唯一真源）
+  2. `web_url()` 指向 `/web/`，且不含任何凭据
+  3. `payload()` 暴露 `web_url`，**不再**出现 `deep_link`
+  4. 落地页 `/` 是 HTML，主按钮指向 `/web/`
+  5. `/api/connection` 与 `/api/ping` 报的地址一致
 """
 
 import json
@@ -35,7 +38,7 @@ def cases():
 
 
 # ══════════════════════════════════════════════════════════
-# 1  内外网判定（与 Dart 共用用例表）
+# 1  内外网判定（用例表驱动）
 # ══════════════════════════════════════════════════════════
 def test_private_ipv4_accepts_lan_ranges(cases):
     from backend import qr
@@ -50,77 +53,69 @@ def test_private_ipv4_rejects_public_and_garbage(cases):
 
 
 # ══════════════════════════════════════════════════════════
-# 2  深链格式
+# 2  网页版地址
 # ══════════════════════════════════════════════════════════
-def test_deep_link_format():
+def test_web_url_shape():
     from backend import qr
-    link = qr.deep_link('192.168.1.5', 8000)
-    assert link == 'faceapp://connect?host=192.168.1.5&port=8000'
+    assert qr.web_url('192.168.1.5', 8000) == 'http://192.168.1.5:8000/web/'
 
 
-def test_deep_link_carries_no_credentials():
-    """深链会被浏览器、剪贴板、日志看到 —— 绝不允许带任何凭据。"""
+def test_web_url_has_no_trailing_double_slash():
     from backend import qr
-    link = qr.deep_link('192.168.1.5', 8000).lower()
+    url = qr.web_url('192.168.1.5', 8000)
+    assert '//web' not in url.replace('http://', '')
+    assert url.endswith('/web/')
+
+
+def test_web_url_carries_no_credentials():
+    """二维码会被相机、剪贴板、日志看到 —— 绝不允许带任何凭据。"""
+    from backend import qr
+    url = qr.web_url('192.168.1.5', 8000).lower()
     for bad in ('token', 'password', 'passwd', 'api_key', 'apikey',
                 'secret', 'sk-', 'pwd', 'auth'):
-        assert bad not in link, f'深链里出现了敏感字段: {bad}'
-    # 只允许 scheme + host + 两个 query 参数
-    assert link.count('?') == 1 and link.count('&') == 1
-
-
-def test_deep_link_rejects_nothing_itself_but_flags_public_hosts():
-    """`deep_link()` 不做校验（纯拼接），校验发生在 `payload()`。
-
-    这样职责清楚：拼格式的一处、判可用的另一处。
-    """
-    from backend import qr
-    assert qr.deep_link('8.8.8.8', 8000) == 'faceapp://connect?host=8.8.8.8&port=8000'
+        assert bad not in url, f'地址里出现了敏感字段: {bad}'
+    assert url.count('?') == 0, '网页版地址不该带 query'
 
 
 # ══════════════════════════════════════════════════════════
-# 3  payload 的可连性判断
+# 3  payload
 # ══════════════════════════════════════════════════════════
-def test_payload_exposes_deep_link_for_lan_host(monkeypatch):
+def test_payload_exposes_web_url_for_lan_host(monkeypatch):
     from backend import qr
     monkeypatch.setattr(qr, 'current_host', lambda: '192.168.1.5')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['192.168.1.5'])
 
     info = qr.payload()
-    assert info['deep_linkable'] is True
-    assert info['deep_link'] == 'faceapp://connect?host=192.168.1.5&port=8000'
-    assert '自动填' in info['hint']
+    assert info['web_url'] == 'http://192.168.1.5:8000/web/'
+    assert info['url'] == 'http://192.168.1.5:8000'
+    assert info['reachable'] is True
+    assert '网页版' in info['hint']
 
 
-def test_payload_omits_deep_link_for_public_host(monkeypatch):
-    """公网地址下有按钮也打不开（深链只收内网 IPv4），所以干脆不给。"""
+def test_payload_warns_when_host_not_private(monkeypatch):
+    """只有公网地址时手机连不上，要如实提示，而不是给一个点了没反应的按钮。"""
     from backend import qr
     monkeypatch.setattr(qr, 'current_host', lambda: '8.8.8.8')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['8.8.8.8'])
 
     info = qr.payload()
-    assert info['deep_linkable'] is False
-    assert info['deep_link'] is None
-    assert '手动' in info['hint']
+    assert info['reachable'] is False
+    assert '可能连不上' in info['hint']
 
 
-def test_hint_does_not_overpromise(monkeypatch):
-    """曾经的文案写「扫描二维码可自动填入地址」—— 当时 App 根本没有扫码能力。
-
-    现在要么真的能自动填入，要么就明说需要手动。
-    """
+def test_payload_has_no_deep_link_fields(monkeypatch):
+    """深链整块已删：留着字段会让人以为手机端还在。"""
     from backend import qr
     monkeypatch.setattr(qr, 'current_host', lambda: '192.168.1.5')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['192.168.1.5'])
 
-    hint = qr.payload()['hint']
-    assert '扫描二维码可自动填入地址' not in hint, '旧文案承诺了不存在的能力'
-    # 现在承诺的是"扫码后点按钮"，这件事真的做到了
-    assert '在 App 中打开' in hint
+    info = qr.payload()
+    assert 'deep_link' not in info
+    assert 'deep_linkable' not in info
 
 
 # ══════════════════════════════════════════════════════════
-# 4~5  落地页
+# 4  落地页
 # ══════════════════════════════════════════════════════════
 @pytest.fixture()
 def client():
@@ -130,7 +125,7 @@ def client():
     return TestClient(app)
 
 
-def test_landing_page_has_open_in_app_button(client, monkeypatch):
+def test_landing_page_links_to_web(client, monkeypatch):
     from backend import qr
     monkeypatch.setattr(qr, 'current_host', lambda: '192.168.1.5')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['192.168.1.5'])
@@ -139,21 +134,33 @@ def test_landing_page_has_open_in_app_button(client, monkeypatch):
     assert r.status_code == 200
     assert r.headers['content-type'].startswith('text/html')
     body = r.text
-    assert 'faceapp://connect?host=192.168.1.5&amp;port=8000' in body or \
-           'faceapp://connect?host=192.168.1.5&port=8000' in body
-    assert '在 App 中打开' in body
-    # 地址仍然显示，没装 App 也能手填
+    assert 'href="/web/"' in body
+    assert '打开肌肤小岛（网页版）' in body
+    # 地址仍然显示，手输也能用
     assert '192.168.1.5:8000' in body
+    assert 'http://192.168.1.5:8000/web/' in body
 
 
-def test_landing_page_without_deep_link_says_manual(client, monkeypatch):
+def test_landing_page_has_no_dead_deep_link(client, monkeypatch):
+    """手机 App 已归档：页面上不能再出现 faceapp:// 与「在 App 中打开」。"""
+    from backend import qr
+    monkeypatch.setattr(qr, 'current_host', lambda: '192.168.1.5')
+    monkeypatch.setattr(qr, '_all_ipv4', lambda: ['192.168.1.5'])
+
+    body = client.get('/').text
+    assert 'faceapp://' not in body
+    assert '在 App 中打开' not in body
+
+
+def test_landing_page_warns_for_public_host(client, monkeypatch):
     from backend import qr
     monkeypatch.setattr(qr, 'current_host', lambda: '8.8.8.8')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['8.8.8.8'])
 
     body = client.get('/').text
-    assert 'faceapp://' not in body
-    assert '手动填写' in body
+    assert '可能连不上' in body
+    # 连不上也不能把按钮藏掉：手动地址照样给
+    assert '8.8.8.8:8000' in body
 
 
 def test_root_is_html_not_json(client):
@@ -163,35 +170,23 @@ def test_root_is_html_not_json(client):
     """
     r = client.get('/')
     assert r.headers['content-type'].startswith('text/html')
-    assert body_has_html(r.text)
+    assert '<!doctype html' in r.text.lower()
     # 机器可读的连接信息应该去 /api/connection
     r2 = client.get('/api/connection')
     assert r2.status_code == 200
-    assert 'deep_link' in r2.json()
+    assert 'web_url' in r2.json()
 
 
-def body_has_html(text):
-    return '<!doctype html' in text.lower()
-
-
-def test_connection_endpoint_agrees_with_payload(client):
-    """两个接口不能各说各话：二维码/深链里的地址必须和心跳报的一致。
-
-    这里**不** monkeypatch —— `/api/connection` 走 `qr.current_host()`，
-    `/api/ping` 走 `system._primary_lan_ip()`，两者最终都落到真实的网卡地址上，
-    这里要验证的正是"真实环境下也一致"。
+# ══════════════════════════════════════════════════════════
+# 5  两个接口不能各说各话
+# ══════════════════════════════════════════════════════════
+def test_connection_endpoint_agrees_with_ping(client):
+    """`/api/connection` 走 `qr.current_host()`，`/api/ping` 走
+    `system._primary_lan_ip()`，两者最终都落到真实网卡地址上 ——
+    这里**不** monkeypatch，验证的正是"真实环境下也一致"。
     """
     payload = client.get('/api/connection').json()
     ping = client.get('/api/ping').json()
     assert payload['server_ip'] == ping['server_ip']
     assert payload['url'] == f"http://{payload['server_ip']}:{payload['port']}"
-
-    from backend import qr
-    if qr.is_private_ipv4(payload['server_ip']):
-        assert payload['deep_linkable'] is True
-        assert payload['deep_link'] == (
-            f"faceapp://connect?host={payload['server_ip']}&port={payload['port']}")
-    else:
-        # 公网地址下不给按钮（深链只收内网 IPv4），但地址本身照常显示
-        assert payload['deep_linkable'] is False
-        assert payload['deep_link'] is None
+    assert payload['web_url'] == payload['url'] + '/web/'

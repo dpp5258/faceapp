@@ -1,9 +1,12 @@
 """连接二维码验收测试 — tests/test_qr.py
 
+2026-12 起二维码编码的是**网页版地址**（`http://<ip>:<port>/web/`），不再只是根地址：
+扫码应当一步进应用，而不是停在落地页再点一次。
+
 覆盖：
   1. 生成的 PNG 能被解码器**回读**成同一个地址（不是"看起来像二维码"）
   2. SVG 是合法 SVG
-  3. 二维码内容**不含任何敏感信息**（无令牌、无密码、无路径）
+  3. 二维码内容**不含任何敏感信息**（无令牌、无密码）
   4. /api/connection 返回当前局域网地址，且与 /api/ping 的 server_ip 一致
   5. /api/qr.png、/api/qr.svg 两个端点可访问、内容类型正确
   6. IP 变化时二维码自动跟着变（不写死）
@@ -35,9 +38,10 @@ def _decode_png(png: bytes) -> str:
     return data
 
 
-def test_png_roundtrip_decodes_to_connection_url():
-    url = qr_mod.connection_url()
-    assert _decode_png(qr_mod.png_bytes()) == url, '二维码内容与连接地址不一致'
+def test_png_roundtrip_decodes_to_web_url():
+    url = qr_mod.web_url()
+    assert url.endswith('/web/')
+    assert _decode_png(qr_mod.png_bytes()) == url, '二维码内容与网页版地址不一致'
 
 
 def test_png_dimensions_and_size_sane():
@@ -57,11 +61,12 @@ def test_svg_is_valid():
 
 def test_qr_payload_has_no_secrets():
     """二维码会被拍照/截图/转发，绝不能包含令牌或密码。"""
-    url = qr_mod.connection_url()
+    url = qr_mod.web_url()
     lowered = url.lower()
     for bad in ('token', 'password', 'apikey', 'api_key', 'sk-', 'secret'):
         assert bad not in lowered, f'二维码内容含有敏感字: {bad}'
     assert url.startswith('http://')
+    assert url.count('?') == 0, '网页版地址不该带 query'
     assert url.count(':') == 2          # http:// + host:port
 
 
@@ -78,6 +83,7 @@ def test_connection_endpoint_matches_ping():
     assert conn['server_ip'] == ping['server_ip']
     assert conn['url'] == f"http://{ping['server_ip']}:{conn['port']}"
     assert isinstance(conn['all_ips'], list) and conn['all_ips']
+    assert conn['web_url'] == conn['url'] + '/web/'
 
 
 def test_qr_endpoints():
@@ -87,7 +93,7 @@ def test_qr_endpoints():
     r = client.get('/api/qr.png')
     assert r.status_code == 200
     assert r.headers['content-type'].startswith('image/png')
-    assert _decode_png(r.content) == qr_mod.connection_url()
+    assert _decode_png(r.content) == qr_mod.web_url()
 
     r = client.get('/api/qr.svg')
     assert r.status_code == 200, r.text
