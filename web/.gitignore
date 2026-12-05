@@ -1,0 +1,4 @@
+scene.html
+__pycache__/
+.openai/
+.DS_Store
