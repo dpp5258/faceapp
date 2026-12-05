@@ -16,10 +16,10 @@ if _BASE not in sys.path:
     sys.path.insert(0, _BASE)
 from features.skin_analysis.config import ALGORITHM_VERSION   # noqa: E402,F401
 
-# ── 项目路径 ──
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, "databases", "face_system.db")
-UPLOAD_DIR = os.path.join(BASE_DIR, "uploads")
+# ── 项目路径：唯一真源在 models/paths.py，这里只做再导出 ──
+# 保持 `config.BASE_DIR / DB_PATH / UPLOAD_DIR` 这些名字可用（routers 与测试在用），
+# 但不再各自计算一遍 —— 原来这里和 models/db.py 各算了一份 DB_PATH。
+from models.paths import BASE_DIR, DB_PATH, UPLOAD_DIR     # noqa: E402,F401
 
 # ── 上传限制 ──
 MAX_UPLOAD_BYTES = 8 * 1024 * 1024          # 8 MB

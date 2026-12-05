@@ -29,9 +29,9 @@ from datetime import datetime
 import cv2
 import numpy as np
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if BASE_DIR not in sys.path:
-    sys.path.insert(0, BASE_DIR)
+_HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
 
 from features.skin_analysis.analyzer import (          # noqa: E402
     analyze_skin, build_analysis_report, calculate_score, create_face_region_masks,
@@ -43,10 +43,12 @@ from features.skin_analysis.config import (            # noqa: E402
 from features.skin_analysis.schemas import AnalysisReport, RegionResult   # noqa: E402
 from features.skin_analysis import calibration as _calibration   # noqa: E402
 from models import db as _db                                     # noqa: E402
-from backend.config import UPLOAD_DIR                            # noqa: E402
+# 路径一律取自 models.paths（最底层），**不再 import backend** ——
+# 原来这里是 `from backend.config import UPLOAD_DIR`，让 services 反向依赖了宿主层。
+from models.paths import BASE_DIR, UPLOAD_DIR, FACE_LANDMARKER_PATH   # noqa: E402
 from services import quality_service                             # noqa: E402
 
-MODEL_PATH = os.path.join(BASE_DIR, 'features', 'model_assets', 'face_landmarker.task')
+MODEL_PATH = FACE_LANDMARKER_PATH
 REGION_NAMES_CN = {'forehead': '额头', 'right_cheek': '右脸颊',
                    'left_cheek': '左脸颊', 'chin': '下巴'}
 

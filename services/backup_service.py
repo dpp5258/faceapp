@@ -27,10 +27,12 @@ import uuid
 import zipfile
 from datetime import datetime
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_DB = os.path.join(BASE_DIR, 'databases', 'face_system.db')
-DEFAULT_UPLOADS = os.path.join(BASE_DIR, 'uploads')
-DEFAULT_BACKUP_DIR = os.path.join(BASE_DIR, 'backups')
+# 路径唯一真源在 models/paths.py —— 原来这里自己算了第三份 BASE_DIR/DB_PATH/uploads/backups
+from models.paths import BASE_DIR, BACKUP_DIR, DB_PATH, UPLOAD_DIR
+
+DEFAULT_DB = DB_PATH
+DEFAULT_UPLOADS = UPLOAD_DIR
+DEFAULT_BACKUP_DIR = BACKUP_DIR
 
 MANIFEST_NAME = 'manifest.json'
 BACKUP_PREFIX = 'faceapp_backup'

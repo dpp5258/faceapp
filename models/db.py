@@ -17,8 +17,10 @@ import os
 import sqlite3
 from contextlib import contextmanager
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.path.join(BASE_DIR, 'databases', 'face_system.db')
+# 路径唯一真源在 models/paths.py。
+# 这里**必须**用 `from ... import DB_PATH` 绑定成本模块的模块级名字：
+# 测试会 `monkeypatch.setattr(db, 'DB_PATH', 临时库)`，引用同一名字才生效。
+from models.paths import DB_PATH                     # noqa: F401
 
 BUSY_TIMEOUT_MS = 5000
 
