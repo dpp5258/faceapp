@@ -1,4 +1,4 @@
-﻿"""一键升级老库 — scripts/migrate_all.py
+"""一键升级老库 — scripts/migrate_all.py
 
 按顺序执行全部增量迁移（都幂等，可重复运行）：
     migrate_v2  补指标 / 区域 JSON / 来源 / 版本 / 质量标记 / 图片尺寸 + 索引
@@ -9,6 +9,10 @@
     python scripts/migrate_all.py --db path.db     # 测试用
     python scripts/migrate_all.py --check          # 迁移后自动结构校验
 """
+
+# ⚠️ 本脚本**只用于升级老数据库**。
+#    新环境请直接 `python scripts/create_tables.py` —— 它一步产出最新 schema，
+#    不需要依次跑 v2…v7。详见 CONTRIBUTING「迁移脚本」一节。
 
 from __future__ import annotations
 

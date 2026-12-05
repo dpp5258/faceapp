@@ -150,7 +150,7 @@ faceapp/
 ├── scripts/                    1,933   运维与数据脚本
 │   ├── create_tables.py               建表（幂等）
 │   ├── create_user.py                 建账号（--random-password 不回显）
-│   ├── migrate_v2…v7.py               逐版迁移（默认演练，--apply 才动手）
+│   ├── migrate_v2…v7.py               逐版迁移（**仅老库升级**，新环境用 create_tables）
 │   ├── schema_check.py                实库 vs 规格 体检
 │   ├── calibrate.py                   重新标定锚点
 │   ├── backup.py                      备份 / 恢复

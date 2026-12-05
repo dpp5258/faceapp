@@ -13,6 +13,10 @@ Q4 复核后需要的两个持久化字段（幂等 / 跨进程令牌失效）�
     python scripts/migrate_v4.py --db path.db
 """
 
+# ⚠️ 本脚本**只用于升级老数据库**。
+#    新环境请直接 `python scripts/create_tables.py` —— 它一步产出最新 schema，
+#    不需要依次跑 v2…v7。详见 CONTRIBUTING「迁移脚本」一节。
+
 from __future__ import annotations
 
 import argparse
