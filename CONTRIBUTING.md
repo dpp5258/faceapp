@@ -15,7 +15,7 @@
 | 桌面端 | PyQt6 | 🗄 已归档（tag `desktop-final`） | 源码不在工作区 |
 | 后端 | FastAPI | ✅ 17 条接口（账号自助已补齐） | `python -m uvicorn backend.main:app` |
 | 手机端 | Flutter | 🗄 已归档（tag `mobile-v0.5.0`） | 源码不在工作区 |
-| Web 端 | HTML / CSS / JavaScript / Three.js | 交互原型，尚未对接后端 | `web/index.html` |
+| Web 端 | HTML / CSS / JavaScript / Three.js | ✅ **检测已接后端**（登录/上传/报告/记录）；面相与小游戏仍是原型 | `http://<电脑IP>:8000/web/` |
 
 **核心架构决定（不要推翻）**：算法与业务只有一份，写在同一处；任何宿主（HTTP，或归档的桌面端）都只是「表皮」。
 

@@ -1,45 +1,90 @@
-# 肌肤小岛 · Web 交互原型
+# 肌肤小岛 · Web 前端
 
 低多边形童话小岛、可探索的 3D 医院与肌肤观察界面。使用 HTML、CSS、原生 JavaScript 和 Three.js r128；第三方渲染组件已随项目保存，可以离线使用。
 
-## 打开与构建
+**皮肤检测已接上真实后端**（FastAPI + MediaPipe），不是演示假数据。
 
-直接使用浏览器打开本目录的 `index.html`。也可在仓库根目录运行：
+## 打开方式
 
-```bash
-python3 -m http.server 8765 --directory web
-```
-
-然后访问 `http://127.0.0.1:8765`。
-
-修改源文件后，在仓库根目录重新构建：
+### 推荐：由后端托管（同源，手机也能用）
 
 ```bash
-python3 web/build.py
+python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
-构建仅使用 Python 标准库，不需要安装前端依赖或联网下载资源。生成的 `index.html` 也随代码提交，`scene.html` 为中间产物。
+然后浏览器打开：
+
+```
+http://127.0.0.1:8000/web/           # 本机
+http://<电脑局域网IP>:8000/web/       # 手机/其他设备
+```
+
+后端在 `backend/main.py` 里把本目录挂到了 `/web`。**必须这样访问**：页面里的
+`fetch('/api/...')` 是同源请求，而本服务没有 CORS 中间件——用
+`python -m http.server` 另起端口打开会被浏览器拦下。
+
+### 修改后重新构建
+
+```bash
+python web/build.py
+```
+
+构建只用 Python 标准库，不需要 npm，不联网。`index.html` 随代码提交，
+`scene.html` 是中间产物（已 gitignore）。刷新浏览器即可看到改动，后端不用重启。
 
 ## 当前功能
 
-- 小岛：鼠标拖动旋转、滚轮缩放、双指缩放、海浪、阳光、气球和动物动画。
-- 首页：自述肤质、关注方向、护理日记、肌肤档案和本次观察记录。
-- 医院：独立 3D 诊室、动物医生护士、皮肤照片本地预览、示例扫描与示例报告。
-- 摊位：面相分析展示入口、可计分的吃苹果小游戏。
+| 区域 | 状态 |
+|---|---|
+| 小岛 | 拖动旋转、滚轮缩放、双指缩放、海浪、阳光、气球、动物动画 |
+| 首页 | 自述肤质、关注方向、护理日记、肌肤档案、最近检测计数 |
+| **医院（检测）** | **真实**：登录 → 选照片 → 上传 → 后端算分 → 报告 → 我的记录 |
+| 摊位 | 面相分析展示入口、吃苹果小游戏（这两块仍是原型，见下） |
 
-**尚未接入后端 API 或真实皮肤检测模型。** 所有报告均明确标注为流程示例，档案和日记仅保留在当前页面内存中；选择的照片不会上传到服务器。减少动态效果偏好开启时，场景默认停用动画。
+### 检测流程（已接后端）
+
+1. **登录**：`POST /api/user/login` → 令牌存 `sessionStorage`（关标签页即失效）
+2. **上传**：`POST /api/assessments`（表单含 `image` / `gender` / `source`，带 `Idempotency-Key`）
+3. **报告**：综合分、四项指标条、四个区域、拍摄质量检查、算法版本与耗时
+4. **原图**：`GET /api/assessments/{id}/image` —— 需 Bearer 头，所以是 fetch 成 blob 再显示，不能直接 `<img src>`
+5. **记录**：`GET /api/assessments` 分页列表，带缩略图
+
+`gender` 与 `source`（`pc` / `mobile`）都会写进记录，其中 `capture_source` 是趋势曲线的分组口径之一。
+
+## 仍是原型的部分（**不是**这块负责人做的）
+
+- **面相分析**：3D 摊位已建好，点开只有一句"规划入口，尚未接入分析功能"。后端也**没有**对应接口与算法。
+- **吃苹果小游戏**：弹窗里点 5 下过关，没有计时/难度/真实分数。
 
 ## 源文件
 
 | 文件 | 用途 |
 |---|---|
-| `base-scene.html`、`enhance.py` | 场景模板与组装 |
+| `base-scene.html`、`enhance.py`、`build.py` | 场景模板与组装（`enhance.py` 用字符串注入拼装） |
 | `skin-home.js` / `.css` | 首页、肌肤档案、护理日记 |
 | `districts.js` / `.css` | 岛上建筑、摊位与苹果小游戏 |
 | `nature.js`、`atmosphere.js`、`ocean.js` | 花园、动物、天空与海水 |
 | `interior.js` / `.css`、`staff.js` | 三维诊室与动物医护 |
-| `hospital.js` / `.css` | 检测设备侧边操作面板 |
+| `hospital.js` / `.css` | 医院面板与检测流程编排 |
+| **`detect/api.js`** | **后端接口层**（登录/检测/历史/原图/错误码中文映射） |
+| **`detect/report.js`** | **报告渲染**（分数、指标条、区域卡、质量检查） |
+| **`detect/detect.css`** | **报告与登录区样式** |
 | `glass.css` | 玻璃材质及公共界面样式 |
 | `three.min.js` | Three.js r128，本地依赖，保留原始 MIT 许可声明 |
+
+### 为什么新模块用 IIFE
+
+`enhance.py` 把所有模块拼进同一个 `<script>`，**它们共享一个全局作用域**
+（`root`、`districtDialog`、`mesh()` 等被 4~6 个文件共用）。`detect/` 下的两个文件
+用 IIFE 包住，只往 `window.SkinIsland` 挂一个入口，避免和别人的变量互相踩。
+
+加新模块请在 `enhance.py` 末尾按同样方式注入，不要动 `districts.js`（小游戏与面相都在里面）。
+
+## 已知限制
+
+- `index.html` 是 700 KB 单文件（Three.js 内联），改一行都会产生整文件 diff。
+  要改这个行为得把 `three.min.js` 改成外链，需要同步改 `enhance.py`。
+- 没有做 AI 护肤建议（后端有 SSE 接口，但 `EventSource` 不能带 Bearer 头，要改成 fetch 流式读取）。
+- 没有历史趋势图（后端 `GET /api/trend` 已就绪）。
 
 后续接口对接应遵循仓库 `CONTRIBUTING.md`，检测算法与业务仍由现有后端负责。

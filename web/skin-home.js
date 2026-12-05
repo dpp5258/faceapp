@@ -4,7 +4,7 @@ function skinDialog(title,markup){stopHospitalScan();districtDialog.classList.re
 function updateSkinHome(){
   root.querySelector('[data-skin-value="type"]').textContent=skinProfile.type;
   root.querySelector('[data-skin-value="concerns"]').textContent=skinProfile.concerns.length?skinProfile.concerns.join('、'):'待选择';
-  root.querySelector('[data-skin-value="last"]').textContent=hospitalRecords.length?'已有 '+hospitalRecords.length+' 次流程体验':'暂无观察记录';
+  root.querySelector('[data-skin-value="last"]').textContent=hospitalRecords.length?'已有 '+hospitalRecords.length+' 次检测记录':'暂无检测记录';
   root.querySelector('[data-skin-value="diary"]').textContent=careEntries.length+' 条';
   root.querySelector('[data-skin-value="today"]').textContent=careEntries.length?careEntries[0].feelings.join('、')||'已记录':'今天还没有记录';
 }

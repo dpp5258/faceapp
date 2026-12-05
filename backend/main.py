@@ -44,6 +44,19 @@ app.include_router(ai.router)
 app.include_router(trend.router)
 app.include_router(export.router)
 
+# ── 静态前端 ──────────────────────────────────────────────────────────
+# 把 web/ 挂到 /web，手机/电脑打开 http://<电脑IP>:8000/web/ 即可用。
+#
+# 为什么由后端托管而不是另起一个 http.server：
+#   页面里的 fetch('/api/...') 必须是**同源**请求，否则浏览器要 CORS 预检，
+#   而本服务没有 CORS 中间件。同源托管把这个问题从源头消掉，也顺带让手机只记一个地址。
+#
+# 目录不存在时静默跳过：仓库里没有 web/ 的部署形态（例如只部署后端）不应启动失败。
+_WEB_DIR = os.path.join(str(Path(__file__).resolve().parent.parent), 'web')
+if os.path.isdir(_WEB_DIR):
+    from fastapi.staticfiles import StaticFiles                  # noqa: E402
+    app.mount('/web', StaticFiles(directory=_WEB_DIR, html=True), name='web')
+
 
 @app.middleware("http")
 async def timing_middleware(request, call_next):

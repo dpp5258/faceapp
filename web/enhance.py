@@ -146,9 +146,18 @@ source=re.sub(r'<div class="forecast">[^\n]*</div>',actions,source,count=1)
 source=source.replace('.weather','.skin-overview').replace('.forecast','.skin-actions')
 source=source.replace("\nlet yaw=", '\n'+(project/'skin-home.js').read_text()+'\nlet yaw=',1)
 source=source.replace('\nsetupDistrictInteractions();updateMotionLabel()', '\nsetupDistrictInteractions();setupSkinHome();updateMotionLabel()')
-source=source.replace('hospitalRecords.unshift({','hospitalRecords.unshift({')
-source=source.replace("content.querySelector('.record-count').textContent=hospitalRecords.length;", "content.querySelector('.record-count').textContent=hospitalRecords.length;root.dispatchEvent(new CustomEvent('skin-record-updated'));")
 source=source.replace('</style>', '\n'+(project/'skin-home.css').read_text()+'\n</style>',1)
+
+# ── 真实检测模块（dpp）：接口层 + 报告渲染 + 样式 ──
+# api.js / report.js 都用 IIFE 包住、只往 window.SkinIsland 挂入口，
+# 所以这里的注入顺序不影响它们与其他模块的全局变量。
+detect_dir = project/'detect'
+for _name in ('detect.css',):
+    source = source.replace('</style>', '\n'+(detect_dir/_name).read_text()+'\n</style>', 1)
+for _name in ('report.js', 'api.js'):
+    source = source.replace("\nlet yaw=", '\n'+(detect_dir/_name).read_text()+'\nlet yaw=', 1)
+
+
 source = source.replace('<script>\n(async()=>', '<script>'+dependency+'</script>\n<script>\n(async()=>', 1)
 (project/'scene.html').write_text(source)
 print('Detailed scene prepared:', len(source.encode()), 'bytes')
