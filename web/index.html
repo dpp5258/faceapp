@@ -84,7 +84,7 @@
 #storybook-island .district-marker{position:absolute;transform:translate(-50%,-100%);z-index:3;white-space:nowrap;min-height:36px;padding:7px 12px;border:1px solid #fff9;border-radius:20px;background:#fff9ebd9;backdrop-filter:blur(14px);box-shadow:0 4px 14px #23434b26,inset 0 1px #fffd;font-size:13px;font-weight:500;transition:background .15s}
 #storybook-island .district-marker:hover{background:#fffcf0}
 #storybook-island button.district-marker:active{transform:translate(-50%,-100%) scale(.97)}
-#storybook-island .district-marker.hospital{color:#995265}#storybook-island .district-marker.fortune{color:#695586}#storybook-island .district-marker.apple{color:#8b533e}
+#storybook-island .district-marker.hospital{color:#995265}#storybook-island .district-marker.studio{color:#695586}#storybook-island .district-marker.apple{color:#8b533e}
 #storybook-island .district-marker::after{content:'';position:absolute;left:50%;bottom:-6px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:#fff9eb;border-radius:2px}
 #storybook-island .district-dialog{width:min(440px,calc(100% - 32px));max-height:80svh;padding:30px;border:1px solid #ffffffc9;border-radius:28px;background:#edf5eeed;color:#25434c;box-shadow:0 22px 80px #153d5b45;backdrop-filter:blur(25px);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;text-align:center}
 #storybook-island .district-dialog::backdrop{background:#18333d30;backdrop-filter:blur(5px)}
@@ -548,17 +548,17 @@ const ambulance=new T.Group();ambulance.position.set(-1.3,.25,1.65);hospital.add
 hospital.scale.setScalar(.7);
 const hospitalTerrace=cyl(-3.9,hospital.position.y-.06,-.85,1.32,1.42,.15,M.path,12);hospitalTerrace.scale.z=.82;
 addMarker('hospital','小岛医院',-3.9,-.85,2.76);
-// Fortune booth: purple tent, star pennants, a crystal ball and face portrait.
+// Animation studio: purple canopy, camera and storyboard.
 function stall(x,z,canopyMat,accent){const g=localGroup(x,z);box(0,.06,0,2.0,.12,1.5,M.path,g);for(const xx of [-.83,.83])for(const zz of [-.55,.55])box(xx,1.01,zz,.07,1.9,.07,M.wood,g);box(0,.58,.35,1.8,.74,.5,accent,g);box(0,.99,.35,1.96,.1,.66,M.cream,g);box(0,1.86,0,1.98,.16,1.56,canopyMat,g);const roof=mesh(new T.ConeGeometry(1.3,.57,4),canopyMat,0,2.18,0,g);roof.rotation.y=Math.PI/4;roof.scale.z=.85;for(let i=0;i<9;i++)box(-.88+i*.22,1.72,.8,.2,.2,.06,i%2?M.cream:canopyMat,g);return g}
-const fortune=stall(-.35,.8,purple,lavender);fortune.rotation.y=.65;
-const fortuneSign=signBoard('面相分析',1.34,.33,'#7c659b');fortuneSign.position.set(0,1.83,.86);fortune.add(fortuneSign);
-const crystal=mesh(new T.IcosahedronGeometry(.22,1),mat('#bedbdd'),.35,1.25,.3,fortune);cyl(.35,1.04,.3,.21,.23,.08,M.gold,10,fortune);
-box(-.42,1.19,.28,.4,.055,.45,purple,fortune);box(-.42,1.23,.28,.33,.045,.4,M.cream,fortune);
-const portrait=mesh(new T.SphereGeometry(.14,8,6),M.cream,-.45,1.49,-.5,fortune);portrait.scale.set(1,1.3,.2);box(-.45,1.48,-.53,.5,.65,.05,purple,fortune);
-for(const x of [-.63,.66]){const star=mesh(new T.OctahedronGeometry(.13,0),M.gold,x,1.45,.58,fortune);star.scale.set(1,1.5,.25);beam([x,1.7,.58],[x,1.55,.58],.012,M.gold,fortune)}
-cyl(.35,.25,1.12,.23,.27,.15,purple,10,fortune);for(const x of [.2,.5])box(x,.14,1.12,.04,.25,.04,M.wood,fortune);
-fortune.scale.setScalar(.66);
-addMarker('fortune','面相小摊',-.35,.8,2.02);
+const studio=stall(-.35,.8,purple,lavender);studio.rotation.y=.65;
+const studioSign=signBoard('动画工作室',1.48,.36,'#65518e');studioSign.position.set(0,1.83,.86);studio.add(studioSign);
+box(.35,1.29,.35,.53,.32,.31,darkWood,studio);box(.35,1.12,.35,.19,.12,.2,M.gold,studio);
+const studioLens=cyl(.35,1.29,.54,.12,.14,.15,glass,12,studio);studioLens.rotation.x=Math.PI/2;
+box(-.4,1.31,.4,.52,.32,.09,darkWood,studio);box(-.4,1.49,.4,.54,.09,.1,M.cream,studio).rotation.z=.16;
+for(const x of [-.58,-.41,-.24])box(x,1.49+(x+.4)*.16,.456,.05,.083,.025,purple,studio).rotation.z=.16;
+for(const x of [-.63,.66]){const star=mesh(new T.OctahedronGeometry(.13,0),M.gold,x,1.45,.58,studio);star.scale.set(1,1.5,.25);beam([x,1.7,.58],[x,1.55,.58],.012,M.wood,studio)}
+studio.scale.setScalar(.66);
+addMarker('studio','岛民动画工作室',-.35,.8,2.02);
 // Apple game stall: striped canopy, baskets, a bite-sized mascot and apple signage.
 const appleStall=stall(3.65,2.55,red,mint);appleStall.rotation.y=-.55;
 const appleSign=signBoard('吃苹果挑战',1.5,.33,'#ae5c43');appleSign.position.set(0,1.83,.86);appleStall.add(appleSign);
@@ -585,9 +585,9 @@ function setupDistrictInteractions(){
   for(const marker of districtMarkers)marker.button.onclick=()=>{
     lastDistrictButton=marker.button;const content=districtDialog.querySelector('.district-content');
     if(marker.key==='hospital'){openClinicInterior();return;}
+    if(marker.key==='studio'){window.location.assign('./studio/');return;}
     districtDialog.classList.remove('hospital-mode');
     districtDialog.querySelector('.district-close').textContent='关闭';
-    if(marker.key==='fortune')content.innerHTML='<div class="district-icon">✦</div><h2>面相分析小摊</h2><p>紫色帐篷、水晶球和星星吊饰，组成一处神秘的小角落。</p><p class="district-note">趣味面相解读的规划入口，当前尚未接入分析功能。</p>';
     if(marker.key==='apple'){appleScore=0;content.innerHTML='<div class="district-icon">🍎</div><h2>吃苹果小游戏</h2><p>点一下苹果，吃掉一口。吃完 5 个苹果就过关！</p><p class="apple-score" aria-live="polite">已吃 0 / 5 个苹果</p><button type="button" class="apple-target" aria-label="吃一个苹果">🍎</button><button type="button" class="apple-restart" hidden>再玩一次</button>';const target=content.querySelector('.apple-target'),restart=content.querySelector('.apple-restart');target.onclick=()=>{appleScore++;content.querySelector('.apple-score').textContent=appleScore===5?'挑战成功！5 个苹果吃完啦！':'已吃 '+appleScore+' / 5 个苹果';target.style.transform='translateX('+Math.sin(appleScore*2.1)*40+'px)';if(appleScore===5){target.hidden=true;restart.hidden=false}};restart.onclick=()=>marker.button.click()}
     districtDialog.setAttribute('aria-label',marker.button.textContent);if(!districtDialog.open)districtDialog.showModal();
   };

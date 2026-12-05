@@ -16,13 +16,14 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 # 允许以 `python backend/main.py` 直接运行时也能 import 到项目包
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend import config                                   # noqa: E402
 from backend.routers import ai, assessment, auth, export, system, trend  # noqa: E402
+from models.paths import FACE_LANDMARKER_PATH                  # noqa: E402
 
 app = FastAPI(
     title="FaceApp Backend — 皮肤检测局域网服务",
@@ -55,6 +56,11 @@ app.include_router(export.router)
 _WEB_DIR = os.path.join(str(Path(__file__).resolve().parent.parent), 'web')
 if os.path.isdir(_WEB_DIR):
     from fastapi.staticfiles import StaticFiles                  # noqa: E402
+
+    @app.get('/web/studio/face_landmarker.task', include_in_schema=False)
+    def studio_face_landmarker():
+        return FileResponse(FACE_LANDMARKER_PATH, media_type='application/octet-stream')
+
     app.mount('/web', StaticFiles(directory=_WEB_DIR, html=True), name='web')
 
 

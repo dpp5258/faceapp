@@ -1,7 +1,7 @@
 #storybook-island .district-marker{position:absolute;transform:translate(-50%,-100%);z-index:3;white-space:nowrap;min-height:36px;padding:7px 12px;border:1px solid #fff9;border-radius:20px;background:#fff9ebd9;backdrop-filter:blur(14px);box-shadow:0 4px 14px #23434b26,inset 0 1px #fffd;font-size:13px;font-weight:500;transition:background .15s}
 #storybook-island .district-marker:hover{background:#fffcf0}
 #storybook-island button.district-marker:active{transform:translate(-50%,-100%) scale(.97)}
-#storybook-island .district-marker.hospital{color:#995265}#storybook-island .district-marker.fortune{color:#695586}#storybook-island .district-marker.apple{color:#8b533e}
+#storybook-island .district-marker.hospital{color:#995265}#storybook-island .district-marker.studio{color:#695586}#storybook-island .district-marker.apple{color:#8b533e}
 #storybook-island .district-marker::after{content:'';position:absolute;left:50%;bottom:-6px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:#fff9eb;border-radius:2px}
 #storybook-island .district-dialog{width:min(440px,calc(100% - 32px));max-height:80svh;padding:30px;border:1px solid #ffffffc9;border-radius:28px;background:#edf5eeed;color:#25434c;box-shadow:0 22px 80px #153d5b45;backdrop-filter:blur(25px);font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;text-align:center}
 #storybook-island .district-dialog::backdrop{background:#18333d30;backdrop-filter:blur(5px)}
