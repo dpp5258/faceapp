@@ -31,7 +31,7 @@ def _safe_print(msg):
 
 from .config import (
     WEIGHTS, REGION_WEIGHTS,
-    MIN_REGION_PIXELS, TEXTURE_ERODE_KERNEL, FOREHEAD_EXTEND_RATIO,
+    MIN_REGION_PIXELS, TEXTURE_ERODE_KERNEL,
 )
 from .schemas import AnalysisReport, RegionResult
 from . import calibration as _calibration
@@ -110,34 +110,46 @@ LIP_LANDMARKS = (
 )
 
 
+# 样本 1 的第一版人工边界，额头保留扩展前的 14 点。左右按被摄者本人。
+# 点号按标注顺序排列，见 docs/face-region-landmark-template.md。
+# 左颊用 355→277 与鼻部共边，避免经 350 折回形成交叉。
+REGION_LANDMARKS = {
+    1: (103, 104, 69, 108, 151, 337, 299, 333, 332, 297, 338, 10, 109, 67),
+    2: (233, 121, 47, 126, 209, 49, 129, 165, 92, 216, 214, 138, 215,
+        177, 137, 227, 111, 117, 118, 230, 231, 232),
+    3: (452, 451, 450, 449, 448, 340, 345, 352, 376, 433, 416, 434, 432,
+        410, 322, 391, 327, 278, 279, 429, 355, 277),
+    4: (43, 106, 182, 83, 18, 313, 406, 335, 273, 422, 430, 394, 379,
+        378, 400, 377, 152, 148, 176, 149, 150, 169, 210, 202),
+    5: (189, 244, 233, 121, 47, 126, 209, 49, 129, 64, 98, 167, 164,
+        393, 327, 294, 278, 279, 429, 355, 277, 343, 357, 464, 413, 8),
+}
+
+
+def _has_crossing_edges(polygon):
+    """判断边的内部是否相交，允许像素取整后两个相邻点重合。"""
+    start = polygon.astype(np.int64)
+    end = np.roll(start, -1, axis=0)
+    edges = end - start
+    # sides[i, j] 是第 j 个点相对第 i 条有向边的叉积符号。
+    offset = start[None, :, :] - start[:, None, :]
+    sides = np.sign(edges[:, None, 0] * offset[:, :, 1]
+                    - edges[:, None, 1] * offset[:, :, 0])
+    opposite = sides * np.roll(sides, -1, axis=1) < 0
+    return bool(np.any(opposite & opposite.T))
+
+
 def create_face_region_masks(pts, h, w):
+    """生成五区标签掩膜。1–4 为评分区域，5 为独立鼻区。"""
     try:
         mask = np.zeros((h, w), dtype=np.uint8)
+        for label, ids in REGION_LANDMARKS.items():
+            polygon = pts[list(ids)].astype(np.int32)
+            if cv2.contourArea(polygon) == 0 or _has_crossing_edges(polygon):
+                continue  # 视角导致边界折叠时，交给下游按缺区处理
+            cv2.fillPoly(mask, [polygon], label)  # 鼻区最后绘制，优先占用共享边界
 
-        # 额头向上延伸量：按人脸包围盒宽度比例，而不是写死 120px
-        x_min, y_min = int(pts[:, 0].min()), int(pts[:, 1].min())
-        x_max = int(pts[:, 0].max())
-        face_w = max(1, x_max - x_min)
-        extend = int(round(FOREHEAD_EXTEND_RATIO * face_w))
-        extend = max(30, min(extend, int(0.45 * h)))     # 兜底夹紧，避免异常脸型
-
-        forehead = np.array([
-            pts[33], pts[263],
-            [pts[263][0], max(0, pts[263][1] - extend)],
-            [pts[33][0], max(0, pts[33][1] - extend)],
-        ], np.int32)
-        cv2.fillPoly(mask, [forehead], 1)
-        right_cheek = pts[[127, 137, 177, 215, 194, 168, 33]]
-        cv2.fillPoly(mask, [right_cheek], 2)
-        left_cheek = pts[[356, 366, 401, 435, 416, 393, 263]]
-        cv2.fillPoly(mask, [left_cheek], 3)
-        chin = pts[[148, 152, 377, 394, 365, 321, 294, 276, 132, 122]]
-        cv2.fillPoly(mask, [chin], 4)
-        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
-
-        # 扣掉嘴唇：必须放在形态学闭运算**之后**，
-        # 否则闭运算会把刚挖掉的洞重新填回一部分。
+        # 嘴唇不参与皮肤分析，在所有区域填充后扣除。
         lip = cv2.convexHull(pts[list(LIP_LANDMARKS)].astype(np.int32))
         cv2.fillPoly(mask, [lip], 0)
         return mask
@@ -169,125 +181,70 @@ def white_balance(img):
         return img
 
 
-def remove_highlight(img_roi, mask=None):
-    """去除高光（灰度>240 的像素用区域中值色替换）。
-
-    - 不再就地修改入参（原来会污染同一 crop 的后续指标计算）
-    - 中值改为**只在掩膜内**统计，避免被矩形边角的黑色拉偏
-    """
-    try:
-        out = img_roi.copy()
-        gray = cv2.cvtColor(out, cv2.COLOR_BGR2GRAY)
-        hl = (gray > 240)
-        if mask is not None:
-            hl &= (mask > 0)
-        if not hl.any():
-            return out
-        pix = out[hl]
-        fill = np.median(pix, axis=0)
-        out[hl] = fill
-        return out
-    except Exception as e:
-        _safe_print(f"[CV引擎] 高光去除失败: {e}")
-        return img_roi
+HIGHLIGHT_GRAY_LIMIT = 240
 
 
-# ══════════════════════════════════════════════════════════
-# P0.5（C 层）：四项指标全部改为**相对/对比度归一化**度量
-#
-# 改造前的问题：痘痘用绝对 HSV 阈值、毛孔用绝对方差、泛红用绝对 a 偏移、
-# 均匀度用绝对灰度标准差 —— 全都是"亮度一变就变"的绝对量，
-# 实测同一张图亮度 ×0.8/×1.2 综合分极差 9.3~11.1 分。
-#
-# 现在统一改成无量纲相对量：
-#   · 均匀度 = 灰度变异系数 CV（std/mean，线性亮度变化下不变）
-#   · 毛孔   = 高频响应强度 / 区域平均亮度（对比度归一化）
-#   · 泛红   = 区域 a 均值 − **全脸** a 中值（抵消整体色偏）
-#   · 痘痘   = 以区域自身肤色中位数为参考、MAD 归一化的偏红且偏暗像素占比
-# 全部方向统一为"越小越好"，便于统一用锚点映射评分。
-# ══════════════════════════════════════════════════════════
+def _unsaturated_skin(img, mask):
+    selected = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY) <= HIGHLIGHT_GRAY_LIMIT
+    if mask is not None:
+        selected &= mask > 0
+    return selected
+
+
+def _relative_deviation(values):
+    difference = values - np.median(values)
+    scale = float(np.median(np.abs(difference))) + 1.0
+    return difference / scale
+
 
 def analyze_acne_standard(img_roi, mask=None):
-    """痘痘候选面积占比：区域自身肤色中位数基础上**更红且明显更暗**的像素占比。
-
-    - 只用 LAB：a 通道（红度）与 L 通道（明度），两者相对独立，
-      比原来的绝对 HSV 阈值更不容易被亮度整体平移带跑。
-    - 阈值用 MAD 自归一化：`a - median_a > 2.0×MAD_a` 且 `L - median_L < -1.0×MAD_L`
-      —— 要求"又红又暗"，对应炎症性丘疹，与单纯泛红区分开。
-
-    返回百分比（越小越好）；失败返回 None。
-    """
+    """更红且更暗的候选像素占比，阈值附近采用连续权重。"""
     try:
-        img_roi = remove_highlight(img_roi, mask)
-        lab = cv2.cvtColor(img_roi, cv2.COLOR_BGR2LAB).astype(np.float32)
-        a_ch = lab[:, :, 1]
-        l_ch = lab[:, :, 0]
-        sel = np.ones(l_ch.shape, dtype=bool) if mask is None else (mask > 0)
-        if not sel.any():
+        selected = _unsaturated_skin(img_roi, mask)
+        if not selected.any():
             return None
-
-        a_med = float(np.median(a_ch[sel]))
-        l_med = float(np.median(l_ch[sel]))
-        a_mad = float(np.median(np.abs(a_ch[sel] - a_med))) + 1.0
-        l_mad = float(np.median(np.abs(l_ch[sel] - l_med))) + 1.0
-
-        cand = sel & (a_ch - a_med > 2.0 * a_mad) & (l_ch - l_med < -1.0 * l_mad)
-        return float(np.count_nonzero(cand)) / float(np.count_nonzero(sel)) * 100.0
+        lab = cv2.cvtColor(img_roi.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+        redness = _relative_deviation(lab[:, :, 1][selected])
+        darkness = -_relative_deviation(lab[:, :, 0][selected])
+        # 过渡带的中点沿用 2 倍红度 MAD 和 1 倍暗度 MAD。
+        red_weight = np.clip(redness - 1.5, 0, 1)
+        dark_weight = np.clip(darkness - 0.5, 0, 1)
+        return float(np.mean(red_weight * dark_weight)) * 100
     except Exception as e:
         _safe_print(f"[CV引擎] 痘痘检测失败: {e}")
         return None
 
 
-def analyze_redness_standard(img_roi, mask=None, face_a_ref=None):
-    """泛红面积占比：区域自身肤色中位数基础上**明显更红**的像素占比。
-
-    ⚠️ 改造记录：原实现用"区域 a 均值 − 全脸 a 中值"，但两者都是皮肤的 a 值，
-    实测均值只有 **−0.6**（几乎等于噪声量级），任何扰动都会造成 100%+ 的相对变化。
-    现在改成**面积型**度量：正数值域、自归一化、与泛红斑块的实际占比对应。
-
-    返回百分比（越小越好）；失败返回 None。
-    """
+def analyze_redness_standard(img_roi, mask=None):
+    """局部泛红的加权面积占比。用连续权重减少阈值附近的跳变。"""
     try:
-        img_roi = remove_highlight(img_roi, mask)
-        lab = cv2.cvtColor(img_roi, cv2.COLOR_BGR2LAB).astype(np.float32)
-        a_ch = lab[:, :, 1]
-        sel = np.ones(a_ch.shape, dtype=bool) if mask is None else (mask > 0)
-        if not sel.any():
+        selected = _unsaturated_skin(img_roi, mask)
+        if not selected.any():
             return None
-
-        a_med = float(np.median(a_ch[sel]))
-        a_mad = float(np.median(np.abs(a_ch[sel] - a_med))) + 1.0
-        cand = sel & (a_ch - a_med > 1.2 * a_mad)
-        return float(np.count_nonzero(cand)) / float(np.count_nonzero(sel)) * 100.0
+        lab = cv2.cvtColor(img_roi.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+        redness = _relative_deviation(lab[:, :, 1][selected])
+        # 在 0.7–1.7 倍 MAD 间渐变，保留原 1.2 倍 MAD 阈值作为过渡中点。
+        return float(np.mean(np.clip(redness - 0.7, 0, 1))) * 100
     except Exception as e:
         _safe_print(f"[CV引擎] 泛红检测失败: {e}")
         return None
 
 
 def analyze_pore_standard(img_roi, mask=None):
-    """毛孔纹理强度 = 高频响应标准差 / 区域平均亮度（对比度归一化）。
-
-    返回无量纲相对值（越小越好）；失败返回 None。
-    """
+    """用较粗纹理归一化精细纹理响应，降低局部对比度的影响。"""
     try:
-        img_roi = remove_highlight(img_roi, mask)
         gray = cv2.cvtColor(img_roi, cv2.COLOR_BGR2GRAY)
-        gray = cv2.GaussianBlur(gray, (3, 3), 0)
-        g1 = cv2.GaussianBlur(gray, (9, 9), 0)
-        g2 = cv2.GaussianBlur(gray, (3, 3), 0)
-        dog = cv2.absdiff(g1, g2)
-        if mask is None:
-            d = dog.reshape(-1)
-            base = float(np.mean(gray))
-        else:
-            sel = (mask > 0)
-            if not sel.any():
-                return None
-            d = dog[sel]
-            base = float(np.mean(gray[sel]))
-        if d.size == 0:
+        unsaturated = (gray <= HIGHLIGHT_GRAY_LIMIT).astype(np.uint8)
+        selected = cv2.erode(unsaturated, np.ones((11, 11), np.uint8)) > 0
+        if mask is not None:
+            selected &= mask > 0
+        if not selected.any():
             return None
-        return float(np.std(d)) / max(base, 1.0) * 100.0
+        gray = cv2.GaussianBlur(gray, (3, 3), 0)
+        detail = cv2.GaussianBlur(gray, (3, 3), 0).astype(np.float32)
+        fine = (cv2.GaussianBlur(gray, (9, 9), 0) - detail)[selected]
+        coarse = (cv2.GaussianBlur(gray, (19, 19), 0) - detail)[selected]
+        return float(np.std(np.abs(fine))) / max(float(np.std(coarse)), 1.0) * 100
     except Exception as e:
         _safe_print(f"[CV引擎] 毛孔检测失败: {e}")
         return None
@@ -412,18 +369,6 @@ def analyze_skin(img, region_mask, gender='female', anchors=None):
         img = white_balance(img)
         ANCHORS = anchors if anchors is not None else _anchors()
 
-        # 全脸 a 通道中值：作为泛红的参考基准，抵消整体色偏（光照）
-        face_sel = np.zeros(region_mask.shape, dtype=bool)
-        for n in regions:
-            face_sel |= regions[n]
-        try:
-            lab_face = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)
-            face_a_ref = float(np.median(lab_face[:, :, 1][face_sel])) if face_sel.any() else 128.0
-        except Exception:                        # noqa: BLE001
-            face_a_ref = 128.0
-
-        print(f"[CV引擎] 开始逐区域分析 (性别: {gender or 'female'}, 全脸a基准={face_a_ref:.1f})...")
-
         for name, mask_bool in regions.items():
             mask = mask_bool.astype(np.uint8)
             pixel_count = int(np.sum(mask))
@@ -464,7 +409,7 @@ def analyze_skin(img, region_mask, gender='female', anchors=None):
             raw = {
                 'acne': analyze_acne_standard(crop, tex_mask),
                 'pore': analyze_pore_standard(crop, tex_mask),
-                'red': analyze_redness_standard(crop, m_crop, face_a_ref),
+                'red': analyze_redness_standard(crop, m_crop),
                 'even': analyze_evenness_standard(crop, m_crop),
             }
             scores = {k: calculate_score(raw[k], k, anchors=ANCHORS) for k in METRIC_KEYS}

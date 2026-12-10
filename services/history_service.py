@@ -28,7 +28,8 @@ from models import db
 #   这一条同时统一了手机端（原来两边一个 `IN ('ok','partial')`、一个 `== 'ok'`）。
 BASE_ELIGIBLE = (
     "data_status IN ('ok','ai_failed') "
-    "AND acne_score IS NOT NULL "
+    "AND skin_score IS NOT NULL AND acne_score IS NOT NULL AND pore_score IS NOT NULL "
+    "AND redness_score IS NOT NULL AND uniform_score IS NOT NULL "
     "AND quality_flag = 'ok' "
     "AND is_demo = 0"
 )
@@ -89,12 +90,34 @@ def get_assessment(record_id: int) -> dict | None:
     return row
 
 
-def get_assessment_owned(record_id: int, user_id: int) -> dict | None:
+def get_assessment_owned(record_id: int, user_id: int, *, include_visuals: bool = False) -> dict | None:
     """带归属校验的详情读取 —— 详情/图片接口必须用它，不能只校验 token。"""
     row = get_assessment(record_id)
     if row is None or int(row.get('user_id') or 0) != int(user_id):
         return None
+    if include_visuals:
+        visuals = db.load_assessment_visuals(record_id)
+        if visuals is not None:
+            row['visuals'] = visuals
     return row
+
+
+def visual_asset_owned(record_id: int, user_id: int, kind: str) -> bytes | None:
+    record = get_assessment_owned(record_id, user_id)
+    if record is None:
+        return None
+    image = db.load_assessment_visual_asset(record_id, kind)
+    if image is None and kind == 'redness_overlay':
+        from features.skin_analysis.report_visuals import overlay_from_redness
+
+        redness = db.load_assessment_visual_asset(record_id, 'redness')
+        return overlay_from_redness(redness) if redness is not None else None
+    if image is None and kind == 'brightness_full':
+        from services.assessment_service import full_brightness_for_record
+
+        record['visuals'] = db.load_assessment_visuals(record_id)
+        return full_brightness_for_record(record)
+    return image
 
 
 def latest(user_id: int, include_demo: bool = True) -> dict | None:
@@ -162,12 +185,14 @@ def _protocol_of(row: dict) -> dict:
 
 
 def trend_report(user_id: int, days: int | None = None,
-                 min_points: int | None = None) -> dict:
+                 min_points: int | None = None, *,
+                 algorithm_version: str | None = None) -> dict:
     """返回可直接渲染的趋势报告。
 
     Args:
         days: 只看最近 N 天；`None` 表示不限时间
         min_points: 画线所需最少点数，默认 `TREND_MIN_POINTS`
+        algorithm_version: 指定版本时，从该版本最新一条合格记录确定口径。
 
     Returns:
         {
@@ -177,6 +202,7 @@ def trend_report(user_id: int, days: int | None = None,
           'points': [...],                       # 已经过滤好、时间升序
           'protocol': {...} | None,              # 曲线用的口径（取最新一条合格记录）
           'counts': {...},
+          'available_versions': [...],            # 按最近合格记录倒序
           'min_points': int,
           'days': int | None,
         }
@@ -193,6 +219,8 @@ def trend_report(user_id: int, days: int | None = None,
              WHERE user_id = ? AND {BASE_ELIGIBLE}
              ORDER BY create_time ASC, id ASC''', (user_id,))
 
+    versions = list(dict.fromkeys(row['algorithm_version'] for row in reversed(eligible)
+                                  if row['algorithm_version']))
     counts = {
         'total': total,
         'eligible': len(eligible),
@@ -203,17 +231,22 @@ def trend_report(user_id: int, days: int | None = None,
 
     if total == 0:
         return _report('empty', '还没有任何检测记录。先做一次检测，再回来看趋势。',
-                       [], None, counts, need, days)
+                       [], None, counts, need, days, versions)
 
     if not eligible:
         return _report(
             'no_eligible',
             f'这 {total} 条记录都不满足趋势条件：需要四区域完整、'
             f'非演示数据、四项指标齐全（旧记录可能缺指标，或拍摄质量不达标）。',
-            [], None, counts, need, days)
+            [], None, counts, need, days, versions)
 
-    latest = eligible[-1]                      # 已按时间升序
-    protocol = _protocol_of(latest)
+    candidates = eligible if algorithm_version is None else [
+        row for row in eligible if row['algorithm_version'] == algorithm_version]
+    if not candidates:
+        return _report('no_eligible', '该算法版本没有可用于趋势的记录。',
+                       [], None, counts, need, days, versions)
+
+    protocol = _protocol_of(candidates[-1])    # 已按时间升序
 
     same = [r for r in eligible if _protocol_of(r) == protocol]
     counts['same_protocol_all_time'] = len(same)
@@ -226,14 +259,15 @@ def trend_report(user_id: int, days: int | None = None,
     label = _protocol_label(protocol)
 
     if len(same) < need:
+        record_label = '该版本最新记录' if algorithm_version else '最新记录'
         tail = (f'另有 {counts["other_protocol"]} 条属于其他口径 —— '
                 f'算法升级、分析尺寸或帧数变化后，分数不可直接比较。'
                 if counts['other_protocol'] else '')
         return _report(
             'insufficient_data',
-            f'最新记录的口径是「{label}」，同口径只有 {len(same)} 条'
+            f'{record_label}的口径是「{label}」，同口径只有 {len(same)} 条'
             f'（画趋势至少需要 {need} 条）。{tail}',
-            points, protocol, counts, need, days)
+            points, protocol, counts, need, days, versions)
 
     if len(points) < need:
         # 明明够数却画不出来，只可能是时间窗把它滤空了。
@@ -244,9 +278,9 @@ def trend_report(user_id: int, days: int | None = None,
             'window_too_narrow',
             f'同口径共有 {len(same)} 条记录，但最近 {span} 天里只有 {len(points)} 条'
             f'（画趋势至少要 {need} 条）。把时间范围调大（如选「全部」）就能看到完整曲线。',
-            points, protocol, counts, need, days)
+            points, protocol, counts, need, days, versions)
 
-    return _report('ok', '', points, protocol, counts, need, days)
+    return _report('ok', '', points, protocol, counts, need, days, versions)
 
 
 def _within_days(create_time: str, days: int) -> bool:
@@ -278,7 +312,7 @@ def _protocol_label(protocol: dict) -> str:
             f'{frames} 帧 · {source}')
 
 
-def _report(status, reason, points, protocol, counts, need, days) -> dict:
+def _report(status, reason, points, protocol, counts, need, days, versions) -> dict:
     return {
         'status': status,
         'reason': reason,
@@ -286,6 +320,7 @@ def _report(status, reason, points, protocol, counts, need, days) -> dict:
         'protocol': protocol,
         'protocol_label': _protocol_label(protocol) if protocol else None,
         'counts': counts,
+        'available_versions': versions,
         'min_points': need,
         'days': days,
     }

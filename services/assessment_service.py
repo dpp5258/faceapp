@@ -25,6 +25,7 @@ import sys
 import threading
 import uuid
 from datetime import datetime
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -41,6 +42,7 @@ from features.skin_analysis.config import (            # noqa: E402
     DETECT_NUM_FACES, NORMALIZE_LONG_EDGE, REGION_WEIGHTS, WEIGHTS,
 )
 from features.skin_analysis.schemas import AnalysisReport, RegionResult   # noqa: E402
+from features.skin_analysis import acne_visual, report_visuals         # noqa: E402
 from features.skin_analysis import calibration as _calibration   # noqa: E402
 from models import db as _db                                     # noqa: E402
 # 路径一律取自 models.paths（最底层），**不再 import backend** ——
@@ -177,6 +179,25 @@ def prepare_image(img: np.ndarray) -> tuple:
     return img, int(edge)
 
 
+def full_brightness_for_record(record: dict) -> bytes | None:
+    """Rebuild a missing full-face map from this record's original and saved geometry."""
+    geometry = (record.get('visuals') or {}).get('acne')
+    image_path = record.get('image_path')
+    if not geometry or not geometry.get('face_bounds') or not image_path:
+        return None
+    source = (Path(BASE_DIR) / image_path).resolve()
+    if not source.is_relative_to(Path(UPLOAD_DIR).resolve()):
+        return None
+    try:
+        image = load_image(str(source))
+    except DecodeError:
+        return None
+    size = tuple(geometry['size'])
+    if image.shape[1::-1] != size:
+        image = cv2.resize(image, size, interpolation=cv2.INTER_AREA)
+    return report_visuals.full_brightness_asset(image, geometry)
+
+
 # ══════════════════════════════════════════════════════════
 # 口径换算
 # ══════════════════════════════════════════════════════════
@@ -288,7 +309,7 @@ def score(img: np.ndarray, gender: str = 'female', normalize: bool = True,
     所以桌面端可以「先出分数 → 再做 AI」分段调用。
 
     Returns:
-        {'scores', 'image', 'analysis_edge', 'landmarks', 'quality', 'report'}
+        {'scores', 'image', 'analysis_edge', 'landmarks', 'region_mask', 'quality', 'report'}
     Raises:
         NoFaceError / MultipleFacesError / RegionTooSmallError / AssessmentError
     """
@@ -317,7 +338,7 @@ def score(img: np.ndarray, gender: str = 'female', normalize: bool = True,
         if with_quality else None
 
     return {'scores': scores, 'image': analysis_image, 'analysis_edge': edge,
-            'landmarks': pts, 'quality': quality, 'report': report}
+            'landmarks': pts, 'region_mask': region_mask, 'quality': quality, 'report': report}
 
 
 # ══════════════════════════════════════════════════════════
@@ -578,7 +599,9 @@ def commit_record(user_id: int, scores: dict, image_bytes: bytes, filename: str 
                   skin_type: str | None = None, suggestion: str | None = None,
                   save_image: bool = True,
                   idempotency_key: str | None = None,
-                  frame_count: int = 1) -> dict:
+                  frame_count: int = 1,
+                  visuals: dict | None = None,
+                  visual_assets: dict[str, bytes] | None = None) -> dict:
     """落盘 + 落库，返回 {'record_id', 'image_path', 'duplicate'}。
 
     `idempotency_key` 会一并写入并受**唯一索引**保护：
@@ -593,8 +616,7 @@ def commit_record(user_id: int, scores: dict, image_bytes: bytes, filename: str 
         ext = '.jpg'
     image_path = _save_image(image_bytes, ext) if save_image else None
 
-    try:
-        record_id = _db.execute('''
+    insert = '''
             INSERT INTO assessments (
                 user_id, beauty_score, skin_score,
                 acne_score, pore_score, redness_score, uniform_score,
@@ -603,32 +625,39 @@ def commit_record(user_id: int, scores: dict, image_bytes: bytes, filename: str 
                 image_width, image_height, image_path, skin_type, suggestion,
                 create_time, idempotency_key, frame_count
             ) VALUES (?,?,?, ?,?,?,?, ?,?,?,?, ?,?,?, ?,?,?,?,?, ?, ?, ?)
-        ''', (
-            user_id,
-            scores['skin_score'], scores['skin_score'],
-            scores['acne_score'], scores['pore_score'],
-            scores['redness_score'], scores['uniform_score'],
-            json.dumps(scores['region_metrics'], ensure_ascii=False),
-            source, _calibration.effective_algorithm_version(), scores['quality_flag'],
-            'ok', analysis_edge, 1 if source == 'demo' else 0,
-            width, height, image_path, skin_type, suggestion,
-            datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-            idempotency_key, int(frame_count or 1),
-        ), path=DB_PATH)
+    '''
+    params = (
+        user_id,
+        scores['skin_score'], scores['skin_score'],
+        scores['acne_score'], scores['pore_score'],
+        scores['redness_score'], scores['uniform_score'],
+        json.dumps(scores['region_metrics'], ensure_ascii=False),
+        source, _calibration.effective_algorithm_version(), scores['quality_flag'],
+        'ok', analysis_edge, 1 if source == 'demo' else 0,
+        width, height, image_path, skin_type, suggestion,
+        datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        idempotency_key, int(frame_count or 1),
+    )
+    try:
+        with _db.tx(DB_PATH) as cur:
+            cur.execute(insert, params)
+            record_id = cur.lastrowid
+            if visuals:
+                _db.save_assessment_visuals(cur, record_id, visuals, visual_assets)
         return {'record_id': record_id, 'image_path': image_path, 'duplicate': False}
 
-    except sqlite3.IntegrityError:
-        if not idempotency_key:
-            raise
-        # 并发同键：回读已存在的那条（并把我刚存的重复图片删掉，避免垃圾文件）
-        row = _db.query_one(
-            'SELECT id, image_path FROM assessments WHERE user_id = ? AND idempotency_key = ?',
-            (user_id, idempotency_key), path=DB_PATH)
+    except Exception as error:
         if image_path:
             try:
                 os.remove(os.path.join(BASE_DIR, image_path))
             except OSError:
                 pass
+        if not isinstance(error, sqlite3.IntegrityError) or not idempotency_key:
+            raise
+        # A retry may have already committed the original image and geometry.
+        row = _db.query_one(
+            'SELECT id, image_path FROM assessments WHERE user_id = ? AND idempotency_key = ?',
+            (user_id, idempotency_key), path=DB_PATH)
         if row is None:
             raise
         return {'record_id': row['id'], 'image_path': row['image_path'], 'duplicate': True}
@@ -707,11 +736,28 @@ def analyze(image_bytes: bytes, user_id: int, gender: str = 'female',
     result = score(img, gender=gender)
     scores = result['scores']
 
+    acne = acne_visual.build(result['image'], result['region_mask'], result['landmarks'])
+    visuals = {}
+    assets = {}
+    if acne is not None:
+        visuals['acne'] = acne
+        if save_image:
+            pictures, assets = report_visuals.build(img, result['image'], result['region_mask'], acne)
+            visuals.update(pictures)
+    face_quality = quality_service.score_face(result['image'], result['region_mask'])
+    if face_quality is not None:
+        visuals['photo_quality'] = face_quality
+    if result['quality'] is not None:
+        visuals['capture_quality'] = result['quality']
     committed = commit_record(user_id, scores, image_bytes, filename,
                               orig_w, orig_h, source,
                               analysis_edge=result['analysis_edge'],
                               save_image=save_image,
-                              idempotency_key=idempotency_key)
+                              idempotency_key=idempotency_key,
+                              visuals=visuals,
+                              visual_assets=assets)
+    if committed['duplicate']:
+        visuals = _db.load_assessment_visuals(committed['record_id'], DB_PATH)
 
     return {
         'id': committed['record_id'],
@@ -733,6 +779,7 @@ def analyze(image_bytes: bytes, user_id: int, gender: str = 'female',
         },
         'regions': scores['region_metrics'],
         'quality_report': result['quality'],
+        'visuals': visuals,
         'image_url': (f'/api/assessments/{committed["record_id"]}/image'
                       if committed['image_path'] else None),
         'create_time': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),

@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 from contextlib import contextmanager
@@ -111,6 +112,59 @@ def backup_to(dest_path: str, path: str | None = None) -> str:
         dst.close()
         src.close()
     return dest_path
+
+
+# A separate child row keeps preview geometry out of score summaries and old records.
+ASSESSMENT_VISUALS_DDL = '''CREATE TABLE IF NOT EXISTS assessment_visuals (
+    assessment_id INTEGER PRIMARY KEY REFERENCES assessments(id) ON DELETE CASCADE,
+    payload TEXT NOT NULL
+)'''
+ASSESSMENT_VISUAL_ASSETS_DDL = '''CREATE TABLE IF NOT EXISTS assessment_visual_assets (
+    assessment_id INTEGER NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    image BLOB NOT NULL,
+    PRIMARY KEY (assessment_id, kind)
+)'''
+
+
+def save_assessment_visuals(cur: sqlite3.Cursor, assessment_id: int, visuals: dict,
+                            assets: dict[str, bytes] | None = None) -> None:
+    """Save within the transaction that creates the corresponding assessment."""
+    cur.execute(ASSESSMENT_VISUALS_DDL)
+    cur.execute(
+        'INSERT INTO assessment_visuals (assessment_id, payload) VALUES (?, ?)',
+        (assessment_id, json.dumps(visuals, separators=(',', ':'), allow_nan=False)),
+    )
+    if assets:
+        cur.execute(ASSESSMENT_VISUAL_ASSETS_DDL)
+        cur.executemany(
+            'INSERT INTO assessment_visual_assets (assessment_id, kind, image) VALUES (?, ?, ?)',
+            [(assessment_id, kind, data) for kind, data in assets.items()],
+        )
+
+
+def load_assessment_visuals(assessment_id: int, path: str | None = None) -> dict | None:
+    with read(path) as conn:
+        # An existing database may have no visual records until the first new upload.
+        if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'assessment_visuals'").fetchone() is None:
+            return None
+        row = conn.execute(
+            'SELECT payload FROM assessment_visuals WHERE assessment_id = ?', (assessment_id,),
+        ).fetchone()
+    return json.loads(row['payload']) if row else None
+
+
+def load_assessment_visual_asset(assessment_id: int, kind: str) -> bytes | None:
+    with read() as conn:
+        if conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'assessment_visual_assets'"
+        ).fetchone() is None:
+            return None
+        row = conn.execute(
+            'SELECT image FROM assessment_visual_assets WHERE assessment_id = ? AND kind = ?',
+            (assessment_id, kind),
+        ).fetchone()
+    return row['image'] if row else None
 
 
 # ══════════════════════════════════════════════════════════

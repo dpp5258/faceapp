@@ -21,6 +21,28 @@ FIXTURES = 'tests/fixtures/same_person'
 # ══════════════════════════════════════════════════════════
 # A1 白平衡必须真的生效（修前：异常被吞，返回原图）
 # ══════════════════════════════════════════════════════════
+def test_acne_requires_unsaturated_pixels_and_detects_red_dark_candidates():
+    from features.skin_analysis import analyzer as A
+
+    image = np.full((12, 12, 3), [90, 120, 160], dtype=np.uint8)
+    image[:3] = [40, 70, 145]
+    original = A.analyze_acne_standard(image)
+    assert original > 0
+    image[9:] = 255
+    assert A.analyze_acne_standard(image) > original
+    assert A.analyze_acne_standard(np.full_like(image, 255)) is None
+
+
+def test_redness_requires_unsaturated_pixels_and_detects_local_color():
+    from features.skin_analysis import analyzer as A
+
+    image = np.full((12, 12, 3), [90, 120, 160], dtype=np.uint8)
+    assert A.analyze_redness_standard(image) == 0
+    image[:3] = [90, 120, 190]
+    assert A.analyze_redness_standard(image) > 0
+    assert A.analyze_redness_standard(np.full_like(image, 255)) is None
+
+
 def test_white_balance_actually_changes_pixels(detector, fixture_files):
     from features.skin_analysis.analyzer import white_balance
 
@@ -82,10 +104,14 @@ def test_region_total_renormalizes_on_partial_failure(detector, fixture_files):
     finally:
         A.analyze_evenness_standard = orig
 
-    rr = report.forehead or report.chin
+    rr = report.right_cheek
     assert rr is not None
     assert 'even' in rr.failed_metrics, '失败指标未被标记'
-    assert 0 < rr.total_score < 100, f'总分异常：{rr.total_score}（疑似把失败当满分）'
+    # 有效指标本身可能满分。直接检查失败的均匀度没有占权重。
+    assert rr.even_score is None
+    expected = (rr.acne_score * 3 + rr.pore_score * 3 + rr.red_score * 2) / 8
+    # 总分保留一位小数，半个最小单位也属于允许的舍入误差。
+    assert rr.total_score == pytest.approx(expected, abs=0.05 + 1e-9)
 
 
 # ══════════════════════════════════════════════════════════
@@ -167,14 +193,14 @@ def test_intra_person_metric_raw_noise(detector, fixture_files):
     assert spread['pore'] <= 70.0, f'毛孔同人相对极差 {spread["pore"]:.1f}% > 70%'
 
 
-@pytest.mark.xfail(strict=False, reason='痘痘指标对光照极敏感，pending P0.5 重标定')
+@pytest.mark.xfail(strict=False, reason='同人综合分极差仍未达到 2 分目标')
 def test_intra_person_skin_score_noise(detector, fixture_files):
     vals = [score_image(load(f), detector)['skin_score'] for f in fixture_files]
     spread = max(vals) - min(vals)
     assert spread <= 2.0, f'综合分同人极差 {spread:.1f} > 2.0'
 
 
-@pytest.mark.xfail(strict=False, reason='光照鲁棒性目标 2.0，当前均值约 4.6，pending P0.5')
+@pytest.mark.xfail(strict=False, reason='亮度扰动平均极差仍未达到 2 分目标')
 def test_brightness_robustness(detector, fixture_files):
     spreads = []
     for f in fixture_files[:6]:

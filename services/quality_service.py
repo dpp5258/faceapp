@@ -19,6 +19,7 @@ BLUR_VAR_MIN = 80.0           # 拉普拉斯方差低于此判为模糊
 OVEREXPOSED_RATIO = 0.15      # 接近 255 的像素占比上限
 UNDEREXPOSED_RATIO = 0.20     # 接近 0 的像素占比上限
 MAX_ROLL_DEG = 20.0           # 左右眼连线倾角上限
+FACE_QUALITY_WIDTH = 256
 
 MESSAGES = {
     'no_face': ('NO_FACE', '未检测到人脸。请正对镜头、光线均匀、不要遮挡面部。'),
@@ -132,4 +133,50 @@ def check(img, landmarks=None, face_count: int | None = None) -> dict:
             'max_roll_deg': MAX_ROLL_DEG,
         },
         'thresholds_calibrated': False,       # 明确标注：阈值尚未用真实坏样本标定
+    }
+
+
+def score_face(img: np.ndarray, region_mask: np.ndarray) -> dict | None:
+    """Score capture detail and exposure from the measured skin regions."""
+    mask = (region_mask > 0).astype(np.uint8)
+    if np.count_nonzero(mask) < 200:
+        return None
+    x, y, width, height = cv2.boundingRect(mask)
+    window = np.s_[y:y + height, x:x + width]
+    gray = cv2.cvtColor(img[window], cv2.COLOR_BGR2GRAY)
+    roi = mask[window]
+    skin = gray[roi > 0]
+    over = float(np.mean(skin >= 250))
+    under = float(np.mean(skin <= 20))
+    median = float(np.median(skin))
+
+    scale = FACE_QUALITY_WIDTH / width
+    size = (FACE_QUALITY_WIDTH, max(1, round(height * scale)))
+    interpolation = cv2.INTER_AREA if scale < 1 else cv2.INTER_LINEAR
+    resized = cv2.resize(gray, size, interpolation=interpolation)
+    inside = cv2.erode(
+        cv2.resize(roi, size, interpolation=cv2.INTER_NEAREST), np.ones((5, 5), np.uint8),
+        borderType=cv2.BORDER_CONSTANT, borderValue=0,
+    ) > 0
+    if np.count_nonzero(inside) < 200:
+        return None
+    sharpness = float(cv2.Laplacian(resized, cv2.CV_32F)[inside].var())
+    # Provisional display anchors on the face-normalized measurements.
+    focus = float(np.interp(np.log1p(sharpness), np.log1p([2.0, 45.0]), [0.0, 100.0]))
+    bright = min(float(np.interp(over, [0.02, 0.25], [100, 0])),
+                 float(np.interp(median, [225, 252], [100, 0])))
+    dark = min(float(np.interp(under, [0.03, 0.26], [100, 0])),
+               float(np.interp(median, [16, 57], [0, 100])))
+    exposure = min(bright, dark)
+    issues = [name for name, subscore in (
+        ('blurry', focus), ('overexposed', bright), ('underexposed', dark),
+    ) if subscore < 75]
+    return {
+        'version': 1,
+        'score': round(min(focus, exposure)),
+        'sharpness': {'score': round(focus), 'value': round(sharpness, 2)},
+        'exposure': {
+            'score': round(exposure), 'over_ratio': round(over, 4), 'under_ratio': round(under, 4),
+        },
+        'issues': issues,
     }

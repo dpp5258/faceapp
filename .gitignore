@@ -58,6 +58,6 @@ temp/
 # ── 测试用的真人样本照片（本仓库为 public，禁止入库）──
 # 缺失时 tests/conftest.py 的 fixture_files 会自动 skip，测试不会红。
 # 基线 JSON（tests/fixtures/baselines/）是纯数字，可以入库。
-tests/fixtures/same_person/
+tests/fixtures/same_person*/
 tests/fixtures/*.png
 tests/fixtures/*.jpg

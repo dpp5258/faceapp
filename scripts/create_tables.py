@@ -25,7 +25,9 @@ DEFAULT_DB = os.path.join(BASE_DIR, 'databases', 'face_system.db')
 
 # sessions（令牌）表的 DDL 唯一来源在 models/db.py ——
 # 运行时要在缺表时自动补建，依赖方向必须是 scripts → models。
-from models.db import SESSIONS_DDL, SESSIONS_INDEXES     # noqa: E402
+from models.db import (    # noqa: E402
+    ASSESSMENT_VISUAL_ASSETS_DDL, ASSESSMENT_VISUALS_DDL, SESSIONS_DDL, SESSIONS_INDEXES,
+)
 
 DDL = [
     # 1. 用户表
@@ -76,6 +78,9 @@ DDL = [
         frame_count INTEGER DEFAULT 1,
         FOREIGN KEY (user_id) REFERENCES users (id)
     )''',
+
+    ASSESSMENT_VISUALS_DDL,
+    ASSESSMENT_VISUAL_ASSETS_DDL,
 
     # 3. 安全 / 运行日志
     #

@@ -177,6 +177,27 @@ def test_quality_service_detects_bad_images(fixture_files):
 
 
 # ── 6. recommendation_service（规则模式）──────────────────
+def test_face_quality_scores_blur_and_exposure_without_background():
+    from services import quality_service as quality
+
+    rng = np.random.default_rng(5)
+    gray = np.zeros((360, 440), dtype=np.uint8)
+    gray[60:300, 100:340] = rng.integers(100, 165, (240, 240), dtype=np.uint8)
+    face = np.zeros_like(gray)
+    face[60:300, 100:340] = 1
+    image = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+    original = quality.score_face(image, face)
+    assert original['score'] > 80
+    assert original['exposure']['under_ratio'] == 0.0
+    blurred = cv2.GaussianBlur(image, (0, 0), 3)
+    bright = np.clip(image.astype(np.float32) * 3, 0, 255).astype(np.uint8)
+    dark = (image.astype(np.float32) * 0.12).astype(np.uint8)
+    for variant, reason in ((blurred, 'blurry'), (bright, 'overexposed'), (dark, 'underexposed')):
+        result = quality.score_face(variant, face)
+        assert result['score'] < original['score']
+        assert reason in result['issues']
+
+
 def test_recommendation_rules_are_explainable():
     from services import recommendation_service as r
 

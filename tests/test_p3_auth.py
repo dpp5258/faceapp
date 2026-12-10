@@ -15,6 +15,7 @@
 import os
 import sys
 
+import cv2
 import numpy as np
 import pytest
 
@@ -239,6 +240,88 @@ def test_idempotent_upload(api):
                   headers={'Authorization': f'Bearer {token}',
                            'Idempotency-Key': 'k-002'})
     assert r3.json()['id'] != r1.json()['id']
+
+
+def test_upload_saves_acne_visual_for_history(api):
+    token = _login(api, 'alice', 'alice123456')
+    headers = {'Authorization': f'Bearer {token}'}
+    db.execute('DROP TABLE assessment_visuals')  # Simulate a database from before the feature.
+    old_id = db.execute("INSERT INTO assessments (user_id) VALUES (1)")
+    assert api.get(f'/api/assessments/{old_id}', headers=headers).json().get('visuals') is None
+
+    response = api.post('/api/assessments',
+                        files={'image': ('face.png', _img_bytes(), 'image/png')},
+                        headers={**headers, 'Idempotency-Key': 'acne-visual-history'})
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    acne = payload['visuals']['acne']
+    assert payload['visuals']['capture_quality'] == payload['quality_report']
+    assert 0 <= payload['visuals']['photo_quality']['score'] <= 100
+    width, height = acne['size']
+    assert width > 0 and height > 0
+    assert len(acne['face_outline']) >= 3
+    assert acne['regions']
+    for region in acne['regions'].values():
+        left, top, crop_width, crop_height = region['bounds']
+        assert crop_width > 0 and crop_height > 0
+        assert 0 <= left < left + crop_width <= width
+        assert 0 <= top < top + crop_height <= height
+        assert all(left <= x < left + crop_width and top <= y < top + crop_height
+                   for x, y in region['spots'])
+
+    record_id = payload['id']
+    stored = api.get(f'/api/assessments/{record_id}', headers=headers)
+    assert stored.status_code == 200
+    assert stored.json()['visuals'] == payload['visuals']
+    assert api.get(f'/api/assessments/{record_id}/image', headers=headers).status_code == 200
+    other = _login(api, 'bob', 'bob123456')
+    assert api.get(f'/api/assessments/{record_id}',
+                   headers={'Authorization': f'Bearer {other}'}).status_code == 404
+    for kind in ('redness', 'texture', 'brightness', 'brightness_full'):
+        assert payload['visuals'][kind]['bounds']
+        url = f'/api/assessments/{record_id}/visuals/{kind}'
+        asset = api.get(url, headers=headers)
+        assert asset.status_code == 200
+        assert asset.headers['content-type'].startswith('image/')
+        assert len(asset.content) > 100
+        assert api.get(url, headers={'Authorization': f'Bearer {other}'}).status_code == 404
+
+    full_url = f'/api/assessments/{record_id}/visuals/brightness_full'
+    full_brightness = api.get(full_url, headers=headers).content
+    local_brightness = api.get(f'/api/assessments/{record_id}/visuals/brightness', headers=headers).content
+    assert full_brightness != local_brightness
+    assert payload['visuals']['brightness_full']['bounds'] == payload['visuals']['brightness']['bounds']
+    assert payload['visuals']['brightness_full']['scale_max'] == payload['visuals']['brightness']['scale_max']
+    # Older records have the same face geometry and photo, but no stored full-face picture.
+    db.execute(
+        "DELETE FROM assessment_visual_assets WHERE assessment_id = ? AND kind = 'brightness_full'",
+        (record_id,),
+    )
+    rebuilt = api.get(full_url, headers=headers)
+    assert rebuilt.status_code == 200
+    assert rebuilt.content == full_brightness
+
+    overlay_url = f'/api/assessments/{record_id}/visuals/redness_overlay'
+    assert payload['visuals']['redness_overlay']['bounds'] == payload['visuals']['redness']['bounds']
+    for preexisting in (False, True):
+        if preexisting:
+            db.execute(
+                "DELETE FROM assessment_visual_assets WHERE assessment_id = ? AND kind = 'redness_overlay'",
+                (record_id,),
+            )
+        overlay = api.get(overlay_url, headers=headers)
+        assert overlay.status_code == 200
+        assert overlay.headers['content-type'] == 'image/png'
+        pixels = cv2.imdecode(np.frombuffer(overlay.content, np.uint8), cv2.IMREAD_UNCHANGED)
+        assert pixels.shape[2] == 4
+        assert tuple(pixels.shape[1::-1]) == tuple(payload['visuals']['redness']['size'])
+        mask = pixels[..., 3] > 0
+        assert mask.any() and not mask.all()
+        assert (pixels[mask, :3] == [65, 27, 221]).all()
+    assert api.get(overlay_url, headers={'Authorization': f'Bearer {other}'}).status_code == 404
+    assert api.delete(f'/api/assessments/{record_id}', headers=headers).status_code == 200
+    assert db.query_one('SELECT * FROM assessment_visuals WHERE assessment_id = ?', (record_id,)) is None
+    assert db.query_one('SELECT * FROM assessment_visual_assets WHERE assessment_id = ?', (record_id,)) is None
 
 
 # ══════════════════════════════════════════════════════════

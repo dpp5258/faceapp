@@ -23,7 +23,7 @@
 ```
 
 映射规则（`analyzer.calculate_score`）：`good` 一端得 100，`bad` 一端得 0，中间线性，两端截断。
-所以 **50 分 ≈ 人群百分位中位**，分数有统计含义，不再是"手填理想值"。
+50 分对应两个锚点的中点。样本中位数由标定文件的 `median` 字段单独记录。
 
 ---
 
@@ -87,5 +87,8 @@ python scripts/schema_check.py
 | cv-1.3.0 | 锚点改用**人群分布**（p10/p90），不再需要 K 旋钮 |
 | cv-1.4.0 | **区域掩膜扣掉嘴唇**（嘴唇又红又暗命中痘痘/泛红判据，导致下巴痘痘分恒为 0）；锚点随之重标定 |
 
-改动后的验收：`tests/fixtures/baselines/baseline_v6_cv140.json` 是 cv-1.4.0 的冻结基线，
-`tests/test_p2_services.py::test_service_score_matches_frozen_baseline` 会比对它。
+| cv-1.5.0 / cv-1.5.1 | 更新四个评分区域，新增独立鼻区并修正左颊边界；重新标定 |
+| cv-1.6.0 | 排除饱和高光，痘痘和泛红使用连续像素权重，毛孔使用细纹理与较粗纹理的响应比；重新标定 |
+
+当前冻结基线为 `tests/fixtures/baselines/baseline_v9_cv160.json`。
+标定后的分数随算法版本保存。Web 趋势只比较同一口径的记录。

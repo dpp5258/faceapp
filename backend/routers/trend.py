@@ -37,6 +37,7 @@ def trend(
     days: Optional[int] = Query(
         None, ge=1, le=3650,
         description="只看最近 N 天；不传表示全部时间"),
+    algorithm_version: Optional[str] = Query(None, min_length=1, max_length=128),
     user: dict = Depends(current_user),
 ):
     """趋势的唯一真源。
@@ -53,4 +54,4 @@ def trend(
 
     `reason` 是**直接可展示的中文**，客户端不要自己再拼文案。
     """
-    return history_service.trend_report(user['id'], days=days)
+    return history_service.trend_report(user['id'], days=days, algorithm_version=algorithm_version)

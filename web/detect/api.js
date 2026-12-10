@@ -157,24 +157,38 @@
     return request(q).then(function (r) { return r.data; });
   }
 
+  function trend(version) {
+    var query = version ? '?algorithm_version=' + encodeURIComponent(version) : '';
+    return request('/api/trend' + query).then(function (r) { return r.data; });
+  }
+
+  function assessment(recordId) {
+    return request('/api/assessments/' + recordId).then(function (r) { return r.data; });
+  }
+
+  function reportUrl(recordId) {
+    return '/web/analysis.html?record=' + encodeURIComponent(recordId);
+  }
+
   /**
    * 取原图。**必须带 Bearer**，所以不能直接 <img src>，得先 fetch 成 blob。
    * 已取过的 id 缓存 blob URL，避免重复下载。
    */
   var imageCache = {};
-  function imageUrl(recordId) {
-    if (imageCache[recordId]) return Promise.resolve(imageCache[recordId]);
+  function imageUrl(recordId, kind) {
+    var path = '/api/assessments/' + recordId + (kind ? '/visuals/' + kind : '/image');
+    if (imageCache[path]) return Promise.resolve(imageCache[path]);
     if (!state.base) return Promise.reject(new ApiError(0, 'NO_BASE', '没有可用的后端地址'));
     var headers = state.token ? { Authorization: 'Bearer ' + state.token } : {};
-    return fetch(state.base + '/api/assessments/' + recordId + '/image', { headers: headers })
+    return fetch(state.base + path, { headers: headers })
       .then(function (res) {
         if (!res.ok) throw new ApiError(res.status, 'IMAGE_FAIL',
-          '原图加载失败（HTTP ' + res.status + '）');
+          '报告图片加载失败（HTTP ' + res.status + '）');
         return res.blob();
       })
       .then(function (blob) {
         var url = URL.createObjectURL(blob);
-        imageCache[recordId] = url;
+        imageCache[path] = url;
         return url;
       });
   }
@@ -202,7 +216,7 @@
     // 上传校验（assessment 路由）
     BAD_EXT: '只支持 JPG / PNG / WebP。',
     EMPTY_FILE: '文件是空的。',
-    IMAGE_TOO_LARGE: '图片体积超过上限（10 MB）。',
+    IMAGE_TOO_LARGE: '图片体积超过上限（8 MB）。',
     IMAGE_TOO_LARGE_DIM: '图片像素过大（长边上限 8000）。',
     NO_IMAGES: '至少需要一张图片。',
     TOO_MANY_IMAGES: '一次最多 8 帧。',
@@ -234,6 +248,9 @@
     logout: logout,
     assess: assess,
     history: history,
+    trend: trend,
+    assessment: assessment,
+    reportUrl: reportUrl,
     imageUrl: imageUrl,
     friendly: friendly,
     uuid: uuid

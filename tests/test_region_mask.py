@@ -38,7 +38,7 @@ sys.path.insert(0, BASE_DIR)
 cv2 = pytest.importorskip('cv2')
 
 from features.skin_analysis.analyzer import (           # noqa: E402
-    LIP_LANDMARKS, create_face_region_masks,
+    LIP_LANDMARKS, REGION_LANDMARKS, create_face_region_masks,
 )
 from features.skin_analysis.config import MIN_REGION_PIXELS   # noqa: E402
 from services import assessment_service as svc                # noqa: E402
@@ -103,6 +103,39 @@ def test_all_four_regions_present(detector):
         for name, rid in REGION_ID.items():
             n = int(np.count_nonzero(mask == rid))
             assert n >= MIN_REGION_PIXELS, f'{os.path.basename(path)}: {name} 只有 {n} 像素'
+
+
+def test_nose_has_its_own_mask_without_covering_the_eyes(detector):
+    pts, mask, _, _ = _masks_for(_fixture_paths()[0], detector)
+    nose_x, nose_y = pts[1]  # 鼻尖应落在独立的鼻区
+    assert mask[nose_y, nose_x] == 5
+    for eye_id in (33, 263):
+        x, y = pts[eye_id]
+        assert mask[y, x] != 1, '额头掩膜覆盖到了眼角'
+
+
+def test_crossed_boundary_leaves_only_that_region_missing():
+    pts = np.zeros((478, 2), dtype=np.int32)
+    # 按模板填写四个不同坐标，其余点与第四点同像素。
+    forehead = list(REGION_LANDMARKS[1])
+    chin = list(REGION_LANDMARKS[4])
+    pts[forehead] = (65, 10)
+    pts[forehead[:3]] = [(10, 10), (80, 50), (10, 50)]
+    pts[chin] = (10, 95)
+    pts[chin[:3]] = [(10, 65), (70, 65), (70, 95)]
+    mask = create_face_region_masks(pts, 100, 100)
+    assert not np.any(mask == 1)
+    assert mask[80, 40] == 4
+
+
+def test_left_cheek_ignores_folded_vertex_near_nose():
+    pts = np.zeros((478, 2), dtype=np.int32)
+    pts[list(REGION_LANDMARKS[3])] = (35, 75)
+    pts[[452, 451, 450, 355, 350, 277]] = [
+        (30, 20), (80, 20), (80, 75), (35, 75), (25, 12), (30, 55),
+    ]
+    mask = create_face_region_masks(pts, 100, 100)
+    assert mask[40, 50] == REGION_ID['left_cheek']
 
 
 def test_cheeks_unaffected_by_lip_removal(detector):

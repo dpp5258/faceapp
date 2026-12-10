@@ -1,0 +1,119 @@
+:root {
+  color-scheme: light;
+  --paper: #eef3ef;
+  --surface: #fbfdfb;
+  --ink: #213d35;
+  --muted: #526a61;
+  --line: #cddbd3;
+  --accent: #246957;
+  font: 16px/1.55 system-ui, "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+a { color: inherit; }
+button, input { font: inherit; }
+:focus-visible { outline: 3px solid #2575a1; outline-offset: 3px; }
+
+.report-shell { width: min(1140px, calc(100% - 48px)); margin: 0 auto; padding: 28px 0 32px; }
+.report-header { display: grid; gap: 5px; padding: 5px 0 24px; }
+.report-back { width: fit-content; min-height: 30px; color: var(--accent); font-size: 14px; text-decoration: none; }
+.report-back:hover { text-decoration: underline; }
+.report-header h1 { margin: 0; font-size: clamp(27px, 3.2vw, 40px); line-height: 1.22; font-weight: 680; letter-spacing: -.035em; }
+.report-record, .report-secondary, .report-footer, .detect-acne-status { margin: 0; color: var(--muted); font-size: 14px; }
+.report-notice { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+
+.report-tabs { display: flex; flex-wrap: wrap; gap: 4px 13px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+.report-tabs a { min-height: 44px; display: inline-flex; align-items: center; padding: 7px 10px; border-bottom: 3px solid transparent; color: var(--muted); font-size: 15px; text-decoration: none; }
+.report-tabs a:hover { color: var(--accent); }
+.report-tabs a[aria-current="page"] { color: var(--accent); border-color: var(--accent); font-weight: 650; }
+
+.report-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); gap: 18px; align-items: start; }
+.report-map, .report-summaries, .report-detail { min-width: 0; padding: 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+.report-shell h2 { margin: 0; line-height: 1.3; font-size: 21px; font-weight: 650; }
+.report-portrait { margin: 14px 0 12px; display: grid; justify-items: center; align-items: center; min-height: 175px; border-radius: 12px; background: #e7efeb; overflow: hidden; }
+.report-portrait:empty { display: none; }
+.report-portrait svg, .report-portrait img { display: block; width: 100%; height: clamp(235px, 41vh, 390px); object-fit: contain; }
+.report-face-outline { fill: #d2ded8; stroke: #6b867d; stroke-width: 1; }
+.report-face-photo { opacity: .76; pointer-events: none; }
+.report-face-zone { fill: var(--zone-fill); fill-opacity: .33; stroke: var(--zone-edge); stroke-width: 1.3; cursor: pointer; }
+.report-face-zone.is-active, .report-face-zone:hover { fill-opacity: .55; stroke-width: 3; }
+.report-face-zone.is-muted { fill-opacity: .18; }
+[data-region="forehead"] { --zone-fill: #edb84f; --zone-edge: #a46d13; }
+[data-region="right_cheek"] { --zone-fill: #63c3a3; --zone-edge: #227655; }
+[data-region="left_cheek"] { --zone-fill: #89b8e7; --zone-edge: #30688f; }
+[data-region="nose"] { --zone-fill: #bf9be2; --zone-edge: #795699; }
+[data-region="chin"] { --zone-fill: #e79982; --zone-edge: #a45d50; }
+.report-regions, .detect-acne-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.report-regions button, .detect-acne-controls button {
+  min-height: 38px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); font-size: 13px; cursor: pointer;
+}
+.report-regions button:not([data-region="all"])::before {
+  content: ""; display: inline-block; width: 8px; height: 8px;
+  margin-inline-end: 6px; border-radius: 50%; background: var(--zone-edge);
+}
+.report-regions button[aria-pressed="true"], .detect-acne-controls button[aria-pressed="true"] {
+  border-color: var(--accent); background: #e2efe8; color: #145a47; font-weight: 650;
+}
+.report-map .report-secondary:not(:empty) { margin-top: 10px; }
+
+.report-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 13px; }
+.report-section-heading p { margin: 0; color: var(--muted); font-size: 14px; }
+.report-card-list { border-top: 1px solid var(--line); }
+.report-card {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  min-height: 83px; padding: 14px 6px; border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+.report-card:hover { background: #edf5ef; }
+.report-card h3 { margin: 0; font-size: 16px; font-weight: 650; }
+.report-card p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.report-card > span { color: var(--accent); font-size: 20px; }
+.report-legacy-scores { margin-top: 14px; color: var(--muted); font-size: 14px; }
+.report-legacy-scores summary { width: fit-content; cursor: pointer; }
+.report-legacy-scores dl { color: var(--ink); }
+
+.report-detail h2 { margin-bottom: 15px; }
+.report-reading { margin: 0 0 8px; color: var(--ink); font-size: 16px; }
+.report-quality-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; max-width: 410px; margin: 12px 0; }
+.report-quality-list dd { margin: 0; }
+.report-image-title { margin: 20px 0 10px; font-size: 17px; font-weight: 650; }
+.report-image-view { color: var(--muted); }
+.report-raster-controls { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 8px; }
+.report-raster-canvas { display: block; width: min(100%, 620px); height: auto; max-height: 500px; min-height: 140px; border-radius: 12px; background: #e7efeb; }
+.report-raster-canvas.is-transparent { background: transparent; }
+.report-raster-outline { fill: none; stroke: #48b9a6; stroke-width: 1.6; }
+.report-raster-status { margin-top: 8px; }
+.report-scale { display: flex; max-width: 420px; justify-content: space-between; gap: 12px; margin: 10px 0 0; padding-top: 10px; position: relative; color: var(--muted); font-size: 13px; }
+.report-scale::before { position: absolute; inset: 0 0 auto; height: 6px; content: ""; border-radius: 4px; }
+.report-scale-redness::before { background: linear-gradient(90deg, #f5e8e9, #d83b62); }
+.report-scale-brightness::before { background: linear-gradient(90deg, #c9eff0, #64c8d8, #2f8ec0, #345bac, #3d2580); }
+.report-detail [data-acne-detail] { max-width: 620px; }
+.detect-acne-toggle { display: flex; align-items: center; gap: 7px; width: fit-content; min-height: 38px; margin: 6px 0; font-size: 14px; cursor: pointer; }
+.detect-acne-toggle input { accent-color: var(--accent); }
+.detect-acne-viewport { display: block; width: 100%; height: clamp(240px, 52vh, 510px); border-radius: 12px; background: #e7efeb; overflow: hidden; }
+.detect-acne-outline { fill: none; stroke: #344c46; stroke-width: 1.2; pointer-events: none; }
+.detect-acne-region-outline { fill: none; stroke: #53b6a7; stroke-width: 1.35; }
+.detect-acne-region-outline.is-target { fill: transparent; cursor: pointer; }
+.detect-acne-dot-halo { fill: none; stroke: #fff; stroke-width: 9; pointer-events: none; }
+.detect-acne-dot { fill: none; stroke: #2475b7; stroke-width: 6; pointer-events: none; }
+.detect-acne-status { margin-top: 8px; }
+.report-footer { margin-top: 16px; }
+
+@media (max-width: 790px) {
+  .report-shell { width: calc(100% - 28px); padding-top: 16px; }
+  .report-header { padding-bottom: 15px; }
+  .report-overview { grid-template-columns: 1fr; gap: 12px; }
+  .report-map, .report-summaries, .report-detail { padding: 16px; }
+  .report-tabs { gap: 0 4px; margin-bottom: 12px; }
+  .report-tabs a { padding-inline: 7px; }
+  .report-card { min-height: 72px; }
+}
+
+@media (pointer: coarse) {
+  .report-regions button, .detect-acne-controls button, .detect-acne-toggle { min-height: 44px; }
+}

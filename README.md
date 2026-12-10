@@ -27,7 +27,7 @@
 
 | 标准 | 落在哪 |
 |---|---|
-| 分数由锚点映射算出，不是拍脑袋的系数 | `calibration.json`（人群 p10/p90，3,863 张样本标定） |
+| 分数由锚点映射算出，不是拍脑袋的系数 | `calibration.json`（人群 p10/p90，3,180 张有效样本标定） |
 | 改任何指标口径都必须升版本 + 重新标定 | `features/skin_analysis/config.py:47` + `CALIBRATION_NOTES.md` |
 | 只有口径五项一致的数据才画在同一条趋势线上 | `history_service.TREND_PROTOCOL_FIELDS` |
 | 连拍逐项取中位数降噪，任意一帧多脸则整组拒绝 | `assessment_service.analyze_burst` |
@@ -38,9 +38,9 @@
 
 | 缺陷 | 现状 | 目标 |
 |---|---|---|
-| 同人综合分极差 | 超出目标（`xfail`） | ≤ 2.0 |
-| 亮度扰动鲁棒性 | 平均 ≈4.6 | ≤ 2.0 |
-| 痘痘同人相对极差 | **99.4%**（同人两次能差一倍） | 未设断言 |
+| 同人综合分极差 | 25.4 分（本地 12 张） | ≤ 2.0 |
+| 亮度扰动鲁棒性 | 平均极差 7.50 分（本地 6 张） | ≤ 2.0 |
+| 毛孔原始值相对极差 | 9.9%（本地 12 张） | ≤ 70% |
 
 <p>
 <img alt="Python" src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white">
@@ -156,7 +156,7 @@ faceapp/
 │   ├── backup.py                      备份 / 恢复
 │   └── set_ai_key.py                  交互式写 Key（getpass）
 │
-├── tests/                      3,974   16 个测试文件 + 2 个夹具/工具（180 passed / 2 xfailed）
+├── tests/                             自动化测试与回归基线
 ├── docs/                              设计与实施文档（见文档索引）
 ├── databases/                         运行库（已 gitignore）
 ├── uploads/                           用户原图（已 gitignore）
@@ -198,9 +198,9 @@ faceapp/
 | 泛红 `red` | 0.20 | | 左颊 `left_cheek` | 0.30 |
 | 均匀度 `even` | 0.20 | | 下巴 `chin` | 0.15 |
 
-**锚点不是手填的**：`scripts/calibrate.py` 从外部数据集的 3,863 张样本取各指标 p10/p90，
-写进 `calibration.json`。所以 **50 分 ≈ 人群中位数**。
-`ALGORITHM_VERSION = "cv-1.4.0"` —— **任何影响分数的改动都必须先升版本、再重标定**，
+**锚点不是手填的**：`scripts/calibrate.py` 从外部数据集的 3,180 张有效样本取各指标 p10/p90，
+写进 `calibration.json`。50 分对应两个锚点的中点。
+`ALGORITHM_VERSION = "cv-1.6.0"` —— **任何影响分数的改动都必须先升版本、再重标定**，
 见 `features/skin_analysis/CALIBRATION_NOTES.md`。
 
 ### 3. 趋势口径
@@ -214,7 +214,7 @@ faceapp/
 | `quality_flag` | 质量标记 |
 
 同口径不足 `TREND_MIN_POINTS = 3` 条时**不出图**，而是返回一条能看懂的原因
-（"最新记录的口径是「算法 cv-1.4.0 · 分析长边 580 · 1 帧」，同口径只有 1 条"），
+（"最新记录的口径是「算法 cv-1.6.0 · 分析长边 580 · 1 帧」，同口径只有 1 条"），
 而不是拉一条误导性的两点直线。
 
 ### 4. 护肤建议（双模）
@@ -344,7 +344,7 @@ pip install -r requirements.txt
 | 缺的 | 为什么 | 影响 |
 |---|---|---|
 | `tests/fixtures/same_person/` 真人照片 | 隐私 + 体积，`.gitignore` 挡住 | 依赖它的测试**自动 skip**（本地与 CI 都是） |
-| 标定数据集（3,863 张） | 同上 | 只能用现成锚点打分；**改口径要重标定时才需要**，见 `CALIBRATION_NOTES.md` |
+| 标定数据集 | 同上 | 只能用现成锚点打分；**改口径要重标定时才需要**，见 `CALIBRATION_NOTES.md` |
 
 ### 2. 配置 AI（可选）
 
@@ -385,8 +385,8 @@ python -m pytest tests/ -q
 
 | 项 | 结果 |
 |---|---|
-| 本地（有真人样本） | **180 passed / 2 xfailed** |
-| 新克隆 / CI（无样本、无 `.env`） | **138 passed / 44 skipped，仍然 0 失败** |
+| 本地（有真人样本） | **203 passed / 2 xfailed** |
+| 新克隆 / CI（无本地照片） | 依赖本地照片的用例自动跳过 |
 
 **CI**：`.github/workflows/ci.yml` 在 push / PR 到 `develop`、`main` 时跑 pytest。
 
@@ -394,8 +394,8 @@ python -m pytest tests/ -q
 
 | 测试 | 目标 | 现状 |
 |---|---|---|
-| `test_intra_person_skin_score_noise` | 同一人 10 张照片综合分极差 ≤ 2.0 | 未达标 |
-| `test_brightness_robustness` | 亮度 ±20% 扰动后综合分平均极差 ≤ 2.0 | 约 4.6 |
+| `test_intra_person_skin_score_noise` | 同一人多张照片综合分极差 ≤ 2.0 | 未达标 |
+| `test_brightness_robustness` | 亮度 ±20% 扰动后综合分平均极差 ≤ 2.0 | 7.50 分 |
 
 ---
 

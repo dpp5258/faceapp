@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>皮肤分析报告 · 肌肤小岛</title>
+  <link rel="stylesheet" href="detect/analysis.css">
+  <script defer src="detect/api.js"></script>
+  <script defer src="detect/acne.js"></script>
+  <script defer src="detect/report-raster.js"></script>
+  <script defer src="detect/analysis.js"></script>
+</head>
+<body>
+  <main class="report-shell">
+    <header class="report-header">
+      <a class="report-back" href="/web/">← 返回小岛</a>
+      <h1>皮肤分析报告</h1>
+      <p class="report-record" data-record-meta hidden></p>
+    </header>
+
+    <p class="report-notice" data-report-status role="status">正在读取分析报告…</p>
+    <div data-report-content hidden>
+      <nav class="report-tabs" aria-label="报告页面">
+        <a href="#overview" data-report-tab="overview">总览</a>
+        <a href="#acne" data-report-tab="acne">痘痘</a>
+        <a href="#redness" data-report-tab="redness">泛红</a>
+        <a href="#texture" data-report-tab="texture">脸部纹理</a>
+        <a href="#quality" data-report-tab="quality">照片质量</a>
+      </nav>
+
+      <section class="report-overview" data-panel="overview" aria-labelledby="overview-title" hidden>
+        <div class="report-map">
+          <h2 id="overview-title">面部分区</h2>
+          <div class="report-portrait" data-face-map></div>
+          <div class="report-regions" data-region-controls role="group" aria-label="选择面部分区"></div>
+          <p class="report-secondary" data-region-status role="status"></p>
+        </div>
+        <div class="report-summaries">
+          <div class="report-section-heading">
+            <h2>检测摘要</h2>
+            <p data-selected-area>全脸</p>
+          </div>
+          <div class="report-card-list">
+            <a class="report-card" href="#acne" data-report-card="acne">
+              <div><h3>痘痘</h3><p data-summary="acne"></p></div><span aria-hidden="true">→</span>
+            </a>
+            <a class="report-card" href="#redness" data-report-card="redness">
+              <div><h3>泛红</h3><p data-summary="redness"></p></div><span aria-hidden="true">→</span>
+            </a>
+            <a class="report-card" href="#texture" data-report-card="texture">
+              <div><h3>脸部纹理</h3><p data-summary="texture"></p></div><span aria-hidden="true">→</span>
+            </a>
+            <a class="report-card" href="#quality" data-report-card="quality">
+              <div><h3>照片质量</h3><p data-summary="quality"></p></div><span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <details class="report-legacy-scores" data-legacy-scores hidden>
+            <summary>查看原版评分</summary>
+            <dl class="report-quality-list"></dl>
+          </details>
+        </div>
+      </section>
+
+      <section class="report-detail" data-panel="acne" aria-labelledby="acne-title" hidden>
+        <h2 id="acne-title">痘痘点位</h2>
+        <div data-acne-detail></div>
+      </section>
+
+      <section class="report-detail" data-panel="redness" aria-labelledby="redness-title" hidden>
+        <h2 id="redness-title">全脸泛红</h2>
+        <p class="report-reading" data-detail-reading="redness"></p>
+        <div class="report-image-view" data-raster="redness"></div>
+        <div class="report-scale report-scale-redness" data-legend="redness" hidden>
+          <span>相对红度较低</span><span>相对红度较高</span>
+        </div>
+      </section>
+
+      <section class="report-detail" data-panel="texture" aria-labelledby="texture-title" hidden>
+        <h2 id="texture-title">脸部纹理</h2>
+        <p class="report-reading" data-detail-reading="texture"></p>
+        <div class="report-image-view" data-raster="texture"></div>
+      </section>
+
+      <section class="report-detail" data-panel="quality" aria-labelledby="quality-title" hidden>
+        <h2 id="quality-title">照片质量</h2>
+        <div data-quality-detail></div>
+        <h3 class="report-image-title">亮度差异图</h3>
+        <div class="report-image-view" data-raster="brightness"></div>
+        <div class="report-scale report-scale-brightness" data-legend="brightness" hidden>
+          <span>亮度变化较小</span><span>亮度变化较大</span>
+        </div>
+      </section>
+
+      <footer class="report-footer">图像分析结果供日常观察参考。</footer>
+    </div>
+  </main>
+</body>
+</html>

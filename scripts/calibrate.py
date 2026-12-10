@@ -47,9 +47,10 @@ OUT_PATH = os.path.join(BASE_DIR, 'features', 'skin_analysis', 'calibration.json
 
 
 def face_level_raws(img, detector) -> dict:
-    """一张图 → 四项指标的全脸加权原始值（按区域权重，只统计有效区域）。"""
-    pts, h, w = A.get_landmarks(img, detector)
-    if pts is None:
+    """按实际分析流程取原始值，只使用单人、四个评分区域完整的照片。"""
+    img, _ = svc.prepare_image(img)
+    pts, h, w, face_count = A.detect_faces(img, detector)
+    if pts is None or face_count != 1:
         return {}
     mask = A.create_face_region_masks(pts, h, w)
     if mask is None:
@@ -61,11 +62,9 @@ def face_level_raws(img, detector) -> dict:
         num, den = 0.0, 0.0
         for region, weight in REGION_WEIGHTS.items():
             cell = res.get(region, {})
-            if '无效' in cell:
-                continue
             v = cell.get(raw_name)
-            if v is None:
-                continue
+            if '无效' in cell or v is None:
+                return {}
             num += float(v) * weight
             den += weight
         if den > 0:
@@ -172,9 +171,8 @@ def main():
         'source': f'{args.dir} ({len(rows)} 张四区域完整样本)',
         'confidence': label,
         'mode': mode,
-        'note': ('人群模式：good/bad 取样本 p10/p90，分数≈人群百分位（50≈人群中间）。'
-                 '样本量足够但**不含同人多时段**，因此不能用于验证趋势，'
-                 '只能用于让分数跨人可解释。'
+        'note': ('good/bad 取参考照片原始值的 p10/p90，分别映射到 100/0 分，中间线性插值。'
+                 '这是样本相对评分。趋势稳定性需要同人多时段样本另行验证。'
                  if mode == 'population-p10/p90' else
                  '单人体模式：锚点来自同一人的测量噪声，只能做"同人相对比较"。'),
         'percentiles': {'good': args.p_good, 'bad': args.p_bad},

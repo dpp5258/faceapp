@@ -38,16 +38,17 @@ python web/build.py
 |---|---|
 | 小岛 | 拖动旋转、滚轮缩放、双指缩放、海浪、阳光、气球、动物动画 |
 | 首页 | 自述肤质、关注方向、护理日记、肌肤档案、最近检测计数 |
-| **医院（检测）** | **真实**：登录 → 选照片 → 上传 → 后端算分 → 报告 → 我的记录 |
+| **医院（检测）** | 登录 → 选照片 → 上传 → 分析报告 → 我的记录与皮肤趋势 |
 | 摊位 | 面相分析展示入口、吃苹果小游戏（这两块仍是原型，见下） |
 
 ### 检测流程（已接后端）
 
 1. **登录**：`POST /api/user/login` → 令牌存 `sessionStorage`（关标签页即失效）
-2. **上传**：`POST /api/assessments`（表单含 `image` / `gender` / `source`，带 `Idempotency-Key`）
+2. **上传**：`POST /api/assessments`（JPG / PNG / WebP，最大 8 MB，带 `Idempotency-Key`）。原图保存在服务端，可从历史查看，删除记录时一并清理。
 3. **报告**：综合分、四项指标条、四个区域、拍摄质量检查、算法版本与耗时
 4. **原图**：`GET /api/assessments/{id}/image` —— 需 Bearer 头，所以是 fetch 成 blob 再显示，不能直接 `<img src>`
-5. **记录**：`GET /api/assessments` 分页列表，带缩略图
+5. **记录**：`GET /api/assessments` 分页列表，带缩略图和报告入口。
+6. **趋势**：`GET /api/trend` 默认使用最新合格记录的口径，可按算法版本切换；每张图只使用同口径记录，至少三条才显示折线。
 
 `gender` 与 `source`（`pc` / `mobile`）都会写进记录，其中 `capture_source` 是趋势曲线的分组口径之一。
 
@@ -85,6 +86,5 @@ python web/build.py
 - `index.html` 是 700 KB 单文件（Three.js 内联），改一行都会产生整文件 diff。
   要改这个行为得把 `three.min.js` 改成外链，需要同步改 `enhance.py`。
 - 没有做 AI 护肤建议（后端有 SSE 接口，但 `EventSource` 不能带 Bearer 头，要改成 fetch 流式读取）。
-- 没有历史趋势图（后端 `GET /api/trend` 已就绪）。
 
 后续接口对接应遵循仓库 `CONTRIBUTING.md`，检测算法与业务仍由现有后端负责。

@@ -24,7 +24,7 @@ import time
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from backend import config
@@ -312,7 +312,7 @@ def list_assessments(
 
 @router.get("/{record_id}", summary="单条详情（归属校验）")
 def get_assessment(record_id: int, user: dict = Depends(current_user)):
-    data = history_service.get_assessment_owned(record_id, user['id'])
+    data = history_service.get_assessment_owned(record_id, user['id'], include_visuals=True)
     if data is None:
         # 不区分"不存在"与"不是你的"，避免泄露记录是否存在
         raise _err(404, 'NOT_FOUND', '记录不存在')
@@ -328,6 +328,17 @@ def get_image(record_id: int, user: dict = Depends(current_user)):
     if not os.path.exists(full):
         raise _err(404, 'FILE_MISSING', '图片文件已丢失')
     return FileResponse(full)
+
+
+@router.get("/{record_id}/visuals/{kind}", summary="检测报告图（归属校验）")
+def get_visual_asset(record_id: int, kind: str, user: dict = Depends(current_user)):
+    if kind not in ('redness', 'redness_overlay', 'texture', 'brightness', 'brightness_full'):
+        raise _err(404, 'NOT_FOUND', '该报告图不存在')
+    image = history_service.visual_asset_owned(record_id, user['id'], kind)
+    if image is None:
+        raise _err(404, 'NOT_FOUND', '该报告图不存在')
+    media_type = 'image/png' if kind == 'redness_overlay' else 'image/webp'
+    return Response(content=image, media_type=media_type, headers={'Cache-Control': 'private, no-store'})
 
 
 @router.delete("/{record_id}", summary="删除我的一条记录（归属校验）")

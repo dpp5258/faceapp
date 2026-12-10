@@ -182,6 +182,29 @@ def test_protocol_follows_latest_eligible(api):
     assert all(p['algorithm_version'] == 'cv-1.3.0' for p in d['points'])
 
 
+def test_explicit_version_selects_its_own_protocol(api):
+    for days_ago in (8, 9, 10):
+        _insert(api.dbp, api.alice_id, days_ago=days_ago, version='cv-old')
+    _insert(api.dbp, api.alice_id, days_ago=11, version='cv-old', edge=1080)
+    _insert(api.dbp, api.alice_id, version='cv-new')
+    _insert(api.dbp, api.bob_id, version='cv-private')
+
+    latest = _trend(api)
+    assert latest['status'] == 'insufficient_data'
+    assert latest['available_versions'] == ['cv-new', 'cv-old']
+
+    older = _trend(api, algorithm_version='cv-old')
+    assert older['status'] == 'ok'
+    assert older['protocol']['algorithm_version'] == 'cv-old'
+    assert len(older['points']) == 3
+    assert all(p['algorithm_version'] == 'cv-old' and p['analysis_edge'] == 1200
+               for p in older['points'])
+
+    unavailable = _trend(api, algorithm_version='cv-private')
+    assert unavailable['status'] == 'no_eligible'
+    assert unavailable['points'] == []
+
+
 def test_frame_count_splits_protocol(api):
     """单帧与 3 帧中位数是两个估计量，不能画在同一条线上。"""
     for i in range(3):
@@ -217,6 +240,16 @@ def test_partial_is_excluded(api):
     d = _trend(api, days=3650)
     assert d['counts']['eligible'] == 1, 'partial 记录不该算作趋势合格'
     assert d['status'] == 'insufficient_data'
+
+
+def test_records_missing_any_score_are_excluded(api):
+    for field in ('skin_score', 'acne_score', 'pore_score', 'redness_score', 'uniform_score'):
+        record_id = _insert(api.dbp, api.alice_id)
+        db.execute(f'UPDATE assessments SET {field} = NULL WHERE id = ?', (record_id,), path=api.dbp)
+
+    report = _trend(api)
+    assert report['status'] == 'no_eligible'
+    assert report['counts']['eligible'] == 0
 
 
 def test_ai_failed_is_included(api):

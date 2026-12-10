@@ -4,7 +4,7 @@ import subprocess
 import sys
 
 project = Path(__file__).resolve().parent
-subprocess.run([sys.executable, str(project / 'enhance.py')], check=True)
+subprocess.run([sys.executable, '-X', 'utf8', str(project / 'enhance.py')], check=True)
 fragment = (project / 'scene.html').read_text(encoding='utf-8')
 # 网页不依赖作者电脑上的工具或外部 CDN，队友克隆后即可构建。
 document = '''<!doctype html>
