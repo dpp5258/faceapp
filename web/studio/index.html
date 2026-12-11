@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b16">
+  <title>岛民动画工作室 · 肌肤小岛</title>
+  <link rel="stylesheet" href="./studio.css">
+  <script type="module" src="./studio.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="back-link" href="../"><span aria-hidden="true">←</span> 返回小岛</a>
+    <div class="island-name"><span class="island-mark" aria-hidden="true"></span> 肌肤小岛</div>
+  </header>
+  <main>
+    <header class="introduction">
+      <h1>岛民动画工作室</h1>
+      <p>录下你的表情，让喜欢的岛民演成聊天动图。</p>
+    </header>
+    <div class="studio-grid">
+      <section class="stage-card" aria-label="3D 岛民舞台">
+        <div class="stage" id="stage" data-character="bear">
+          <span class="stage-label"><span aria-hidden="true"></span>3D 舞台</span>
+          <span id="stage-mode" class="stage-mode" hidden></span>
+          <div class="stage-art" aria-hidden="true">
+            <span class="stage-light"></span>
+            <span class="stage-halo"></span>
+          </div>
+          <canvas id="islander" role="img" aria-label="3D 岛民 布丁熊"></canvas>
+          <p id="stage-caption" class="stage-caption" aria-hidden="true" hidden></p>
+          <p class="stage-fallback" id="stage-fallback" hidden>当前浏览器无法启动 3D 舞台。请启用图形加速后重新打开。</p>
+        </div>
+        <div class="characters" id="characters" role="group" aria-label="选择 3D 岛民">
+          <button class="character" type="button" data-character="bear" aria-pressed="true">
+            <span class="character-icon bear-icon" aria-hidden="true"></span><span>布丁熊</span>
+          </button>
+          <button class="character" type="button" data-character="cat" aria-pressed="false">
+            <span class="character-icon cat-icon" aria-hidden="true"></span><span>橘猫</span>
+          </button>
+          <button class="character" type="button" data-character="rabbit" aria-pressed="false">
+            <span class="character-icon rabbit-icon" aria-hidden="true"></span><span>垂耳兔</span>
+          </button>
+          <button class="character" type="button" data-character="otter" aria-pressed="false">
+            <span class="character-icon otter-icon" aria-hidden="true"></span><span>海獭</span>
+          </button>
+          <button class="character" type="button" data-character="owl" aria-pressed="false">
+            <span class="character-icon owl-icon" aria-hidden="true"></span><span>雪鸮</span>
+          </button>
+          <button class="character" type="button" data-character="islander" aria-pressed="false">
+            <span class="character-icon portrait-icon" aria-hidden="true"></span><span>阿澈</span>
+          </button>
+          <button class="character" type="button" data-character="islander-woman" aria-pressed="false">
+            <span class="character-icon woman-icon" aria-hidden="true"></span><span>小岚</span>
+          </button>
+        </div>
+        <div class="transport">
+          <div class="transport-buttons">
+            <button id="record" class="record-button" type="button" disabled>
+              <span class="record-icon" aria-hidden="true"></span><span id="record-label">录制 3 秒</span>
+            </button>
+            <button id="replay" class="replay-button" type="button" disabled>
+              <span class="play-icon" aria-hidden="true"></span><span id="replay-label">回放</span>
+            </button>
+          </div>
+          <div class="timeline">
+            <progress id="timeline" value="0" max="3" aria-label="表演进度（秒）"></progress>
+            <span id="timecode" aria-hidden="true">0.0 / 3.0 秒</span>
+          </div>
+        </div>
+        <section class="sticker-editor" aria-labelledby="sticker-title">
+          <div class="sticker-compose">
+            <div class="sticker-heading">
+              <h2 id="sticker-title">制作表情包</h2>
+              <span>3 秒循环 GIF</span>
+            </div>
+            <label for="sticker-caption">台词 <span>选填</span></label>
+            <div class="sticker-input">
+              <input id="sticker-caption" type="text" maxlength="24" enterkeyhint="done" autocomplete="off" placeholder="录制后可编辑台词" disabled>
+              <span id="caption-count" aria-hidden="true">0 / 24</span>
+            </div>
+            <div class="caption-help">
+              <p id="caption-suggestion">录制后，会根据表情动作推荐台词。</p>
+              <button id="use-suggestion" type="button" hidden>使用推荐</button>
+            </div>
+            <button id="make-sticker" class="make-sticker" type="button" disabled>生成 GIF</button>
+            <p id="sticker-status" class="sticker-status" role="status"></p>
+          </div>
+          <figure id="sticker-preview" class="sticker-preview" hidden>
+            <img id="sticker-image" width="116" height="116" alt="岛民表情包动图预览">
+            <figcaption><a id="download-sticker" class="download-sticker" download>下载 GIF</a></figcaption>
+          </figure>
+        </section>
+      </section>
+      <aside class="control-card" aria-labelledby="camera-title">
+        <div class="camera-header">
+          <h2 id="camera-title"><span class="camera-mark" aria-hidden="true"></span> 摄像头</h2>
+          <span id="camera-state" class="state-tag" data-tone="idle">未开启</span>
+        </div>
+        <div class="viewfinder" id="viewfinder">
+          <video id="camera" muted playsinline autoplay aria-label="镜像摄像头预览"></video>
+          <div class="viewfinder-placeholder" id="camera-placeholder" aria-hidden="true"><span></span></div>
+          <div class="viewfinder-guide" aria-hidden="true"></div>
+        </div>
+        <button id="camera-button" class="camera-button" type="button">开启摄像头</button>
+        <p id="status" class="status" role="status">开启摄像头后，请正对镜头完成校准。</p>
+        <div class="moves">
+          <h2>支持的动作</h2>
+          <ul>
+            <li>转头和歪头</li>
+            <li>眨眼、挑眉和视线</li>
+            <li>微笑和张嘴</li>
+          </ul>
+        </div>
+        <p class="privacy">画面和动作只在当前浏览器处理。</p>
+      </aside>
+    </div>
+    <noscript><p>启用 JavaScript 后即可使用动画工作室。</p></noscript>
+  </main>
+</body>
+</html>
