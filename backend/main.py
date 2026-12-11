@@ -9,6 +9,7 @@
     手机打开 http://<电脑IP>:8000/api/ping → 返回 server_ip 等诊断信息
 """
 
+import mimetypes
 import os
 import sys
 from datetime import datetime
@@ -56,6 +57,21 @@ app.include_router(export.router)
 _WEB_DIR = os.path.join(str(Path(__file__).resolve().parent.parent), 'web')
 if os.path.isdir(_WEB_DIR):
     from fastapi.staticfiles import StaticFiles                  # noqa: E402
+
+    # ⚠️ 必须补这一行，否则岛民动画工作室在**后端托管**下一开摄像头就报
+    # 「动作捕捉模型加载失败」——模型文件其实都在（实测 200 + 正确字节数）。
+    #
+    # 原因链：Python 3.9 的 mimetypes 不认 `.mjs`（guess_type 返回 text/plain），
+    # Starlette 的 StaticFiles 直接照发 `Content-Type: text/plain`；而浏览器对
+    # **ES module** 做严格 MIME 校验，类型不是 JS 就拒绝执行。于是
+    #   import('./vendor/mediapipe/vision_bundle.mjs')   ← 摄像头/表情识别
+    #   import('./vendor/gifenc/gifenc.mjs')            ← GIF 导出（Web Worker 里）
+    # 两处都会被拦下。实测 Chrome 报：
+    #   Failed to fetch dynamically imported module: /web/studio/vendor/mediapipe/vision_bundle.mjs
+    #
+    # 用 VSCode Live Server / npx serve 之类预览时它们自己会发 text/javascript，
+    # 所以这个问题只在「按 web/README 推荐的方式，由后端托管打开」时才暴露。
+    mimetypes.add_type('text/javascript', '.mjs')
 
     @app.get('/web/studio/face_landmarker.task', include_in_schema=False)
     def studio_face_landmarker():
