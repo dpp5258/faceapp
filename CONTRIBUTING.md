@@ -75,7 +75,7 @@ TEMP_DIR / MODEL_ASSET_DIR / FACE_LANDMARKER_PATH
 
 ### 2.2 迁移脚本只用于升级**老库**
 
-`scripts/migrate_v2…v7.py` 的作用是把**已有的老数据库**逐版升到当前 schema。
+`scripts/migrate_v2…v8.py` 的作用是把**已有的老数据库**逐版升到当前 schema。
 
 **新环境不需要它们** —— 直接跑：
 
@@ -83,8 +83,10 @@ TEMP_DIR / MODEL_ASSET_DIR / FACE_LANDMARKER_PATH
 python scripts/create_tables.py     # 一步产出最新 schema
 ```
 
-`migrate_all.py` 只串了 v2…v5；v6 是被 `test_p5_burst.py` 单独测的，
-v7 是一次性操作（删遗留表，已执行完）。不要把 `create_tables.py` 换成迁移链。
+`migrate_all.py` 只串了 v2…v5；v6 是被 `test_p5_burst.py` 单独测的；
+v7（删遗留表 `announcements` / `user_posts`）是一次性操作，已执行完并删除；
+v8（新建 `sessions` 表）也不在链上，老库升级时单独跑。
+不要把 `create_tables.py` 换成迁移链。
 
 ---
 

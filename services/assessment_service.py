@@ -109,7 +109,8 @@ def get_detector():
     """懒加载 + 线程安全的 FaceLandmarker 单例（只用 _init_lock）。
 
     调用方必须在进入 `_infer_lock` **之前**调用本函数，否则冷启动会锁死
-    （初始化锁与推理锁已分离，见 docs/问题/Q2.md 与 09-P0实施记录.md）。
+    （初始化锁与推理锁已分离，见 `docs/问题/Q2.md` 与 `09-P0实施记录.md`；
+    两份都随客户端归档移除了，需要时从 git 历史取。）
 
     用 model_asset_buffer 传内存字节：MediaPipe C++ 层在 Windows 上
     无法处理含中文的模型路径，必须绕开文件路径解析。

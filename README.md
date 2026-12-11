@@ -150,7 +150,7 @@ faceapp/
 ├── scripts/                    1,933   运维与数据脚本
 │   ├── create_tables.py               建表（幂等）
 │   ├── create_user.py                 建账号（--random-password 不回显）
-│   ├── migrate_v2…v7.py               逐版迁移（**仅老库升级**，新环境用 create_tables）
+│   ├── migrate_v2…v8.py               逐版迁移（**仅老库升级**，新环境用 create_tables；v7 已删）
 │   ├── schema_check.py                实库 vs 规格 体检
 │   ├── calibrate.py                   重新标定锚点
 │   ├── backup.py                      备份 / 恢复
@@ -470,7 +470,11 @@ feat/<模块>-<简述>     fix/<问题>-<简述>  →  PR 到 develop  →  CI �
 | `CONTRIBUTING.md` | 开发约定：分层铁律、新增接口 5 步、测试要求、8 条数据红线 |
 | `web/README.md` | **前端说明**：怎么打开、检测流程、仍是原型的部分 |
 | `features/skin_analysis/CALIBRATION_NOTES.md` | 评分锚点怎么来的、重标定流程、版本历史 |
-| `docs/问题/` | 早期评审问答与复核结论（Q1–Q4），部分结论已过期 |
+| `docs/face-region-landmark-template.md` | 四区域掩膜的关键点下标与几何约定 |
+
+> 早期评审材料（`docs/课程实践功能要求表.xlsx`、`docs/问题/Q1–Q4` 等）已于 2026-12-05
+> 随客户端归档一并移除，结论已过期。需要查时从 git 历史取：
+> `git log --oneline --diff-filter=D -- 'docs/问题/**'`
 
 > 客户端时代的 33 篇实施记录（原 `docs/移动端方案/`）已随手机端/桌面端一起从工作区移除。
 > 需要查当时的算法口径或事故复盘时，从 git 历史里取：
