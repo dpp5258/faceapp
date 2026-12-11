@@ -7,6 +7,12 @@
   const $ = selector => document.querySelector(selector);
   const notice = $('[data-report-status]');
   const content = $('[data-report-content]');
+  const adviceStatus = $('[data-advice-status]');
+  const adviceText = $('[data-advice-text]');
+  const adviceButton = $('[data-advice-generate]');
+  // 建议文本的展示上限。新记录正常 900~1200 字符；上限只用来兜住历史上
+  // 失控到 12~26 万字符的 legacy_bad 记录，不参与生成侧的任何判断。
+  const MAX_ADVICE_CHARS = 1500;
   const regionNames = new Map(acne.regions);
   const tabs = Array.from(document.querySelectorAll('[data-report-tab]'));
   const panels = Array.from(document.querySelectorAll('[data-panel]'));
@@ -193,6 +199,93 @@
     }
   }
 
+  function showAdvice() {
+    const detail = (record.suggestion || '').trim();
+    const fallback = record.data_status === 'ai_failed';
+    // ⚠️ 旧版 AI 输出曾经失控到 12~26 万字符（data_status='legacy_bad'，实测最长
+    //    260,033 字符），而「我的记录」列表**不过滤** legacy_bad —— 这类记录点进来
+    //    会把整页糊成一堵字墙。所以这里按展示上限截断，并明确告诉用户为什么。
+    //    2026-12 起提示词已收紧 + 落库前 3000 字符兜底，新记录不会再出现这种长度。
+    const legacy = record.data_status === 'legacy_bad';
+    const plain = detail.replace(/^#{1,6}[ \t]+/gm, '');
+    const tooLong = plain.length > MAX_ADVICE_CHARS;
+    adviceText.textContent = tooLong
+      ? plain.slice(0, MAX_ADVICE_CHARS) + '\n…（原文 ' + plain.length + ' 字符，已截断）'
+      : plain;
+    adviceText.hidden = !detail;
+    adviceStatus.textContent = detail
+      ? (fallback ? '基础护理建议 · 可重试 AI 生成'
+        : legacy || tooLong ? '这条旧记录的建议文本异常冗长（历史版本 AI 输出失控），仅显示开头，建议重新生成。'
+          : '已保存的护肤建议')
+      : '根据本次检测生成日常护理建议。';
+    const regenerate = fallback || legacy || tooLong;
+    adviceButton.hidden = Boolean(detail) && !regenerate;
+    adviceButton.textContent = regenerate ? '重新生成建议' : '生成护肤建议';
+  }
+
+  /**
+   * 从流式原文里切出 `## suggestion` 之后的正文。
+   *
+   * 后端 `event: chunk` 送的是**原始 LLM 输出**（前面还有 `## core_summary`、
+   * `## skin_type` 两节），直接把 raw 贴到界面上会先看到两个 `##` 标题再跳变。
+   * 所以边收边把 `suggestion` 小节切出来 —— 这只是预览，`done` 到达后一律用
+   * 落库的 `detail` 覆盖，解析不到就只显示进度。
+   */
+  function suggestionSection(raw) {
+    const plain = raw.replace(/^#{1,6}[ \t]+/gm, '');
+    const marker = /^[ \t]*suggestion[ \t]*\r?\n/im.exec(plain);
+    return marker ? plain.slice(marker.index + marker[0].length) : '';
+  }
+
+  function paintAdvicePreview(raw) {
+    const body = suggestionSection(raw).trim();
+    if (!body) {
+      adviceText.hidden = true;
+      adviceStatus.textContent = '正在根据本次检测生成建议…（已接收 ' + raw.length + ' 字符）';
+      return;
+    }
+    const clipped = body.length > MAX_ADVICE_CHARS ? body.slice(0, MAX_ADVICE_CHARS) : body;
+    adviceText.textContent = clipped;
+    adviceText.hidden = false;
+    adviceStatus.textContent = '正在生成…（' + clipped.length + ' 字符）';
+  }
+
+  async function generateAdvice() {
+    adviceButton.disabled = true;
+    adviceStatus.textContent = '正在根据本次检测生成建议…';
+    adviceText.hidden = true;
+    adviceText.textContent = '';
+    let raw = '';
+    try {
+      const result = await api.generateAdvice(record.id, {
+        onMeta(meta) {
+          // 没配 Key 时后端会走规则模式，提前把话说清楚，别让人等完再猜
+          if (meta.ai_enabled === false) {
+            adviceStatus.textContent = '未配置在线模型，正在生成基础护理建议…';
+          }
+        },
+        onChunk(text) {
+          raw += text;
+          paintAdvicePreview(raw);
+        },
+      });
+      if (!result.persisted || !result.detail?.trim()) {
+        throw new Error('建议暂未生成或保存，请重试。');
+      }
+      record.suggestion = result.detail;
+      record.data_status = result.data_status;
+      showAdvice();
+      if (result.source === 'ai') adviceStatus.textContent = 'AI 护肤建议已保存。';
+    } catch (error) {
+      // 失败时把界面还原成"库里真实的状态"，不要留下半截预览冒充已保存
+      showAdvice();
+      adviceStatus.textContent = api.friendly(error);
+      adviceButton.textContent = '重试生成';
+    } finally {
+      adviceButton.disabled = false;
+    }
+  }
+
   async function load() {
     const id = new URLSearchParams(location.search).get('record') || '';
     if (!/^[1-9][0-9]*$/.test(id) || !Number.isSafeInteger(Number(id))) {
@@ -229,6 +322,7 @@
         controls.hidden = true;
       }
       showQualityChecks();
+      showAdvice();
       showLegacyScores();
       acneView = acne.render($('[data-acne-detail]'), geometry, original, selectRegion);
       selectRegion('all');
@@ -241,5 +335,6 @@
     }
   }
 
+  adviceButton.addEventListener('click', generateAdvice);
   load();
 })();

@@ -390,6 +390,23 @@ def test_ai_streams_chunks_and_persists(api, monkeypatch):
     assert row['data_status'] == 'ok'
 
 
+def test_ai_uses_photo_quality_without_sending_original(api, monkeypatch):
+    fake = _patch_http(monkeypatch, chunks=GOOD_CHUNKS)
+    rid = _new_record(api.dbp, api.alice_id)
+    monkeypatch.setattr(db, 'load_assessment_visuals', lambda _: {
+        'photo_quality': {'score': 42, 'issues': ['blurry']},
+        'capture_quality': {'violations': [{'code': 'UNDEREXPOSED'}]},
+        'texture': {'path': 'private-photo.png'},
+    })
+    response = api.post(f'/api/assessments/{rid}/ai', headers=api.alice)
+    assert response.status_code == 200
+    message = fake.calls[0]['json']['messages'][1]['content']
+    assert '照片质量参考分: 42' in message
+    assert 'blurry' in message
+    assert 'UNDEREXPOSED' in message
+    assert 'private-photo.png' not in message
+
+
 def test_ai_failure_falls_back_to_rule_and_marks_ai_failed(api, monkeypatch):
     """AI 401 → 规则兜底 + 标 ai_failed + CV 指标一字不动。"""
     _patch_http(monkeypatch, status=401,

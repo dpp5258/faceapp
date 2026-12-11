@@ -100,7 +100,7 @@ def generate_ai(
 
     记录必须属于当前用户；不存在与不属于当前用户统一返回 404（不泄露存在性）。
     """
-    rec = history_service.get_assessment_owned(record_id, user['id'])
+    rec = history_service.get_assessment_owned(record_id, user['id'], include_visuals=True)
     if rec is None:
         raise _err(404, 'NOT_FOUND', '记录不存在')
 
@@ -109,6 +109,19 @@ def generate_ai(
     cached = bool(existing) and not already_failed and not force
 
     skin_data = svc.ai_input_from_record(rec)
+    visuals = rec.get('visuals') or {}
+    photo_quality = visuals.get('photo_quality') or {}
+    capture_quality = visuals.get('capture_quality') or {}
+    skin_data['检测分区完整性'] = {
+        'ok': '完整', 'partial': '部分分区缺失',
+    }.get(rec.get('quality_flag'), '未知')
+    skin_data['照片质量参考分'] = photo_quality.get('score', '未知')
+    if photo_quality:
+        skin_data['面部照片质量提示'] = photo_quality.get('issues', [])
+    if capture_quality:
+        skin_data['全图质量检查提示'] = [
+            item['code'] for item in capture_quality.get('violations', []) if 'code' in item
+        ]
     metrics = {
         'acne_score': rec.get('acne_score'),
         'pore_score': rec.get('pore_score'),

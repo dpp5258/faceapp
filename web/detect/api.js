@@ -166,6 +166,84 @@
     return request('/api/assessments/' + recordId).then(function (r) { return r.data; });
   }
 
+  /** 解析一个 SSE 事件块 → {event, data}；心跳注释行（`: ping`）返回 null。 */
+  function parseSseEvent(block) {
+    var name = '';
+    var dataLines = [];
+    var lines = block.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (!line || line.charAt(0) === ':') continue;      // 空行 / SSE 注释（保活心跳）
+      var colon = line.indexOf(':');
+      var field = colon === -1 ? line : line.slice(0, colon);
+      var value = colon === -1 ? '' : line.slice(colon + 1);
+      if (value.charAt(0) === ' ') value = value.slice(1);
+      if (field === 'event') name = value;
+      else if (field === 'data') dataLines.push(value);
+    }
+    if (!name && !dataLines.length) return null;
+    var payload = null;
+    if (dataLines.length) {
+      try { payload = JSON.parse(dataLines.join('\n')); } catch (e) { payload = null; }
+    }
+    return { event: name || 'message', data: payload };
+  }
+
+  /**
+   * 生成护肤建议（SSE 流式）。
+   *
+   * 为什么不用 EventSource：它不能带 `Authorization` 头，而本接口要 Bearer 令牌。
+   * 所以这里用 fetch + `response.body.getReader()` 自己拆 SSE 帧。
+   *
+   * @param {number|string} recordId
+   * @param {{onMeta?:Function, onChunk?:Function}} [options]
+   *   onMeta(meta)   —— 首帧 `meta`：provider / model / ai_enabled / cached
+   *   onChunk(text)  —— 生成过程中的增量文本，**是未经解析的原始 LLM 输出**
+   *                     （前面还有 `## core_summary` 等小节），调用方自行取舍
+   * @returns {Promise<object>} `done` 事件的数据 —— 落库后的权威结果
+   */
+  async function generateAdvice(recordId, options) {
+    const opts = options || {};
+    const path = '/api/assessments/' + encodeURIComponent(recordId) + '/ai';
+    const { data: response } = await request(path, { method: 'POST' });
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let pending = '';
+    try {
+      while (true) {
+        const { value, done } = await reader.read();
+        pending += decoder.decode(value, { stream: !done });
+        // SSE 以空行分隔事件；最后一段可能是半个事件，留到下一轮再拼
+        const blocks = pending.split(/\r?\n\r?\n/);
+        pending = blocks.pop();
+        for (const block of blocks) {
+          const message = parseSseEvent(block);
+          if (!message) continue;
+          if (message.event === 'meta') {
+            if (typeof opts.onMeta === 'function') opts.onMeta(message.data || {});
+            continue;
+          }
+          if (message.event === 'chunk') {
+            if (typeof opts.onChunk === 'function' && message.data && message.data.text) {
+              opts.onChunk(message.data.text);
+            }
+            continue;
+          }
+          if (message.event === 'done') return message.data || {};
+        }
+        if (done) {
+          // 收尾：末尾若还留着完整的一帧（没有尾随空行），也别丢掉
+          const tail = pending.trim() ? parseSseEvent(pending) : null;
+          if (tail && tail.event === 'done') return tail.data || {};
+          throw new ApiError(0, 'ADVICE_INCOMPLETE', '建议生成中断，请重试。');
+        }
+      }
+    } finally {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+  }
+
   function reportUrl(recordId) {
     return '/web/analysis.html?record=' + encodeURIComponent(recordId);
   }
@@ -249,6 +327,7 @@
     history: history,
     trend: trend,
     assessment: assessment,
+    generateAdvice: generateAdvice,
     reportUrl: reportUrl,
     imageUrl: imageUrl,
     friendly: friendly,
