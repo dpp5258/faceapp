@@ -88,10 +88,6 @@ class DecodeError(AssessmentError):
     code = 'DECODE_FAILED'
 
 
-class LowQualityError(AssessmentError):
-    code = 'LOW_QUALITY'
-
-
 def _multiple_faces_msg(face_count: int) -> str:
     """多人照片的统一中文提示（服务层与 API 层共用同一句，避免两处措辞不一致）。"""
     n = f'{face_count} 张' if face_count > 1 else '多张'

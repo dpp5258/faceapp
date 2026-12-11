@@ -279,7 +279,7 @@ faceapp/
 | `sessions` | token_hash, user_id, create_time, last_seen, expires_at, token_version, ua, ip | 登录会话（**只存 sha256**，删用户级联删除） |
 
 遗留表 `announcements` / `user_posts` 已于 2026-12-03 从实库删除
-（`scripts/migrate_v7.py`，内容归档在 `backups/legacy_tables_archive_*.json`）。
+（一次性脚本用后已删除，被删内容归档在 `backups/legacy_tables_archive_*.json`）。
 
 ---
 

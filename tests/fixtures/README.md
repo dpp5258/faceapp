@@ -23,7 +23,7 @@
 
 ## 二、基线数据
 
-### 2.1 P0 修正**前**的基线（`baseline_v0_pre_p0.json`）
+### 2.1 P0 修正**前**的基线（历史快照 `baseline_v0_pre_p0.json`，已归档在 git 历史）
 
 | 指标 | min | max | 均值 | **极差** | 标准差 |
 |---|---:|---:|---:|---:|---:|
@@ -47,7 +47,7 @@
 | 亮度 ×0.8 / ×1.2 综合分极差 | 9.3 | **≤ 2.0** |
 | 三档分辨率（原图/1600/1200）综合分极差 | 4.9 | **≤ 1.5** |
 
-> 修正后实测值填入右列，再据此更新 `baseline_v1_post_p0.json`。
+> 修正后实测值填入右列，再据此更新冻结基线（`baseline_<版本>.json`）。
 
 ## 三、新增样本的归档规则
 
@@ -55,13 +55,20 @@
 tests/fixtures/
 ├── README.md                       # 本文件
 ├── baselines/                      # 每次算法变更后的基线快照
-│   ├── baseline_v0_pre_p0.json    # 当前：P0 修正前
-│   └── baseline_v1_post_p0.json   # P0 完成后生成
+│   └── baseline_v9_cv160.json     # 当前冻结基线（测试只读字典序最后一个）
 ├── same_person/                    # 同人同场景连续多张（测重复性）
 └── lighting/                       # 同人不同光照（待采集）
     ├── normal/  dark/  bright/
 └── devices/                        # 同人不同手机（待采集）
     ├── phone_a/  phone_b/
+```
+
+`baseline_v0` ～ `baseline_v8` 共 9 个历史快照已于 2026-12 从工作区移除——
+测试只读字典序最后的那一个，它们没有任何代码在读。要复现某一版的口径时从 git 历史取：
+
+```bash
+git log --oneline --diff-filter=D -- 'tests/fixtures/baselines/*'
+git show <那次提交>^:tests/fixtures/baselines/baseline_v6_cv140.json
 ```
 
 - 目录名用小写英文，**不要中文路径**（MediaPipe/OpenCV 在 Windows 上对中文路径有坑，虽然我们用 `imdecode` 绕开了，但没必要冒险）。
