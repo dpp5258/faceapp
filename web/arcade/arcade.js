@@ -1,55 +1,72 @@
-// 游戏中心首页：读注册表 → 渲染卡片 → 显示积分（arcade-design.md §5.2）
-
 import { GAMES } from './games.js';
 import { summary } from './shared/store.js';
+import { mountLobby } from './lobby.js';
 
 const grid = document.getElementById('cards');
-const pointsEl = document.getElementById('arcade-points');
+const template = document.getElementById('game-card');
+const points = document.getElementById('arcade-points');
+const detail = document.getElementById('lobby-detail');
+const enter = document.getElementById('lobby-enter');
+const best = document.getElementById('lobby-best');
+const view = document.getElementById('lobby-view');
+const lobbyStatus = document.getElementById('lobby-status');
+let selected;
+let lobby;
 
-function render() {
-  const s = summary();
-  pointsEl.textContent = String(s.arcadePoints ?? 0);
-  grid.innerHTML = '';
+const scores = GAMES.map(game => {
+  const card = template.content.firstElementChild.cloneNode(true);
+  card.href = game.entry;
+  card.dataset.tint = game.tint;
+  card.querySelector('.game-icon').textContent = game.icon;
+  card.querySelector('strong').textContent = game.name;
+  card.querySelector('.game-instruction').textContent = game.tagline;
+  grid.append(card);
+  return [game.id, card.querySelector('.game-best')];
+});
 
-  for (const g of GAMES) {
-    const played = (s.counts?.[g.id] ?? 0) > 0;
-    const best = s.best?.[g.id] ?? 0;
-
-    const card = document.createElement('article');
-    card.className = 'card';
-    card.dataset.tint = g.tint;
-
-    const icon = document.createElement('div');
-    icon.className = 'card-icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = g.icon;
-
-    const title = document.createElement('h2');
-    title.className = 'card-title';
-    title.textContent = g.name;
-
-    const tagline = document.createElement('p');
-    tagline.className = 'card-tagline';
-    tagline.textContent = g.tagline;
-
-    const bestEl = document.createElement('p');
-    bestEl.className = 'card-best';
-    bestEl.textContent = played ? `最高 ${best} 分` : '未玩过';
-
-    const start = document.createElement('a');
-    start.className = 'card-start';
-    start.href = g.entry;
-    start.textContent = '开始';
-    start.setAttribute('aria-label', `开始 ${g.name}`);
-
-    card.append(icon, title, tagline, bestEl, start);
-    grid.appendChild(card);
+function showScores() {
+  const stats = summary();
+  points.textContent = stats.arcadePoints;
+  for (const [id, label] of scores) {
+    label.textContent = formatBest(stats, id);
   }
+  if (selected) best.textContent = formatBest(stats, selected);
 }
 
-render();
+function formatBest(stats, id) {
+  return stats.counts[id] ? `最高 ${stats.best[id]} 分` : '未游玩';
+}
 
-// 从游戏页返回时（bfcache）刷新一次积分
-window.addEventListener('pageshow', (e) => {
-  if (e.persisted) render();
-});
+function selectGame(id) {
+  const game = GAMES.find(item => item.id === id);
+  selected = id;
+  document.getElementById('lobby-game').textContent = game.name;
+  document.getElementById('lobby-instruction').textContent = game.tagline;
+  enter.href = game.entry;
+  enter.setAttribute('aria-label', `进入${game.name}`);
+  detail.hidden = false;
+  lobby.select(id);
+  showScores();
+}
+
+try {
+  lobby = mountLobby({
+    view,
+    status: lobbyStatus,
+    markers: document.getElementById('lobby-markers'),
+    tools: document.getElementById('lobby-tools'),
+    reset: document.getElementById('lobby-reset'),
+    games: GAMES,
+    onSelect: selectGame,
+  });
+  if (lobby) selectGame(GAMES[0].id);
+  else lobbyStatus.hidden = false;
+} catch (error) {
+  view.hidden = true;
+  lobbyStatus.hidden = false;
+  view.querySelector('canvas')?.remove();
+  detail.hidden = true;
+  console.warn('3D 游园加载失败', error);
+}
+showScores();
+window.addEventListener('pageshow', showScores);

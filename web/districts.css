@@ -15,4 +15,3 @@
 @media(max-width:600px){#storybook-island .district-marker{font-size:11px;padding:5px 8px;min-height:32px}#storybook-island .weather{height:126px;padding:12px 18px}#storybook-island .description{top:17px}#storybook-island .sub{top:44px}#storybook-island .metrics{top:67px}#storybook-island .temperature{font-size:51px}}
 
 #storybook-island .district-marker.arcade{color:#3f6f6a}
-#storybook-island .district-dialog .arcade-enter{display:inline-block;margin-top:6px;padding:10px 22px;border-radius:999px;background:#d98185;color:#fff;text-decoration:none;font-size:16px}

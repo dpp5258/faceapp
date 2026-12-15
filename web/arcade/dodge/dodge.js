@@ -18,11 +18,17 @@ const MAX_CRASH = 3;
 const CAR_Y = H - 64;
 const ROAD_LEFT = 70;
 const ROAD_RIGHT = W - 70;
+const DIFFICULTIES = {
+  easy: { obstacleSpeed: 0.80, spawnScale: 1.25, maxCrashes: 5, description: '障碍更慢、间隔更长，撞 5 次结束。' },
+  standard: { obstacleSpeed: 1, spawnScale: 1, maxCrashes: MAX_CRASH, description: '原有车速和障碍节奏，撞 3 次结束。' },
+  challenge: { obstacleSpeed: 1.25, spawnScale: 0.85, maxCrashes: 2, description: '障碍更快、更密，撞 2 次结束。' },
+};
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-function create() {
+function create(profile) {
   return {
+    profile,
     t: 0,
     carX: W / 2,
     distance: 0,
@@ -57,12 +63,12 @@ function tick(s, ch, dt, now) {
   s.spawnIn -= dt;
   if (s.spawnIn <= 0) {
     spawnObject(s);
-    s.spawnIn = Math.max(280, 620 - (s.t / DURATION) * 240);
+    s.spawnIn = Math.max(280, 620 - (s.t / DURATION) * 240) * s.profile.spawnScale;
   }
 
   // 移动 + 碰撞
   for (const o of s.objects) {
-    o.y += (0.26 * speed) * dt;
+    o.y += (0.26 * speed * s.profile.obstacleSpeed) * dt;
     if (o.y > CAR_Y - 34 && o.y < CAR_Y + 34 && Math.abs(o.x - s.carX) < 34) {
       if (o.type === 'rock') s.crashes += 1;
       else s.coins += 1;
@@ -71,18 +77,21 @@ function tick(s, ch, dt, now) {
   }
   s.objects = s.objects.filter((o) => !o.hit && o.y < H + 30);
 
-  return { done: s.crashes >= MAX_CRASH };
+  return { done: s.crashes >= s.profile.maxCrashes };
 }
 
 function draw(s) {
-  // 天空
-  ctx.fillStyle = '#eef4f0';
+  // 从上方俯视小岛的草地与车道。
+  ctx.fillStyle = '#d1e5c8';
   ctx.fillRect(0, 0, W, H);
 
   // 路面
-  ctx.fillStyle = '#b9c2ae';
+  ctx.fillStyle = '#4d7163';
   ctx.fillRect(ROAD_LEFT, 0, ROAD_RIGHT - ROAD_LEFT, H);
 
+  ctx.fillStyle = '#edc679';
+  ctx.fillRect(ROAD_LEFT, 0, 5, H);
+  ctx.fillRect(ROAD_RIGHT - 5, 0, 5, H);
   ctx.strokeStyle = '#fffaf0';
   ctx.lineWidth = 5;
   ctx.setLineDash([26, 22]);
@@ -99,10 +108,10 @@ function draw(s) {
   for (const o of s.objects) {
     ctx.beginPath();
     if (o.type === 'rock') {
-      ctx.fillStyle = '#8d7565';
+      ctx.fillStyle = '#263e37';
       ctx.arc(o.x, o.y, 16, 0, Math.PI * 2);
     } else {
-      ctx.fillStyle = '#d1ae63';
+      ctx.fillStyle = '#ffce71';
       ctx.arc(o.x, o.y, 13, 0, Math.PI * 2);
     }
     ctx.fill();
@@ -111,7 +120,7 @@ function draw(s) {
   // 小车
   ctx.save();
   ctx.translate(s.carX, CAR_Y);
-  ctx.fillStyle = '#d98185';
+  ctx.fillStyle = '#f3a177';
   ctx.beginPath();
   ctx.roundRect(-26, -30, 52, 60, 12);
   ctx.fill();
@@ -144,6 +153,7 @@ function finish(s) {
 startGame({
   game: 'dodge',
   durationMs: DURATION,
+  difficulties: DIFFICULTIES,
   keyboardHint: '← → = 左右转',
   debugSchedule: (t) => ({ yaw: Math.sin(t / 700) * 0.9 }),
   create,

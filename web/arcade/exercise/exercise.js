@@ -1,7 +1,7 @@
 // ② 面部操（跟练）—— 用 6 个通道（arcade-design.md §10.2）
 //
 // 屏幕提示一个动作 → 做出并保持 → 进度条填满 → 下一个
-// 流程：准备 3 秒 → 动作（超时 20 秒自动跳过并说明）→ 间隔 2 秒 → 下一动作 → 6 个动作 → 结算
+// 流程：准备 3 秒 → 动作（限时由难度决定）→ 间隔 2 秒 → 下一动作 → 结算
 // score = round(100 * Σ r_i / 6)，r_i = 到位率（保持够了 = 1.0）
 
 import { createHold, clampScore } from '../shared/judge.js';
@@ -24,20 +24,36 @@ const ACTIONS = [
   { prompt: '轻轻微笑，别露齿', channel: 'smile', high: 0.5, low: 0.25, holdMs: 3000, dir: 'high' },
   { prompt: '向左转头，看左前方', channel: 'yaw', high: 0.6, low: 0.35, holdMs: 2000, dir: 'low' },
   { prompt: '向右转头，看右前方', channel: 'yaw', high: 0.6, low: 0.35, holdMs: 2000, dir: 'high' },
-  { prompt: '抬头看看天花板', channel: 'pitch', high: 0.6, low: 0.35, holdMs: 2000, dir: 'high' },
-  { prompt: '把头歪向一边，耳朵靠肩', channel: 'roll', high: ROLL_THRESHOLD, low: 0.5, holdMs: 2000, dir: 'abs' },
+  { prompt: '轻轻抬头', channel: 'pitch', high: 0.6, low: 0.35, holdMs: 2000, dir: 'high' },
+  { prompt: '轻轻把头歪向一侧', channel: 'roll', high: ROLL_THRESHOLD, low: 0.5, holdMs: 2000, dir: 'abs' },
 ];
 
 const PREP_MS = 3000;
 const GAP_MS = 2000;
-const ACTION_TIMEOUT_MS = 20000;
+const DIFFICULTIES = {
+  easy: { thresholdScale: 0.75, holdScale: 0.5, timeoutMs: 24000,
+    description: '动作幅度要求较低，累计到位 1–1.5 秒，每个动作最多 24 秒。' },
+  standard: { thresholdScale: 1, holdScale: 1, timeoutMs: 20000,
+    description: '累计到位 2–3 秒，每个动作最多 20 秒。' },
+  challenge: { thresholdScale: 1, holdScale: 1.5, timeoutMs: 18000,
+    description: '沿用标准动作幅度，累计到位 3–4.5 秒，每个动作最多 18 秒。' },
+};
+const MAX_ROUND_MS = ACTIONS.length * (PREP_MS + GAP_MS
+  + Math.max(...Object.values(DIFFICULTIES).map(profile => profile.timeoutMs)) + 300);
 
 function normalize(ch) {
   return { ...ch, roll: (ch.roll ?? 0) / (ROLL_FULL * Math.PI / 180) };
 }
 
-function create() {
+function create(profile) {
   return {
+    timeoutMs: profile.timeoutMs,
+    actions: ACTIONS.map(action => ({
+      ...action,
+      high: action.high * profile.thresholdScale,
+      low: action.low * profile.thresholdScale,
+      holdMs: action.holdMs * profile.holdScale,
+    })),
     idx: 0,
     phase: 'prep',          // prep | act | gap | done
     phaseT: 0,
@@ -49,7 +65,7 @@ function create() {
 }
 
 function currentAction(s) {
-  return ACTIONS[Math.min(s.idx, ACTIONS.length - 1)];
+  return s.actions[Math.min(s.idx, s.actions.length - 1)];
 }
 
 function tick(s, ch, dt, now) {
@@ -85,7 +101,7 @@ function tick(s, ch, dt, now) {
 
   // act
   const r = s.hold.feed(normalize(ch), dt);
-  if (r.done || s.phaseT >= ACTION_TIMEOUT_MS) {
+  if (r.done || s.phaseT >= s.timeoutMs) {
     s.rates.push(Math.max(0, Math.min(1, r.progress)));
     s.lastResult = r.done ? `做到位了 ✓` : `时间到，到位 ${Math.round(r.progress * 100)}%`;
     s.phase = 'gap';
@@ -101,7 +117,7 @@ function scoreNow(s) {
 
 function draw(s, ch) {
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#fff9eb';
+  ctx.fillStyle = '#edf4ea';
   ctx.fillRect(0, 0, W, H);
 
   const a = currentAction(s);
@@ -128,7 +144,7 @@ function draw(s, ch) {
     ctx.stroke();
 
     ctx.beginPath();
-    ctx.strokeStyle = '#9bcbbf';
+    ctx.strokeStyle = '#508775';
     ctx.lineWidth = 14;
     ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
     ctx.stroke();
@@ -159,15 +175,13 @@ function finish(s) {
 
 startGame({
   game: 'exercise',
-  durationMs: 120000,             // 6 个动作（含准备/间隔）的上限；实际由 tick 决定何时结束
-  keyboardHint: '空格=张嘴  ←→=转头  ↑↓=抬头低  Q/W=歪头  S=微笑  E=眨眼',
-  debugSchedule: (t) => {
-    const idx = Math.min(ACTIONS.length - 1, Math.floor(t / 7000));
-    const a = ACTIONS[idx];
-    const phase = (t % 7000) / 7000;
-    if (phase < 0.42) return { [a.channel]: 0 };   // 准备/间隔：不动
-    const v = a.dir === 'low' ? -1 : 1;
-    return { [a.channel]: a.channel === 'roll' ? 0.95 * v : 0.95 * v };
+  durationMs: MAX_ROUND_MS,
+  difficulties: DIFFICULTIES,
+  debugSchedule: (_time, state) => {
+    if (state?.phase !== 'act') return {};
+    const action = currentAction(state);
+    const magnitude = action.channel === 'roll' ? ROLL_FULL * Math.PI / 180 : 1;
+    return { [action.channel]: action.dir === 'low' ? -magnitude : magnitude };
   },
   create,
   tick,
@@ -185,7 +199,7 @@ startGame({
   },
   hint: (s) => {
     if (s.phase === 'prep') return `准备：${currentAction(s).prompt}`;
-    if (s.phase === 'act') return `${currentAction(s).prompt} —— 保持${Math.round(currentAction(s).holdMs / 1000)}秒`;
+    if (s.phase === 'act') return `${currentAction(s).prompt}，累计到位 ${currentAction(s).holdMs / 1000} 秒`;
     if (s.phase === 'gap') return s.lastResult;
     return '完成';
   },

@@ -4,36 +4,42 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>皮肤分析报告 · 肌肤小岛</title>
-  <link rel="stylesheet" href="detect/analysis.css">
+  <link rel="stylesheet" href="detect/analysis.css?v=20261215-score-row">
   <script defer src="detect/api.js"></script>
   <script defer src="detect/mdtext.js"></script>
   <script defer src="detect/acne.js"></script>
   <script defer src="detect/report-raster.js"></script>
-  <script defer src="detect/analysis.js"></script>
+  <script defer src="detect/analysis.js?v=20261215-score-row"></script>
 </head>
 <body>
   <main class="report-shell">
     <header class="report-header">
+      <div class="report-brand"><span aria-hidden="true">✚</span> 小岛医院</div>
       <a class="report-back" href="/web/">← 返回小岛</a>
-      <h1>皮肤分析报告</h1>
-      <p class="report-record" data-record-meta hidden></p>
+      <div class="report-heading">
+        <h1>皮肤分析报告</h1>
+        <p class="report-record" data-record-meta hidden></p>
+      </div>
     </header>
 
     <p class="report-notice" data-report-status role="status">正在读取分析报告…</p>
     <div data-report-content hidden>
-      <section class="report-score" data-report-score hidden aria-label="本次检测分数">
-        <div class="report-score-main">
-          <span class="report-score-label">综合肌肤分</span>
-          <strong class="report-score-value" data-score="skin"></strong>
-          <span class="report-score-unit">/ 100</span>
-        </div>
+      <section class="report-score" data-report-score hidden aria-label="本次皮肤得分，每项满分 100">
         <dl class="report-score-metrics">
+          <div class="report-score-main">
+            <dt>综合分</dt>
+            <dd><strong data-score="skin"></strong><span class="report-score-unit" aria-hidden="true"> / 100</span></dd>
+          </div>
           <div><dt>痘痘</dt><dd data-score="acne"></dd></div>
           <div><dt>毛孔</dt><dd data-score="pore"></dd></div>
           <div><dt>泛红</dt><dd data-score="redness"></dd></div>
           <div><dt>均匀度</dt><dd data-score="uniform"></dd></div>
         </dl>
-        <p class="report-score-note" data-score="note"></p>
+        <p class="report-score-note" data-score="warning" hidden></p>
+        <details class="report-score-details" data-score-details hidden>
+          <summary>检测说明</summary>
+          <p class="report-score-note" data-score="note"></p>
+        </details>
       </section>
 
       <nav class="report-tabs" aria-label="报告页面">
@@ -45,26 +51,14 @@
       </nav>
 
       <section class="report-overview" data-panel="overview" aria-labelledby="overview-title" hidden>
-        <div class="report-map">
-          <h2 id="overview-title">面部分区</h2>
-          <div class="report-portrait" data-face-map></div>
-          <div class="report-regions" data-region-controls role="group" aria-label="选择面部分区"></div>
-          <p class="report-secondary" data-region-status role="status"></p>
-        </div>
         <div class="report-summaries">
           <div class="report-section-heading">
-            <h2>检测摘要</h2>
+            <h2 id="overview-title">检测摘要</h2>
             <p data-selected-area>全脸</p>
           </div>
           <div class="report-card-list">
             <a class="report-card" href="#acne" data-report-card="acne">
-              <div><h3>痘痘</h3><p data-summary="acne"></p></div><span aria-hidden="true">→</span>
-            </a>
-            <a class="report-card" href="#redness" data-report-card="redness">
-              <div><h3>泛红</h3><p data-summary="redness"></p></div><span aria-hidden="true">→</span>
-            </a>
-            <a class="report-card" href="#texture" data-report-card="texture">
-              <div><h3>脸部纹理</h3><p data-summary="texture"></p></div><span aria-hidden="true">→</span>
+              <div><h3>疑似痘痘点位</h3><p data-summary="acne"></p></div><span aria-hidden="true">→</span>
             </a>
             <a class="report-card" href="#quality" data-report-card="quality">
               <div><h3>照片质量</h3><p data-summary="quality"></p></div><span aria-hidden="true">→</span>
@@ -74,13 +68,20 @@
             <summary>查看原版评分</summary>
             <dl class="report-quality-list"></dl>
           </details>
+          <a class="report-advice-link" href="#advice-title">查看柯基医生建议 ↓</a>
+        </div>
+        <div class="report-map">
+          <h2>面部分区</h2>
+          <div class="report-portrait" data-face-map></div>
+          <div class="report-regions" data-region-controls role="group" aria-label="选择面部分区"></div>
+          <p class="report-secondary" data-region-status role="status"></p>
         </div>
         <section class="report-advice" aria-labelledby="advice-title">
           <h2 id="advice-title">柯基医生建议</h2>
           <p class="report-secondary" data-advice-status role="status"></p>
           <div class="report-advice-text" data-advice-text hidden></div>
           <button type="button" data-advice-generate>请柯基医生看看</button>
-          <p class="report-secondary report-advice-note">柯基医生是岛上的卡通角色；下面的内容由在线模型根据本次检测数据生成，不是医学诊断。</p>
+          <p class="report-secondary report-advice-note">柯基医生是岛上的卡通角色。护肤建议仅供日常观察参考。</p>
         </section>
       </section>
 
@@ -91,26 +92,43 @@
 
       <section class="report-detail" data-panel="redness" aria-labelledby="redness-title" hidden>
         <h2 id="redness-title">全脸泛红</h2>
-        <p class="report-reading" data-detail-reading="redness"></p>
-        <div class="report-image-view" data-raster="redness"></div>
-        <div class="report-scale report-scale-redness" data-legend="redness" hidden>
-          <span>相对红度较低</span><span>相对红度较高</span>
+        <div class="report-detail-layout">
+          <div class="report-image-view" data-raster="redness"></div>
+          <div class="report-image-aside">
+            <p class="report-reading">颜色表示照片中的相对红度。切换到原图可以对照泛红位置。</p>
+            <div data-raster-controls="redness"></div>
+            <div class="report-scale report-scale-redness" data-legend="redness" hidden>
+              <span>相对红度较低</span><span>相对红度较高</span>
+            </div>
+          </div>
         </div>
       </section>
 
       <section class="report-detail" data-panel="texture" aria-labelledby="texture-title" hidden>
         <h2 id="texture-title">脸部纹理</h2>
-        <p class="report-reading" data-detail-reading="texture"></p>
-        <div class="report-image-view" data-raster="texture"></div>
+        <div class="report-detail-layout">
+          <div class="report-image-view" data-raster="texture"></div>
+          <div class="report-image-aside">
+            <p class="report-reading">灰度图增强了表面纹理，可选分区查看，也可以与原图对照。</p>
+            <div data-raster-controls="texture"></div>
+          </div>
+        </div>
       </section>
 
       <section class="report-detail" data-panel="quality" aria-labelledby="quality-title" hidden>
         <h2 id="quality-title">照片质量</h2>
-        <div data-quality-detail></div>
-        <h3 class="report-image-title">亮度差异图</h3>
-        <div class="report-image-view" data-raster="brightness"></div>
-        <div class="report-scale report-scale-brightness" data-legend="brightness" hidden>
-          <span>亮度变化较小</span><span>亮度变化较大</span>
+        <div class="report-detail-layout">
+          <div>
+            <h3 class="report-image-title">亮度差异图</h3>
+            <div class="report-image-view" data-raster="brightness"></div>
+          </div>
+          <div class="report-image-aside">
+            <div data-quality-detail></div>
+            <div data-raster-controls="brightness"></div>
+            <div class="report-scale report-scale-brightness" data-legend="brightness" hidden>
+              <span>亮度变化较小</span><span>亮度变化较大</span>
+            </div>
+          </div>
         </div>
       </section>
 

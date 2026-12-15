@@ -96,24 +96,16 @@
     if (validNumber(record.analysis_edge)) bits.push('分析长边 ' + record.analysis_edge);
     if (record.frame_count) bits.push(record.frame_count + ' 帧');
     if (record.capture_source) bits.push(record.capture_source);
-    let note = bits.join(' · ');
+    const warning = box.querySelector('[data-score="warning"]');
     if (record.quality_flag === 'partial') {
-      note += '　·　部分区域没取得数据，综合分只按有效区域计算，这条记录不进趋势';
+      warning.textContent = '部分区域没取得数据，综合分只按有效区域计算，这条记录不进趋势。';
     } else if (record.quality_flag === 'low_quality') {
-      note += '　·　有区域整块没算出来，这次结果参考价值有限';
+      warning.textContent = '有区域整块没算出来，这次结果参考价值有限。';
     }
-    box.querySelector('[data-score="note"]').textContent = note;
+    warning.hidden = !warning.textContent;
+    box.querySelector('[data-score="note"]').textContent = bits.join(' · ');
+    box.querySelector('[data-score-details]').hidden = !bits.length;
     box.hidden = false;
-  }
-
-  function summary(metric) {
-    const name = regionNames.get(region);
-    if (visuals[metric]) {
-      if (metric === 'redness') return '查看全脸连续泛红图';
-      return region === 'all' || geometry.regions[region]
-        ? name + ' · 查看灰度纹理' : name + ' · 未取得有效图像';
-    }
-    return metric === 'redness' ? '这条记录暂无泛红图' : '这条记录暂无纹理图';
   }
 
   function acneSummary() {
@@ -197,11 +189,6 @@
       : key !== 'all' && !geometry.regions[key] ? '这次照片未取得该分区的数据。' : '';
     $('[data-summary="acne"]').textContent = acneSummary();
     $('[data-summary="quality"]').textContent = qualitySummary();
-    for (const metric of ['redness', 'texture']) {
-      const text = summary(metric);
-      $('[data-summary="' + metric + '"]').textContent = text;
-      $('[data-detail-reading="' + metric + '"]').textContent = text;
-    }
   }
 
   function showPage() {
@@ -241,6 +228,7 @@
         alternate && !useAlternate ? api.imageUrl(record.id, alternate.kind).catch(() => '') : '',
       ]);
       const view = raster.render(box, {
+        sidebar: $('[data-raster-controls="' + kind + '"]'),
         geometry, asset, picture, original, title: primaryTitle, regional, onSelect: selectRegion,
         alternate: alternatePicture ? { ...alternate, picture: alternatePicture } : null
       });
@@ -431,10 +419,16 @@
   }
 
   async function load() {
-    const id = new URLSearchParams(location.search).get('record') || '';
+    const params = new URLSearchParams(location.search);
+    const id = params.get('record') || '';
     if (!/^[1-9][0-9]*$/.test(id) || !Number.isSafeInteger(Number(id))) {
       notice.textContent = '请从检测结果或「我的记录」打开一条报告。';
       return;
+    }
+    if (params.get('from') === 'records') {
+      const back = $('.report-back');
+      back.href = '/web/?clinic=records&record=' + encodeURIComponent(id);
+      back.textContent = '← 返回体验记录';
     }
     if (!api.isLoggedIn()) {
       notice.textContent = '请回到皮肤检测台登录后，再打开报告。';

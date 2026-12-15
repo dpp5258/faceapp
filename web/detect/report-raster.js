@@ -15,7 +15,7 @@
     return node('image', { x, y, width, height, href: url, preserveAspectRatio: 'none' });
   }
 
-  function render(box, { geometry, asset, picture, original, alternate, title, regional, onSelect }) {
+  function render(box, { sidebar, geometry, asset, picture, original, alternate, title, regional, onSelect }) {
     const id = 'report-raster-clip-' + (++rasterCount);
     const svg = node('svg', { class: 'report-raster-canvas', role: 'img', 'aria-label': title });
     const defs = node('defs', {});
@@ -112,7 +112,8 @@
       label.hidden = !label.textContent;
     }
 
-    box.replaceChildren(controls, svg, label);
+    box.replaceChildren(svg);
+    sidebar.replaceChildren(controls, label);
     setMode('enhanced');
     return { select };
   }

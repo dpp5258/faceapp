@@ -25,7 +25,7 @@ function detectReport() {
   return window.SkinIsland && window.SkinIsland.report;
 }
 
-function openHospital() {
+function openHospital({ initialTab, focusRecord } = {}) {
   stopHospitalScan();
   districtDialog.classList.add('hospital-mode');
   districtDialog.setAttribute('aria-label', '小岛医院皮肤观察室');
@@ -224,7 +224,10 @@ function openHospital() {
       content.querySelector('.clinic-observe').hidden = active !== 'observe';
       content.querySelector('.clinic-records').hidden = active !== 'records';
       trendPanel.hidden = active !== 'trend';
-      if (active === 'records') loadRecords(content, { silent: false });
+      if (active === 'records') {
+        loadRecords(content, { focusRecord });
+        focusRecord = undefined;
+      }
       if (active === 'trend') {
         window.SkinIsland.trend.render(trendPanel, api, function () {
           if (refreshAuthUI) refreshAuthUI('登录已过期，请重新登录。');
@@ -315,10 +318,13 @@ function openHospital() {
   renderLogin();
   syncStart();
   // 已登录但令牌可能已失效：立刻打一次历史列表验证，401 会触发 refreshAuthUI
-  if (api && api.isLoggedIn()) loadRecords(content, { silent: true });
-
   districtDialog.querySelector('.district-close').textContent = '返回小岛';
   if (!districtDialog.open) districtDialog.showModal();
+  if (initialTab === 'records') {
+    content.querySelector('[data-clinic-tab="records"]').click();
+  } else if (api && api.isLoggedIn()) {
+    loadRecords(content, { silent: true });
+  }
 }
 
 /**
@@ -344,6 +350,14 @@ function loadRecords(content, opts) {
     content.querySelector('.record-count').textContent = String(page.total || 0);
     if (!content.querySelector('.clinic-records').hidden || !opts.silent) {
       renderClinicRecords(content);
+      if (opts.focusRecord && !region.hidden) {
+        const link = Array.from(region.querySelectorAll('[data-report-record]'))
+          .find(item => item.dataset.reportRecord === opts.focusRecord);
+        if (link) {
+          link.focus({ preventScroll: true });
+          link.scrollIntoView({ block: 'nearest' });
+        }
+      }
     }
     // 首页的计数也跟着更新（交给 skin-home.js 的 updateSkinHome 统一处理）
     root.dispatchEvent(new CustomEvent('skin-record-updated'));
@@ -413,7 +427,8 @@ function renderClinicRecords(content) {
 
     const report = document.createElement('a');
     report.className = 'detect-report-open';
-    report.href = api.reportUrl(record.id);
+    report.href = api.reportUrl(record.id, true);
+    report.dataset.reportRecord = String(record.id);
     report.textContent = '打开分析报告';
     body.appendChild(report);
     region.appendChild(row);

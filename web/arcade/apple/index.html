@@ -5,54 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>吃苹果 · 岛民游戏中心</title>
   <link rel="stylesheet" href="../shared/hud.css">
-  <style>
-    .game-panel.apple-panel { grid-template-columns: 1fr; }
-    .game-cam.apple-cam { aspect-ratio: 4 / 3; width: 100%; max-width: 880px; margin: 0 auto; min-height: 0; }
-    /* 视频只做识别源，画面由 canvas 自己绘制（避免 video 与 canvas 叠层显示问题） */
-    .game-cam.apple-cam video { min-height: 0; height: 100%; visibility: hidden; }
-    .game-overlay {
-      position: absolute; inset: 0; width: 100%; height: 100%;
-      display: block; pointer-events: none;
-    }
-  </style>
-  <script type="module" src="./apple.js"></script>
+  <script type="module" src="../shared/shell.js"></script>
 </head>
-<body>
-  <header class="arcade-bar">
-    <a class="arcade-back" href="../">← 返回游戏中心</a>
-    <div class="arcade-game-name">🍎 吃苹果</div>
-    <div class="arcade-points">得分 <strong id="hud-score">0</strong></div>
-  </header>
-
-  <main class="game-shell">
-    <section class="game-panel apple-panel">
-      <div class="game-cam apple-cam">
-        <video id="camera" playsinline muted autoplay></video>
-        <canvas id="stage" class="game-overlay" aria-label="吃苹果游戏画面"></canvas>
-        <span class="game-cam-tag" id="camera-state" data-tone="idle">未开启</span>
-      </div>
-      <div class="game-play">
-        <div class="game-hud">
-          <span class="timer" id="hud-timer">00:00</span>
-          <span class="label" id="hud-extra">🍎 0 · ❤️ 3</span>
-        </div>
-        <div class="game-hint" id="hud-hint" aria-live="polite"></div>
-      </div>
-    </section>
-
-    <p class="game-input-mode" id="input-mode">准备中…</p>
-
-    <section class="game-result" id="result" hidden>
-      <h2 id="result-title">本局 0 分</h2>
-      <p id="result-detail"></p>
-      <p id="result-best"></p>
-      <div class="game-actions">
-        <button class="btn primary" id="btn-again" type="button">再来一局</button>
-        <a class="btn" href="../">返回游戏中心</a>
-      </div>
-    </section>
-
-    <p class="game-disclaimer">这是趣味活动，不是医学诊断也不是治疗。如有面部或颈部疾病、近期做过手术，请先咨询医生。</p>
-  </main>
+<body data-game="apple">
+  <noscript><p>启用 JavaScript 后即可开始游戏。<a href="../">返回游戏中心</a></p></noscript>
 </body>
 </html>

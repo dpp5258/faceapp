@@ -48,7 +48,7 @@ function cameraError(error) {
  * 打开摄像头并开始逐帧识别（含自动校准）。
  * 抛错时页面应回退到键盘模式。
  */
-export async function openCamera({ video, onState = () => {} }) {
+export async function openCamera({ video, signal, onState = () => {} }) {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     onState('error', SECURE_HINT);
     throw new Error('insecure-context');
@@ -72,6 +72,24 @@ export async function openCamera({ video, onState = () => {} }) {
   let lastFaceAt = -Infinity;
   let mouth = null;   // 嘴角：MediaPipe 61 / 291 号点位，归一化 0..1（未镜像）
 
+  function close() {
+    stopped = true;
+    cancelAnimationFrame(raf);
+    stream?.getTracks().forEach(track => track.stop());
+    if (stream && video.srcObject === stream) video.srcObject = null;
+    stream = null;
+    detector?.close();
+    detector = null;
+    signal?.removeEventListener('abort', close);
+  }
+
+  function checkAbort() {
+    if (!signal?.aborted) return;
+    close();
+    signal.throwIfAborted();
+  }
+
+  signal?.addEventListener('abort', close, { once: true });
   setState('opening');
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -84,10 +102,12 @@ export async function openCamera({ video, onState = () => {} }) {
       },
     });
   } catch (error) {
+    close();
     setState('error', cameraError(error));
     throw error;
   }
 
+  checkAbort();
   video.srcObject = stream;
   video.muted = true;
   video.playsInline = true;
@@ -106,15 +126,10 @@ export async function openCamera({ video, onState = () => {} }) {
   try {
     await video.play();
   } catch (error) {
-    stream.getTracks().forEach((t) => t.stop());
+    close();
     setState('error', cameraError(error));
     throw error;
   }
-
-  // 浏览器偶尔会自己把 video 暂停（比如切后台回来）→ 尝试继续播
-  video.addEventListener('pause', () => {
-    if (!stopped && video.srcObject) video.play().catch(() => {});
-  });
 
   try {
     // 每次重试加时间戳：动态 import 失败会被浏览器按 URL 缓存，换了服务器 MIME 后不加参数会一直失败
@@ -133,11 +148,12 @@ export async function openCamera({ video, onState = () => {} }) {
       outputFacialTransformationMatrixes: true,
     });
   } catch (error) {
-    stream.getTracks().forEach((t) => t.stop());
+    close();
     setState('error', '动作捕捉模型加载失败' + (error && error.message ? '（' + error.message + '）' : '') + '。请重新开启摄像头，或换用最新版 Chrome、Edge。');
     throw error;
   }
 
+  checkAbort();
   setState('finding');
 
   function tick(now) {
@@ -196,13 +212,6 @@ export async function openCamera({ video, onState = () => {} }) {
     get ready() { return Boolean(baseline) && currentState === 'live'; },
     channels() { return pose; },
     mouth() { return mouth; },
-    close() {
-      stopped = true;
-      cancelAnimationFrame(raf);
-      if (stream) stream.getTracks().forEach((t) => t.stop());
-      stream = null;
-      video.srcObject = null;
-      setState('off');
-    },
+    close,
   };
 }

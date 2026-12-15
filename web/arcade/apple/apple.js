@@ -25,15 +25,21 @@ const APPLE_R = 0.0667;      // 旧 40 px / 600
 const MOUTH_TOL = 0.025;     // 旧 15 px / 600
 const LIVES = 3;
 const DURATION = 30 * 60 * 1000;   // 旧版没有时限，只兜个底
+const DIFFICULTIES = {
+  easy: { speed: 0.22, spawnMs: 1850, lives: 5, description: '苹果落得更慢，有 5 次漏接机会。' },
+  standard: { speed: SPEED, spawnMs: SPAWN_MS, lives: LIVES, description: '原有下落速度，有 3 次漏接机会。' },
+  challenge: { speed: 0.40, spawnMs: 1200, lives: 2, description: '苹果落得更快、出现更密，有 2 次漏接机会。' },
+};
 
-function create() {
+function create(profile) {
   return {
+    profile,
     t: 0,
     apples: [],
     spawnIn: 700,
     eaten: 0,
     missed: 0,
-    lives: LIVES,
+    lives: profile.lives,
     mouth: null,
     virtualX: 0.5,
     hint: '苹果会从上方掉下来，用嘴接住',
@@ -71,7 +77,7 @@ function tick(s, ch, dt, now, input) {
   s.spawnIn -= dt;
   if (s.spawnIn <= 0) {
     s.apples.push({ x: 0.05 + Math.random() * 0.90, y: -0.14 });
-    s.spawnIn = SPAWN_MS;
+    s.spawnIn = s.profile.spawnMs;
   }
 
   // 画面宽高比（把 x 也换算成「高」的单位，这样距离与旧 800×600 一致）
@@ -80,7 +86,7 @@ function tick(s, ch, dt, now, input) {
   // ── 移动 + 碰撞（旧算法：点到嘴角线段距离 < 半径 + 嘴厚）──
   const survivors = [];
   for (const a of s.apples) {
-    a.y += SPEED * dt / 1000;
+    a.y += s.profile.speed * dt / 1000;
 
     let eaten = false;
     if (s.mouth) {
@@ -106,7 +112,7 @@ function tick(s, ch, dt, now, input) {
   s.apples = survivors;
 
   s.hint = s.mouth
-    ? (s.lives > 1 ? '把嘴对准落下来的苹果' : '<strong>最后一次机会！</strong>')
+    ? (s.lives > 1 ? '把嘴对准落下来的苹果' : '最后一次机会！')
     : '把脸放进画面里，让镜头看到你的嘴';
   return { done: s.lives <= 0 };
 }
@@ -189,6 +195,7 @@ function elapsed(s) {
 startGame({
   game: 'apple',
   durationMs: DURATION,
+  difficulties: DIFFICULTIES,
   keyboardHint: '← → 移动虚拟嘴（摄像头模式用你的嘴对准苹果）',
   debugSchedule: () => ({}),
   create,

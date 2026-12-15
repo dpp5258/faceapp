@@ -20,9 +20,15 @@ const GRID_LEFT = 140;
 const GRID_TOP = 70;
 const CELL = 80;
 const GAP = 10;
+const DIFFICULTIES = {
+  easy: { lifeScale: 1.4, spawnScale: 1.2, description: '豆子亮得更久，留更多时间反应。' },
+  standard: { lifeScale: 1, spawnScale: 1, description: '豆子亮起约 1–1.5 秒。' },
+  challenge: { lifeScale: 0.8, spawnScale: 0.9, description: '豆子亮起时间更短，出现得也更快。' },
+};
 
-function create() {
+function create(profile) {
   return {
+    profile,
     t: 0,
     beans: [],          // { cell, left }
     spawnIn: 600,
@@ -44,7 +50,7 @@ function spawn(s) {
   for (let i = 0; i < CELLS; i += 1) if (!used.has(i)) free.push(i);
   if (!free.length) return;
 
-  const life = Math.max(1000, 1500 - (s.t / DURATION) * 500);   // 1.5s → 1.0s
+  const life = Math.max(1000, 1500 - (s.t / DURATION) * 500) * s.profile.lifeScale;
   const count = Math.random() < (0.1 + 0.35 * (s.t / DURATION)) ? 2 : 1;
 
   for (let n = 0; n < count && free.length; n += 1) {
@@ -60,7 +66,7 @@ function tick(s, ch, dt, now) {
   s.spawnIn -= dt;
   if (s.spawnIn <= 0) {
     spawn(s);
-    s.spawnIn = Math.max(700, 1150 - (s.t / DURATION) * 300);
+    s.spawnIn = Math.max(700, 1150 - (s.t / DURATION) * 300) * s.profile.spawnScale;
   }
 
   // 眨眼事件
@@ -69,7 +75,8 @@ function tick(s, ch, dt, now) {
   // 豆子寿命：必须每帧衰减
   for (const b of s.beans) b.left -= dt;
 
-  if (fired && s.beans.length) {
+  const caught = fired && s.beans.length > 0;
+  if (caught) {
     // 接住"最紧急"的那一颗
     s.beans.sort((a, b) => a.left - b.left);
     s.beans.shift();
@@ -83,21 +90,21 @@ function tick(s, ch, dt, now) {
   }
   s.beans = alive;
 
-  s.hint = fired ? '<strong>接住！</strong>' : (s.beans.length ? '眨一下眼！' : '等豆子亮起来…');
+  s.hint = caught ? '接住！' : (s.beans.length ? '眨一下眼！' : '等豆子亮起来…');
   return {};
 }
 
 function draw(s) {
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#fff9eb';
+  ctx.fillStyle = '#f6f1f8';
   ctx.fillRect(0, 0, W, H);
 
   for (let i = 0; i < CELLS; i += 1) {
     const r = Math.floor(i / 3), c = i % 3;
     const x = GRID_LEFT + c * (CELL + GAP);
     const y = GRID_TOP + r * (CELL + GAP);
-    ctx.fillStyle = '#f0ead8';
-    ctx.strokeStyle = '#e7dfc9';
+    ctx.fillStyle = '#e8dff2';
+    ctx.strokeStyle = '#cbbadf';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(x, y, CELL, CELL, 14);
@@ -111,7 +118,7 @@ function draw(s) {
     const cy = GRID_TOP + r * (CELL + GAP) + CELL / 2;
     const p = Math.max(0, b.left / b.total);
 
-    ctx.fillStyle = '#d1ae63';
+    ctx.fillStyle = '#cd8826';
     ctx.beginPath();
     ctx.arc(cx, cy, 22, 0, Math.PI * 2);
     ctx.fill();
@@ -144,6 +151,7 @@ function finish(s) {
 startGame({
   game: 'blink',
   durationMs: DURATION,
+  difficulties: DIFFICULTIES,
   keyboardHint: 'E = 眨眼',
   debugSchedule: (t) => ({
     leftBlink: (t % 1200) < 200 ? 0.9 : 0.02,

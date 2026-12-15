@@ -1,11 +1,11 @@
 :root {
   color-scheme: light;
-  --paper: #eef3ef;
-  --surface: #fbfdfb;
-  --ink: #213d35;
-  --muted: #526a61;
-  --line: #cddbd3;
-  --accent: #246957;
+  --paper: #edf1e7;
+  --surface: #fffdf6;
+  --ink: #24463d;
+  --muted: #4e6860;
+  --line: #cddbd0;
+  --accent: #285e50;
   font: 16px/1.55 system-ui, "Microsoft YaHei", sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -18,11 +18,14 @@ a { color: inherit; }
 button, input { font: inherit; }
 :focus-visible { outline: 3px solid #2575a1; outline-offset: 3px; }
 
-.report-shell { width: min(1140px, calc(100% - 48px)); margin: 0 auto; padding: 28px 0 32px; }
-.report-header { display: grid; gap: 5px; padding: 5px 0 24px; }
+.report-shell { width: min(1100px, calc(100% - 48px)); margin: 0 auto; padding: 20px 0 28px; }
+.report-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 14px; padding-bottom: 14px; }
+.report-brand { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.report-brand span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #efd9d1; color: #8d4d50; }
+.report-heading { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
 .report-back { width: fit-content; min-height: 30px; color: var(--accent); font-size: 14px; text-decoration: none; }
 .report-back:hover { text-decoration: underline; }
-.report-header h1 { margin: 0; font-size: clamp(27px, 3.2vw, 40px); line-height: 1.22; font-weight: 680; letter-spacing: -.035em; }
+.report-header h1 { margin: 0; font-size: clamp(25px, 2.9vw, 36px); line-height: 1.22; font-weight: 680; letter-spacing: -.025em; }
 .report-record, .report-secondary, .report-footer, .detect-acne-status { margin: 0; color: var(--muted); font-size: 14px; }
 .report-notice { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 
@@ -30,36 +33,44 @@ button, input { font: inherit; }
  * 综合分和四项分数以前在网页里只有「皮肤趋势」的折线图能看到，
  * 报告页反而只有点位图和热力图 —— 进来先看到"多少分"，再往下看细节。 */
 .report-score {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px;
-  margin-bottom: 18px; padding: 18px 22px;
+  margin-bottom: 10px; padding: 12px 17px;
   border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
 }
-.report-score-main { display: flex; align-items: baseline; gap: 7px; }
-.report-score-label { align-self: center; color: var(--muted); font-size: 14px; }
-.report-score-value {
-  font-size: clamp(38px, 5vw, 54px); line-height: 1; font-weight: 680;
-  letter-spacing: -.035em; color: var(--accent); font-variant-numeric: tabular-nums;
+.report-score-metrics {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; margin: 0; text-align: center;
 }
-.report-score-unit { color: var(--muted); font-size: 14px; }
-.report-score-metrics { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0; }
-.report-score-metrics div { display: grid; gap: 2px; }
+.report-score-metrics div { min-width: 0; padding-inline: 4px; }
+.report-score-metrics div + div { border-inline-start: 1px solid var(--line); }
 .report-score-metrics dt { color: var(--muted); font-size: 13px; }
-.report-score-metrics dd { margin: 0; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.report-score-metrics dd {
+  margin: 2px 0 0; font-size: clamp(15px, 4.8vw, 24px); line-height: 1.25;
+  font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.report-score-main strong { color: var(--accent); font-weight: 800; }
+.report-score-unit { color: var(--muted); font-size: 13px; font-weight: 400; }
 .report-score-metrics dd[data-level="low"] { color: #b1553f; }
 .report-score-metrics dd[data-level="mid"] { color: #96712a; }
-.report-score-note { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: 13px; }
-.report-score-note:empty { display: none; }
+.report-score-note { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.report-score-details, .report-score > .report-score-note { margin-top: 8px; }
+.report-score-details summary { width: fit-content; cursor: pointer; color: var(--muted); font-size: 13px; }
+.report-score > .report-score-note { color: #80572e; }
 
-.report-tabs { display: flex; flex-wrap: wrap; gap: 4px 13px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }.report-tabs a { min-height: 44px; display: inline-flex; align-items: center; padding: 7px 10px; border-bottom: 3px solid transparent; color: var(--muted); font-size: 15px; text-decoration: none; }
+.report-tabs { display: flex; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 13px; }
+.report-tabs a { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 12px; color: var(--muted); font-size: 15px; text-decoration: none; }
 .report-tabs a:hover { color: var(--accent); }
-.report-tabs a[aria-current="page"] { color: var(--accent); border-color: var(--accent); font-weight: 650; }
+.report-tabs a[aria-current="page"] { color: var(--accent); background: #dbe9df; font-weight: 650; }
 
-.report-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); gap: 18px; align-items: start; }
-.report-map, .report-summaries, .report-detail, .report-advice { min-width: 0; padding: 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+.report-overview {
+  display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+  grid-template-areas: "map summaries" "map advice"; grid-template-rows: auto 1fr; gap: 12px; align-items: start;
+}
+.report-map, .report-summaries, .report-detail, .report-advice { min-width: 0; padding: 17px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
+.report-map { grid-area: map; }
+.report-summaries { grid-area: summaries; }
 .report-shell h2 { margin: 0; line-height: 1.3; font-size: 21px; font-weight: 650; }
 .report-portrait { margin: 14px 0 12px; display: grid; justify-items: center; align-items: center; min-height: 175px; border-radius: 12px; background: #e7efeb; overflow: hidden; }
 .report-portrait:empty { display: none; }
-.report-portrait svg, .report-portrait img { display: block; width: 100%; height: clamp(235px, 41vh, 390px); object-fit: contain; }
+.report-portrait svg, .report-portrait img { display: block; width: 100%; height: clamp(210px, 35vh, 350px); object-fit: contain; }
 .report-face-outline { fill: #d2ded8; stroke: #6b867d; stroke-width: 1; }
 .report-face-photo { opacity: .76; pointer-events: none; }
 .report-face-zone { fill: var(--zone-fill); fill-opacity: .33; stroke: var(--zone-edge); stroke-width: 1.3; cursor: pointer; }
@@ -89,7 +100,7 @@ button, input { font: inherit; }
 .report-card-list { border-top: 1px solid var(--line); }
 .report-card {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  min-height: 83px; padding: 14px 6px; border-bottom: 1px solid var(--line);
+  min-height: 55px; padding: 8px 4px; border-bottom: 1px solid var(--line);
   text-decoration: none;
 }
 .report-card:hover { background: #edf5ef; }
@@ -100,7 +111,9 @@ button, input { font: inherit; }
 .report-legacy-scores summary { width: fit-content; cursor: pointer; }
 .report-legacy-scores dl { color: var(--ink); }
 
-.report-advice { grid-column: 1 / -1; display: grid; gap: 10px; }
+.report-advice { grid-area: advice; display: grid; gap: 8px; }
+.report-advice-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 650; }
+.report-advice h2 { scroll-margin-top: 12px; }
 .report-advice-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
 /* 建议里的 Markdown 渲染成的东西（见 detect/mdtext.js） */
 .report-advice-text .md-line { margin: 0 0 6px; }
@@ -112,19 +125,24 @@ button, input { font: inherit; }
 .report-advice-text .md-cut { color: var(--muted); font-size: 14px; }
 .report-advice button {
   justify-self: start; min-height: 44px; padding: 7px 16px;
-  border: 1px solid var(--accent); border-radius: 8px;
+  border: 1px solid var(--accent); border-radius: 12px;
   background: var(--accent); color: white; cursor: pointer;
 }
 .report-advice button:disabled { opacity: .72; cursor: wait; }
 
-.report-detail h2 { margin-bottom: 15px; }
+.report-detail h2 { margin-bottom: 12px; }
+.report-detail-layout, .report-detail [data-acne-detail]:has(.detect-acne-viewport) {
+  display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; gap: 16px 22px;
+}
+.report-image-aside { display: grid; gap: 9px; }
+.report-image-aside:has([data-raster-controls]:empty):not(:has([data-quality-detail])) { visibility: hidden; }
 .report-reading { margin: 0 0 8px; color: var(--ink); font-size: 16px; }
 .report-quality-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; max-width: 410px; margin: 12px 0; }
 .report-quality-list dd { margin: 0; }
-.report-image-title { margin: 20px 0 10px; font-size: 17px; font-weight: 650; }
+.report-image-title { margin: 0 0 8px; font-size: 17px; font-weight: 650; }
 .report-image-view { color: var(--muted); }
 .report-raster-controls { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 8px; }
-.report-raster-canvas { display: block; width: min(100%, 620px); height: auto; max-height: 500px; min-height: 140px; border-radius: 12px; background: #e7efeb; }
+.report-raster-canvas { display: block; width: 100%; height: auto; max-height: 470px; min-height: 140px; border-radius: 12px; background: #e7efeb; }
 .report-raster-canvas.is-transparent { background: transparent; }
 .report-raster-outline { fill: none; stroke: #48b9a6; stroke-width: 1.6; }
 .report-raster-status { margin-top: 8px; }
@@ -132,7 +150,9 @@ button, input { font: inherit; }
 .report-scale::before { position: absolute; inset: 0 0 auto; height: 6px; content: ""; border-radius: 4px; }
 .report-scale-redness::before { background: linear-gradient(90deg, #f5e8e9, #d83b62); }
 .report-scale-brightness::before { background: linear-gradient(90deg, #c9eff0, #64c8d8, #2f8ec0, #345bac, #3d2580); }
-.report-detail [data-acne-detail] { max-width: 620px; }
+.report-detail [data-acne-detail]:has(.detect-acne-viewport) { grid-auto-rows: min-content; }
+.report-detail .detect-acne-viewport { grid-column: 1; grid-row: 1 / span 3; }
+.report-detail .detect-acne-controls, .report-detail .detect-acne-toggle, .report-detail .detect-acne-status { grid-column: 2; }
 .detect-acne-toggle { display: flex; align-items: center; gap: 7px; width: fit-content; min-height: 38px; margin: 6px 0; font-size: 14px; cursor: pointer; }
 .detect-acne-toggle input { accent-color: var(--accent); }
 .detect-acne-viewport { display: block; width: 100%; height: clamp(240px, 52vh, 510px); border-radius: 12px; background: #e7efeb; overflow: hidden; }
@@ -146,12 +166,20 @@ button, input { font: inherit; }
 
 @media (max-width: 790px) {
   .report-shell { width: calc(100% - 28px); padding-top: 16px; }
-  .report-header { padding-bottom: 15px; }
-  .report-overview { grid-template-columns: 1fr; gap: 12px; }
-  .report-map, .report-summaries, .report-detail { padding: 16px; }
+  .report-heading { display: grid; }
+  .report-overview { grid-template-columns: 1fr; grid-template-areas: "summaries" "map" "advice"; grid-template-rows: auto; }
+  .report-map, .report-summaries, .report-detail, .report-advice { padding: 13px; }
+  .report-portrait svg, .report-portrait img { height: clamp(180px, 28vh, 235px); }
+  .report-detail-layout, .report-detail [data-acne-detail]:has(.detect-acne-viewport) { grid-template-columns: 1fr; gap: 10px; }
+  .report-detail .detect-acne-viewport, .report-detail .detect-acne-controls,
+  .report-detail .detect-acne-toggle, .report-detail .detect-acne-status { grid-column: auto; grid-row: auto; }
   .report-tabs { gap: 0 4px; margin-bottom: 12px; }
   .report-tabs a { padding-inline: 7px; }
-  .report-card { min-height: 72px; }
+}
+
+@media (max-width: 620px) {
+  .report-score { padding-inline: 9px; }
+  .report-score-unit { display: none; }
 }
 
 @media (pointer: coarse) {

@@ -282,8 +282,8 @@
     return readSse(response, opts, 'CHAT_INCOMPLETE', '回答中断了，请再问一次。');
   }
 
-  function reportUrl(recordId) {
-    return '/web/analysis.html?record=' + encodeURIComponent(recordId);
+  function reportUrl(recordId, fromRecords = false) {
+    return '/web/analysis.html?record=' + encodeURIComponent(recordId) + (fromRecords ? '&from=records' : '');
   }
 
   /**

@@ -55,12 +55,15 @@ function setupDistrictInteractions(){
   districtDialog.querySelector('.district-close').onclick=()=>districtDialog.close();
   districtDialog.addEventListener('close',()=>lastDistrictButton?.focus());
   for(const marker of districtMarkers)marker.button.onclick=()=>{
-    lastDistrictButton=marker.button;const content=districtDialog.querySelector('.district-content');
+    lastDistrictButton=marker.button;
     if(marker.key==='hospital'){openClinicInterior();return;}
     if(marker.key==='studio'){window.location.assign('./studio/');return;}
-    districtDialog.classList.remove('hospital-mode');
-    districtDialog.querySelector('.district-close').textContent='关闭';
-    if(marker.key==='arcade'){content.innerHTML='<div class="district-icon">🎮</div><h2>岛民游戏中心</h2><p>4 款小游戏：吃苹果、面部操、摇头赛车、眨眼接豆。用表情和动作来玩，玩完记岛民积分。</p><p><a class="arcade-enter" href="./arcade/">进入游戏中心 →</a></p>'}
-    districtDialog.setAttribute('aria-label',marker.button.textContent);if(!districtDialog.open)districtDialog.showModal();
+    if(marker.key==='arcade'){window.location.assign('./arcade/');}
   };
+  const params = new URLSearchParams(location.search);
+  if (params.get('clinic') === 'records') {
+    openClinicInterior();
+    openHospital({initialTab:'records', focusRecord:params.get('record')});
+    districtDialog.querySelector('.district-close').textContent='返回诊室';
+  }
 }
