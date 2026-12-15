@@ -194,26 +194,14 @@
   }
 
   /**
-   * 生成护肤建议（SSE 流式）。
+   * 读一个 SSE 响应，按 `event:` 分发，返回 `done` 事件的数据。
    *
-   * 为什么不用 EventSource：它不能带 `Authorization` 头，而本接口要 Bearer 令牌。
-   * 所以这里用 fetch + `response.body.getReader()` 自己拆 SSE 帧。
-   *
-   * @param {number|string} recordId
-   * @param {{onMeta?:Function, onChunk?:Function, force?:boolean}} [options]
-   *   onMeta(meta)   —— 首帧 `meta`：provider / model / ai_enabled / cached
-   *   onChunk(text)  —— 生成过程中的增量文本，**是未经解析的原始 LLM 输出**
-   *                     （前面还有 `## core_summary` 等小节），调用方自行取舍
-   *   force          —— `true` 时带 `?force=1`：**忽略已保存的建议，重新调一次模型**。
-   *                     不带这个参数时后端是幂等的（`cached: true` 直接回放旧文本），
-   *                     所以「重新生成」按钮必须传它，否则点了等于没点。
-   * @returns {Promise<object>} `done` 事件的数据 —— 落库后的权威结果
+   * 为什么不用 EventSource：它不能带 `Authorization` 头，而本项目的流式接口都要
+   * Bearer 令牌。所以用 fetch + `response.body.getReader()` 自己拆帧。
+   * 「柯基医生建议」和「休息区对话」共用这一份拆帧逻辑。
    */
-  async function generateAdvice(recordId, options) {
-    const opts = options || {};
-    const path = '/api/assessments/' + encodeURIComponent(recordId) + '/ai'
-      + (opts.force ? '?force=1' : '');
-    const { data: response } = await request(path, { method: 'POST' });
+  async function readSse(response, handlers, incompleteCode, incompleteMessage) {
+    const opts = handlers || {};
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let pending = '';
@@ -243,13 +231,55 @@
           // 收尾：末尾若还留着完整的一帧（没有尾随空行），也别丢掉
           const tail = pending.trim() ? parseSseEvent(pending) : null;
           if (tail && tail.event === 'done') return tail.data || {};
-          throw new ApiError(0, 'ADVICE_INCOMPLETE', '建议生成中断，请重试。');
+          throw new ApiError(0, incompleteCode, incompleteMessage);
         }
       }
     } finally {
       await reader.cancel().catch(() => {});
       reader.releaseLock();
     }
+  }
+
+  /**
+   * 生成柯基医生建议（SSE 流式；后端仍是「护肤建议」那条链路）。
+   *
+   * @param {number|string} recordId
+   * @param {{onMeta?:Function, onChunk?:Function, force?:boolean}} [options]
+   *   onMeta(meta)   —— 首帧 `meta`：provider / model / ai_enabled / cached
+   *   onChunk(text)  —— 生成过程中的增量文本，**是未经解析的原始 LLM 输出**
+   *                     （前面还有 `## core_summary` 等小节），调用方自行取舍
+   *   force          —— `true` 时带 `?force=1`：**忽略已保存的建议，重新调一次模型**。
+   *                     不带这个参数时后端是幂等的（`cached: true` 直接回放旧文本），
+   *                     所以「重新生成」按钮必须传它，否则点了等于没点。
+   * @returns {Promise<object>} `done` 事件的数据 —— 落库后的权威结果
+   */
+  async function generateAdvice(recordId, options) {
+    const opts = options || {};
+    const path = '/api/assessments/' + encodeURIComponent(recordId) + '/ai'
+      + (opts.force ? '?force=1' : '');
+    const { data: response } = await request(path, { method: 'POST' });
+    return readSse(response, opts, 'ADVICE_INCOMPLETE', '建议生成中断，请重试。');
+  }
+
+  /**
+   * 休息区对话：问柯基医生（SSE 流式）。
+   *
+   * 服务端自己装配「最近几次检测」的上下文，前端只负责把问句和历史发过去 ——
+   * 不要把记录数据塞进请求体，那既不可信也没必要。
+   *
+   * @param {string} message 本次问句
+   * @param {Array<{role:string, content:string}>} history 最近几轮对答（role 只允许 user/assistant）
+   * @param {{onMeta?:Function, onChunk?:Function}} [options]
+   * @returns {Promise<object>} done 数据：{ reply, source, ai_enabled, records, ai_error }
+   */
+  async function chat(message, history, options) {
+    const opts = options || {};
+    const { data: response } = await request('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: message || '', history: history || [] })
+    });
+    return readSse(response, opts, 'CHAT_INCOMPLETE', '回答中断了，请再问一次。');
   }
 
   function reportUrl(recordId) {
@@ -336,6 +366,7 @@
     trend: trend,
     assessment: assessment,
     generateAdvice: generateAdvice,
+    chat: chat,
     reportUrl: reportUrl,
     imageUrl: imageUrl,
     friendly: friendly,

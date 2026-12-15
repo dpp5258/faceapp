@@ -298,14 +298,14 @@
       : plain;
     adviceText.hidden = !detail;
     adviceStatus.textContent = detail
-      ? (fallback ? '基础护理建议 · 可重试 AI 生成'
+      ? (fallback ? '基础护理建议 · 可让柯基医生重看一次'
         : legacy || tooLong ? '这条旧记录的建议文本异常冗长（历史版本 AI 输出失控），仅显示开头，建议重新生成。'
-          : '已保存的护肤建议')
-      : '根据本次检测生成日常护理建议。';
+          : '柯基医生已看过这次检测')
+      : '让柯基医生看看这次的检测结果。';
     // 按钮**一直给**：以前只在 fallback / legacy / 超长时才出现「重新生成」，
     // 于是一条正常的建议如果不满意就完全没路可走（只能删记录重传）。
     adviceButton.hidden = false;
-    adviceButton.textContent = detail ? '重新生成建议' : '生成护肤建议';
+    adviceButton.textContent = detail ? '重新生成建议' : '请柯基医生看看';
   }
 
   /**
@@ -326,7 +326,7 @@
     const body = suggestionSection(raw).trim();
     if (!body) {
       adviceText.hidden = true;
-      adviceStatus.textContent = '正在根据本次检测生成建议…（已接收 ' + raw.length + ' 字符）';
+      adviceStatus.textContent = '柯基医生正在看这次检测…（已接收 ' + raw.length + ' 字符）';
       return;
     }
     const clipped = body.length > MAX_ADVICE_CHARS ? body.slice(0, MAX_ADVICE_CHARS) : body;
@@ -340,7 +340,7 @@
     resetConfirm();
     adviceButton.disabled = true;
     adviceStatus.textContent = overwrite
-      ? '正在重新生成建议…' : '正在根据本次检测生成建议…';
+      ? '柯基医生正在重看这次检测…' : '柯基医生正在看这次检测…';
     adviceText.hidden = true;
     adviceText.textContent = '';
     let raw = '';
@@ -376,9 +376,9 @@
         adviceStatus.textContent = '重新生成失败，已保留原有建议。'
           + (reason ? '（' + reason + '）' : '');
       } else if (result.source === 'ai') {
-        adviceStatus.textContent = overwrite ? 'AI 护肤建议已更新。' : 'AI 护肤建议已保存。';
+        adviceStatus.textContent = overwrite ? '柯基医生建议已更新。' : '柯基医生建议已保存。';
       } else {
-        adviceStatus.textContent = '已生成基础护理建议（在线模型本次未返回内容）。';
+        adviceStatus.textContent = '在线模型本次未返回内容，已给出基础护理建议。';
       }
     } catch (error) {
       // 失败时把界面还原成"库里真实的状态"，不要留下半截预览冒充已保存

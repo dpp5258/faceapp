@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend import config                                   # noqa: E402
-from backend.routers import ai, assessment, auth, export, system, trend  # noqa: E402
+from backend.routers import ai, assessment, auth, chat, export, system, trend  # noqa: E402
 from models.paths import FACE_LANDMARKER_PATH                  # noqa: E402
 
 app = FastAPI(
@@ -43,6 +43,7 @@ app.include_router(system.router)
 app.include_router(auth.router)
 app.include_router(assessment.router)
 app.include_router(ai.router)
+app.include_router(chat.router)
 app.include_router(trend.router)
 app.include_router(export.router)
 

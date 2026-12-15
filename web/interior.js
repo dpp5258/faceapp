@@ -6,7 +6,7 @@ function openClinicInterior(){
   root.appendChild(shell);root.dataset.insideClinic='true';
   const rs=new T.Scene();rs.background=new T.Color('#dce9e4');
   const rc=new T.PerspectiveCamera(39,1,.1,100),rr=new T.WebGLRenderer({antialias:true});rr.setPixelRatio(Math.min(devicePixelRatio||1,1.5));rr.outputEncoding=T.sRGBEncoding;rr.toneMapping=T.ACESFilmicToneMapping;rr.toneMappingExposure=.95;rr.shadowMap.enabled=true;rr.shadowMap.type=T.PCFSoftShadowMap;
-  rr.domElement.setAttribute('role','img');rr.domElement.setAttribute('aria-label','可旋转的三维卡通医院内部，包含接待台、皮肤检测设备和休息花园');shell.insertBefore(rr.domElement,shell.firstChild);
+  rr.domElement.setAttribute('role','img');rr.domElement.setAttribute('aria-label','可旋转的三维卡通医院内部，包含接待台、皮肤检测设备和休息区');shell.insertBefore(rr.domElement,shell.firstChild);
   rs.add(new T.HemisphereLight('#fff8e4','#a3b8ad',.8));const roomSun=new T.DirectionalLight('#fff0d6',1.25);roomSun.position.set(-5,12,8);roomSun.castShadow=true;roomSun.shadow.mapSize.set(1024,1024);Object.assign(roomSun.shadow.camera,{left:-10,right:10,top:10,bottom:-10});roomSun.shadow.normalBias=.04;rs.add(roomSun);
   const room=new T.Group();rs.add(room);
   const rb=(x,y,z,w,h,d,m,parent=room)=>box(x,y,z,w,h,d,m,parent);
@@ -53,7 +53,10 @@ function openClinicInterior(){
   const spots=[];function spot(text,x,y,z,action){const b=document.createElement('button');b.type='button';b.className='interior-spot';b.textContent=text;b.onclick=action;shell.appendChild(b);spots.push({b,p:new T.Vector3(x,y,z)})}
   spot('皮肤检测台',-4.05,2.95,-1.25,()=>{openHospital();districtDialog.querySelector('.district-close').textContent='返回诊室'});
   spot('接待与体验记录',-.25,2.0,-.85,()=>{openHospital();districtDialog.querySelector('[data-clinic-tab="records"]').click();districtDialog.querySelector('.district-close').textContent='返回诊室'});
-  spot('休息小花园',3.3,1.8,.5,()=>{roomYaw=.1;roomDistance=15;lookTarget.set(2,.5,.5);drawRoom()});
+  // 休息区：镜头先转到休息区那一角（保留原来的移镜头），再把柯基医生侧栏叫出来。
+  // 侧栏的 DOM/逻辑在 rest-chat.js 里（同一段 <script> 作用域，函数声明会提升），
+  // 这里加 typeof 判断只是为了在没有注入该模块时不至于整个诊室打不开。
+  spot('休息区',3.3,1.8,.5,()=>{roomYaw=.1;roomDistance=15;lookTarget.set(2,.5,.5);drawRoom();if(typeof openRestChat==='function')openRestChat()});
   let roomYaw=.66,roomPitch=.68,roomDistance=19,lookTarget=new T.Vector3(0,.7,0),active=true,roomFrame=0;
   function drawRoom(){const narrow=shell.clientWidth<600,d=roomDistance*(narrow?Math.max(1.3,900/shell.clientWidth):1);rc.position.set(lookTarget.x+Math.sin(roomYaw)*Math.cos(roomPitch)*d,lookTarget.y+Math.sin(roomPitch)*d,lookTarget.z+Math.cos(roomYaw)*Math.cos(roomPitch)*d);rc.lookAt(lookTarget);rc.updateMatrixWorld();for(const {b,p} of spots){const v=p.clone().project(rc);b.style.left=(v.x*.5+.5)*shell.clientWidth+'px';b.style.top=(-v.y*.5+.5)*shell.clientHeight+'px';b.hidden=Math.abs(v.x)>1.05||Math.abs(v.y)>1.05}rr.render(rs,rc)}
   function fit(){if(!active)return;rr.setSize(shell.clientWidth,shell.clientHeight);rc.aspect=shell.clientWidth/shell.clientHeight;rc.updateProjectionMatrix();drawRoom()}
@@ -65,7 +68,7 @@ function openClinicInterior(){
   rr.domElement.addEventListener('wheel',e=>{e.preventDefault();roomDistance=Math.max(12,Math.min(26,roomDistance*Math.exp(e.deltaY*.001)));drawRoom()},{passive:false});
   shell.querySelectorAll('[data-room-zoom]').forEach(b=>b.onclick=()=>{roomDistance=Math.max(12,Math.min(26,roomDistance*(b.dataset.roomZoom==='in'?.88:1.13)));drawRoom()});
   function tick(t){if(!active)return;scanLight.intensity=.7+Math.sin(t*.0016)*.18;updateRoomPets(t);drawRoom();roomFrame=requestAnimationFrame(tick)}
-  shell.querySelector('.interior-exit').onclick=()=>{active=false;cancelAnimationFrame(roomFrame);shell.hidden=true;root.dataset.insideClinic='false';districtMarkers.find(m=>m.key==='hospital').button.focus()};
+  shell.querySelector('.interior-exit').onclick=()=>{active=false;cancelAnimationFrame(roomFrame);shell.hidden=true;root.dataset.insideClinic='false';if(typeof closeRestChat==='function')closeRestChat();districtMarkers.find(m=>m.key==='hospital').button.focus()};
   clinicInterior={open(){active=true;shell.hidden=false;root.dataset.insideClinic='true';roomYaw=.66;roomPitch=.68;roomDistance=19;lookTarget.set(0,.7,0);fit();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)roomFrame=requestAnimationFrame(tick)}};
   fit();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)roomFrame=requestAnimationFrame(tick);
 }

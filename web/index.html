@@ -233,6 +233,88 @@
 @media(max-width:600px){#storybook-island .skin-overview{top:78px;left:18px;right:18px;width:auto;padding:14px 16px;border-radius:23px}#storybook-island .skin-overview-kicker,#storybook-island .skin-overview-note{display:none}#storybook-island .skin-overview h1{font-size:18px;margin:0 0 10px}#storybook-island .skin-overview dl{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#storybook-island .skin-overview dd{font-size:12px}#storybook-island .skin-overview dt{font-size:10px}#storybook-island .skin-today{display:none}#storybook-island button.skin-enter{position:absolute;right:12px;top:10px;width:auto;min-height:32px;margin:0;padding:5px 10px;font-size:11px}#storybook-island .skin-actions{padding:7px;gap:2px;width:calc(100% - 36px)}#storybook-island .skin-actions button{font-size:11px;min-height:70px;padding:5px 3px}#storybook-island .skin-actions .skin-action-icon{font-size:23px}#storybook-island .skin-actions small{font-size:9px}}
 
 
+/* 休息区 · 柯基医生侧边栏
+ *
+ * 配色与形状照抄现有的 `.district-dialog`（纸色 + 玻璃 + 28px 圆角），
+ * 这样侧栏和岛上的其它弹窗是同一套视觉语言，不会像外挂进来的一块。
+ */
+#storybook-island .rest-chat {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+  padding: 18px;
+  border: 1px solid #ffffffc9;
+  border-radius: 28px;
+  background: #edf5eeed;
+  backdrop-filter: blur(25px);
+  box-shadow: 0 22px 80px #153d5b45;
+  color: #25434c;
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  text-align: left;
+}
+#storybook-island .rest-chat-top { display: flex; align-items: flex-start; gap: 10px; }
+#storybook-island .rest-chat-who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#storybook-island .rest-chat-face {
+  display: grid; place-items: center;
+  width: 38px; height: 38px; border-radius: 50%;
+  background: #d2e6d9; font-size: 20px;
+}
+#storybook-island .rest-chat-who b { display: block; font-size: 16px; font-weight: 600; }
+#storybook-island .rest-chat-who small { display: block; color: #516c71; font-size: 12px; }
+#storybook-island .rest-chat-close {
+  margin-left: auto; min-height: 34px; padding: 4px 12px;
+  border: 0; border-radius: 999px; background: #ffffffa0; color: #25434c; font-size: 13px;
+  cursor: pointer;
+}
+
+#storybook-island .rest-chat-log {
+  display: flex; flex-direction: column; gap: 8px;
+  overflow-y: auto; padding-right: 4px; min-height: 0;
+}
+#storybook-island .rest-chat-msg {
+  max-width: 92%; padding: 9px 12px; border-radius: 16px;
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px;
+}
+#storybook-island .rest-chat-msg-doctor { align-self: flex-start; background: #ffffffcc; border-bottom-left-radius: 6px; }
+#storybook-island .rest-chat-msg-user { align-self: flex-end; background: #cfdfd3; border-bottom-right-radius: 6px; }
+#storybook-island .rest-chat-msg-error { background: #f6e4de; color: #8a4a3a; }
+
+#storybook-island .rest-chat-quick { display: flex; flex-wrap: wrap; gap: 6px; }
+#storybook-island .rest-chat-quick button {
+  min-height: 34px; padding: 5px 11px;
+  border: 1px solid #cfdfd3; border-radius: 999px;
+  background: #ffffff80; color: #2d5a56; font-size: 12px; cursor: pointer;
+}
+#storybook-island .rest-chat-quick button:hover { background: #ffffffcc; }
+#storybook-island .rest-chat-quick button:disabled { opacity: .5; cursor: default; }
+
+#storybook-island .rest-chat-form { display: flex; gap: 8px; }
+#storybook-island .rest-chat-input {
+  flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 8px 12px;
+  border: 1px solid #cfdfd3; border-radius: 14px; background: #ffffffd9; color: #25434c;
+}
+#storybook-island .rest-chat-send {
+  min-height: 40px; padding: 8px 16px;
+  border: 0; border-radius: 14px; background: #7d9e8a; color: #fffaf0; font-size: 14px;
+  cursor: pointer;
+}
+#storybook-island .rest-chat-send:disabled { opacity: .55; cursor: wait; }
+#storybook-island .rest-chat-note { margin: 0; color: #516c71; font-size: 11px; line-height: 1.5; }
+
+@media (max-width: 600px) {
+  #storybook-island .rest-chat {
+    top: auto; right: 0; left: 0; bottom: 0; width: auto;
+    max-height: 78svh; border-radius: 22px 22px 0 0;
+  }
+}
+
+
 /* 检测报告与登录区样式 — web/detect/detect.css
  *
  * 选择器前缀与 hospital.css 保持一致（#storybook-island .xxx），
@@ -1047,7 +1129,7 @@ function openClinicInterior(){
   root.appendChild(shell);root.dataset.insideClinic='true';
   const rs=new T.Scene();rs.background=new T.Color('#dce9e4');
   const rc=new T.PerspectiveCamera(39,1,.1,100),rr=new T.WebGLRenderer({antialias:true});rr.setPixelRatio(Math.min(devicePixelRatio||1,1.5));rr.outputEncoding=T.sRGBEncoding;rr.toneMapping=T.ACESFilmicToneMapping;rr.toneMappingExposure=.95;rr.shadowMap.enabled=true;rr.shadowMap.type=T.PCFSoftShadowMap;
-  rr.domElement.setAttribute('role','img');rr.domElement.setAttribute('aria-label','可旋转的三维卡通医院内部，包含接待台、皮肤检测设备和休息花园');shell.insertBefore(rr.domElement,shell.firstChild);
+  rr.domElement.setAttribute('role','img');rr.domElement.setAttribute('aria-label','可旋转的三维卡通医院内部，包含接待台、皮肤检测设备和休息区');shell.insertBefore(rr.domElement,shell.firstChild);
   rs.add(new T.HemisphereLight('#fff8e4','#a3b8ad',.8));const roomSun=new T.DirectionalLight('#fff0d6',1.25);roomSun.position.set(-5,12,8);roomSun.castShadow=true;roomSun.shadow.mapSize.set(1024,1024);Object.assign(roomSun.shadow.camera,{left:-10,right:10,top:10,bottom:-10});roomSun.shadow.normalBias=.04;rs.add(roomSun);
   const room=new T.Group();rs.add(room);
   const rb=(x,y,z,w,h,d,m,parent=room)=>box(x,y,z,w,h,d,m,parent);
@@ -1137,7 +1219,10 @@ function updateRoomPets(t){const time=t*.001;for(const [i,a] of staff.entries())
   const spots=[];function spot(text,x,y,z,action){const b=document.createElement('button');b.type='button';b.className='interior-spot';b.textContent=text;b.onclick=action;shell.appendChild(b);spots.push({b,p:new T.Vector3(x,y,z)})}
   spot('皮肤检测台',-4.05,2.95,-1.25,()=>{openHospital();districtDialog.querySelector('.district-close').textContent='返回诊室'});
   spot('接待与体验记录',-.25,2.0,-.85,()=>{openHospital();districtDialog.querySelector('[data-clinic-tab="records"]').click();districtDialog.querySelector('.district-close').textContent='返回诊室'});
-  spot('休息小花园',3.3,1.8,.5,()=>{roomYaw=.1;roomDistance=15;lookTarget.set(2,.5,.5);drawRoom()});
+  // 休息区：镜头先转到休息区那一角（保留原来的移镜头），再把柯基医生侧栏叫出来。
+  // 侧栏的 DOM/逻辑在 rest-chat.js 里（同一段 <script> 作用域，函数声明会提升），
+  // 这里加 typeof 判断只是为了在没有注入该模块时不至于整个诊室打不开。
+  spot('休息区',3.3,1.8,.5,()=>{roomYaw=.1;roomDistance=15;lookTarget.set(2,.5,.5);drawRoom();if(typeof openRestChat==='function')openRestChat()});
   let roomYaw=.66,roomPitch=.68,roomDistance=19,lookTarget=new T.Vector3(0,.7,0),active=true,roomFrame=0;
   function drawRoom(){const narrow=shell.clientWidth<600,d=roomDistance*(narrow?Math.max(1.3,900/shell.clientWidth):1);rc.position.set(lookTarget.x+Math.sin(roomYaw)*Math.cos(roomPitch)*d,lookTarget.y+Math.sin(roomPitch)*d,lookTarget.z+Math.cos(roomYaw)*Math.cos(roomPitch)*d);rc.lookAt(lookTarget);rc.updateMatrixWorld();for(const {b,p} of spots){const v=p.clone().project(rc);b.style.left=(v.x*.5+.5)*shell.clientWidth+'px';b.style.top=(-v.y*.5+.5)*shell.clientHeight+'px';b.hidden=Math.abs(v.x)>1.05||Math.abs(v.y)>1.05}rr.render(rs,rc)}
   function fit(){if(!active)return;rr.setSize(shell.clientWidth,shell.clientHeight);rc.aspect=shell.clientWidth/shell.clientHeight;rc.updateProjectionMatrix();drawRoom()}
@@ -1149,7 +1234,7 @@ function updateRoomPets(t){const time=t*.001;for(const [i,a] of staff.entries())
   rr.domElement.addEventListener('wheel',e=>{e.preventDefault();roomDistance=Math.max(12,Math.min(26,roomDistance*Math.exp(e.deltaY*.001)));drawRoom()},{passive:false});
   shell.querySelectorAll('[data-room-zoom]').forEach(b=>b.onclick=()=>{roomDistance=Math.max(12,Math.min(26,roomDistance*(b.dataset.roomZoom==='in'?.88:1.13)));drawRoom()});
   function tick(t){if(!active)return;scanLight.intensity=.7+Math.sin(t*.0016)*.18;updateRoomPets(t);drawRoom();roomFrame=requestAnimationFrame(tick)}
-  shell.querySelector('.interior-exit').onclick=()=>{active=false;cancelAnimationFrame(roomFrame);shell.hidden=true;root.dataset.insideClinic='false';districtMarkers.find(m=>m.key==='hospital').button.focus()};
+  shell.querySelector('.interior-exit').onclick=()=>{active=false;cancelAnimationFrame(roomFrame);shell.hidden=true;root.dataset.insideClinic='false';if(typeof closeRestChat==='function')closeRestChat();districtMarkers.find(m=>m.key==='hospital').button.focus()};
   clinicInterior={open(){active=true;shell.hidden=false;root.dataset.insideClinic='true';roomYaw=.66;roomPitch=.68;roomDistance=19;lookTarget.set(0,.7,0);fit();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)roomFrame=requestAnimationFrame(tick)}};
   fit();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)roomFrame=requestAnimationFrame(tick);
 }
@@ -1167,6 +1252,198 @@ function updateSkinHome(){
 function editSkinProfile(){const c=skinDialog('我的肌肤档案',`<span class="skin-form-kicker">SKIN PROFILE</span><h2>我的肌肤档案</h2><p class="skin-form-description">从你自己的感受出发，记录基本信息。</p><form class="skin-profile-form"><label class="skin-field">自述肤质<select name="type" aria-label="自述肤质"><option>未填写</option><option>不确定</option><option>干性</option><option>油性</option><option>混合性</option><option>中性</option></select></label><fieldset class="skin-form-checks"><legend>关注方向</legend>${['干燥紧绷','出油','泛红','痘痘印记','毛孔纹理'].map(v=>`<label><input type="checkbox" name="concern" value="${v}">${v}</label>`).join('')}</fieldset><p class="skin-session-note">这是自述档案，不代表检测结论；仅在本次页面打开期间保留。</p><button type="button" class="skin-save">保存档案</button></form>`);const form=c.querySelector('form');form.elements.type.value=skinProfile.type;form.querySelectorAll('[name=concern]').forEach(i=>i.checked=skinProfile.concerns.includes(i.value));c.querySelector('.skin-save').onclick=e=>{e.preventDefault();skinProfile.type=form.elements.type.value;skinProfile.concerns=[...form.querySelectorAll('[name=concern]:checked')].map(i=>i.value);updateSkinHome();districtDialog.close()}}
 function editCareDiary(){const c=skinDialog('护理日记',`<span class="skin-form-kicker">DAILY NOTES</span><h2>今天的肌肤小记</h2><p class="skin-form-description">留下一次状态，慢慢认识自己的肌肤。</p><form><fieldset class="skin-form-checks"><legend>今天的感受</legend>${['无明显不适','干燥','紧绷','出油','泛红'].map(v=>`<label><input type="checkbox" name="feeling" value="${v}">${v}</label>`).join('')}</fieldset><label class="skin-field">护理备注<textarea name="note" rows="3" maxlength="300" placeholder="例如：今天换了保湿产品"></textarea></label><p class="skin-diary-error" role="alert" hidden>请至少选择一项感受或填写备注。</p><button type="button" class="skin-save">记录今天</button></form><section class="skin-diary-list"><h3>本次记录</h3></section><p class="skin-session-note">日记仅在本次页面打开期间保留。</p>`);const list=c.querySelector('.skin-diary-list');if(!careEntries.length){const p=document.createElement('p');p.textContent='还没有日记，写下第一条吧。';list.appendChild(p)}for(const entry of careEntries){const item=document.createElement('article'),label=document.createElement('strong'),note=document.createElement('p');label.textContent=entry.time+' · '+(entry.feelings.join('、')||'护理备注');note.textContent=entry.note;item.append(label,note);list.appendChild(item)}c.querySelector('.skin-save').onclick=e=>{e.preventDefault();const form=c.querySelector('form'),feelings=[...form.querySelectorAll('[name=feeling]:checked')].map(i=>i.value),note=form.elements.note.value.trim();if(!feelings.length&&!note){c.querySelector('.skin-diary-error').hidden=false;return}careEntries.unshift({feelings,note,time:new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'})});updateSkinHome();districtDialog.close()}}
 function setupSkinHome(){root.querySelector('[data-skin-action="profile"]').onclick=editSkinProfile;root.querySelector('[data-skin-action="diary"]').onclick=editCareDiary;root.querySelectorAll('[data-skin-action="observe"]').forEach(b=>b.onclick=openClinicInterior);root.querySelector('[data-skin-action="records"]').onclick=()=>{openClinicInterior();openHospital();districtDialog.querySelector('[data-clinic-tab="records"]').click();districtDialog.querySelector('.district-close').textContent='返回诊室'};root.addEventListener('skin-record-updated',updateSkinHome);districtDialog.addEventListener('close',()=>districtDialog.classList.remove('skin-form-mode'));updateSkinHome()}
+
+// 休息区 · 柯基医生对话（侧边栏）
+//
+// 为什么单独一个文件：`enhance.py` 把所有模块拼进同一个 <script>，共享一个全局
+// 作用域。这里只往外暴露 `openRestChat / closeRestChat` 两个函数，别的名字都待在
+// 这个文件内部，避免和 districts.js / interior.js 的变量互相踩。
+//
+// 数据从哪来：**服务端**装配（`services/chat_service.build_context`）——只带当前
+// 登录用户自己的最近 5 条记录。前端不把记录塞进请求体（不可信，也没必要），
+// 开场白里的数字则来自已有的 `GET /api/assessments`，让用户能当场核对。
+
+let restChatEl = null;          // 侧边栏容器
+let restChatLog = null;         // 消息区
+let restChatInput = null;       // 输入框
+let restChatBusy = false;       // 正在等回答
+let restChatHistory = [];       // 最近几轮对答（不落库）
+let restChatGreeted = false;    // 开场白只发一次
+
+const REST_CHAT_QUICK = [
+  '我最近一次检测怎么样？',
+  '这两周有变好吗？',
+  '我现在最该注意什么？'
+];
+
+function restChatApi() {
+  return window.SkinIsland && window.SkinIsland.detectApi;
+}
+
+function restChatNum(value) {
+  return typeof value === 'number' && isFinite(value) ? value.toFixed(1) : '—';
+}
+
+function restChatBubble(role, text) {
+  const bubble = document.createElement('div');
+  bubble.className = 'rest-chat-msg rest-chat-msg-' + role;
+  bubble.textContent = text;
+  restChatLog.appendChild(bubble);
+  restChatLog.scrollTop = restChatLog.scrollHeight;
+  return bubble;
+}
+
+function restChatState(text) {
+  const status = restChatEl.querySelector('[data-rest-chat-scope]');
+  if (status) status.textContent = text;
+}
+
+/** 开场白：用真实的最近记录说一句话，用户一眼就能核对它到底看到了什么。 */
+function restChatGreeting() {
+  const api = restChatApi();
+  if (!api || !api.isLoggedIn()) {
+    restChatBubble('doctor', '先登录，我才能看到你的检测记录。可以在「小岛医院 → 皮肤观察室」登录后再来找我。');
+    restChatState('未登录 · 看不到你的检测记录');
+    return;
+  }
+  restChatState('正在读取你的检测记录…');
+  api.history(1, 5).then(function (page) {
+    const items = (page && page.items) || [];
+    if (!items.length) {
+      restChatBubble('doctor', '我这边还没有你的检测记录。先去「皮肤观察室」做一次检测，再来找我聊。');
+      restChatState('暂无检测记录');
+      return;
+    }
+    const latest = items[0];
+    restChatBubble('doctor',
+      '我看了你最近的 ' + items.length + ' 条记录。最新一次（' + (latest.create_time || '时间未知') + '）：' +
+      '综合 ' + restChatNum(latest.skin_score) + ' 分，痘痘 ' + restChatNum(latest.acne_score) +
+      '、毛孔 ' + restChatNum(latest.pore_score) + '、泛红 ' + restChatNum(latest.redness_score) +
+      '、均匀 ' + restChatNum(latest.uniform_score) + '。想问什么？');
+    restChatState('已读取 ' + items.length + ' 条检测记录');
+  }).catch(function (error) {
+    restChatBubble('doctor', (api.friendly ? api.friendly(error) : '读取检测记录失败。'));
+    restChatState('读取记录失败');
+  });
+}
+
+function restChatSetBusy(busy) {
+  restChatBusy = busy;
+  const send = restChatEl.querySelector('.rest-chat-send');
+  if (send) send.disabled = busy;
+  if (restChatInput) restChatInput.disabled = busy;
+  if (restChatEl) {
+    restChatEl.querySelectorAll('[data-rest-ask]').forEach(function (b) { b.disabled = busy; });
+  }
+}
+
+async function restChatSend(text) {
+  const api = restChatApi();
+  const question = String(text || '').trim();
+  if (!question || restChatBusy) return;
+  if (!api || !api.isLoggedIn()) {
+    restChatBubble('doctor', '需要先登录才能对话。');
+    return;
+  }
+  restChatInput.value = '';
+  restChatBubble('user', question);
+  const reply = restChatBubble('doctor', '…');
+  restChatSetBusy(true);
+  restChatState('柯基医生正在想…');
+  let streamed = '';
+  try {
+    const result = await api.chat(question, restChatHistory.slice(-6), {
+      onMeta(meta) {
+        if (meta && meta.ai_enabled === false) {
+          restChatState('在线模型未配置');
+        }
+      },
+      onChunk(chunk) {
+        streamed += chunk;
+        reply.textContent = streamed;
+        restChatLog.scrollTop = restChatLog.scrollHeight;
+      }
+    });
+    const answer = (result.reply || streamed || '').trim();
+    if (result.source === 'ai' && answer) {
+      reply.textContent = answer;
+      restChatHistory.push({ role: 'user', content: question });
+      restChatHistory.push({ role: 'assistant', content: answer });
+      restChatHistory = restChatHistory.slice(-6);
+      restChatState('柯基医生看的是你最近 5 条检测记录');
+      return;
+    }
+    // 没配 Key / 调用失败：如实说出来，不用一句编的回复糊过去
+    reply.textContent = result.ai_error || '柯基医生这次没答上来，稍后再试。';
+    reply.classList.add('rest-chat-msg-error');
+    restChatState('这次没答上来');
+  } catch (error) {
+    reply.textContent = api.friendly ? api.friendly(error) : '对话失败，请稍后再试。';
+    reply.classList.add('rest-chat-msg-error');
+    restChatState('对话中断');
+  } finally {
+    restChatSetBusy(false);
+    if (restChatInput && restChatEl && !restChatEl.hidden) restChatInput.focus();
+  }
+}
+
+function ensureRestChat() {
+  if (restChatEl) return restChatEl;
+  const aside = document.createElement('aside');
+  aside.className = 'rest-chat';
+  aside.hidden = true;
+  aside.setAttribute('aria-label', '休息区 · 柯基医生');
+  aside.innerHTML =
+    '<header class="rest-chat-top">' +
+      '<div class="rest-chat-who"><span class="rest-chat-face" aria-hidden="true">🐕</span>' +
+      '<div><b>柯基医生</b><small data-rest-chat-scope>正在读取你的检测记录…</small></div></div>' +
+      '<button type="button" class="rest-chat-close" aria-label="关闭对话">关闭</button>' +
+    '</header>' +
+    '<div class="rest-chat-log" role="log" aria-live="polite"></div>' +
+    '<div class="rest-chat-quick" role="group" aria-label="快捷提问">' +
+      REST_CHAT_QUICK.map(function (q) {
+        return '<button type="button" data-rest-ask="' + q + '">' + q + '</button>';
+      }).join('') +
+    '</div>' +
+    '<form class="rest-chat-form">' +
+      '<input class="rest-chat-input" type="text" maxlength="500" ' +
+      'placeholder="问柯基医生…" aria-label="问柯基医生">' +
+      '<button type="submit" class="rest-chat-send">发送</button>' +
+    '</form>' +
+    '<p class="rest-chat-note">柯基医生是岛上的卡通角色；回答由在线模型根据你的检测记录生成，不是医学诊断。</p>';
+  root.appendChild(aside);
+
+  restChatEl = aside;
+  restChatLog = aside.querySelector('.rest-chat-log');
+  restChatInput = aside.querySelector('.rest-chat-input');
+
+  aside.querySelector('.rest-chat-close').onclick = closeRestChat;
+  aside.querySelectorAll('[data-rest-ask]').forEach(function (button) {
+    button.onclick = function () { restChatSend(button.dataset.restAsk); };
+  });
+  aside.querySelector('.rest-chat-form').onsubmit = function (event) {
+    event.preventDefault();
+    restChatSend(restChatInput.value);
+  };
+  return aside;
+}
+
+function openRestChat() {
+  ensureRestChat();
+  restChatEl.hidden = false;
+  root.dataset.restChat = 'true';
+  if (!restChatGreeted) {
+    restChatGreeted = true;
+    restChatGreeting();
+  }
+  if (restChatInput) restChatInput.focus();
+}
+
+function closeRestChat() {
+  if (!restChatEl) return;
+  restChatEl.hidden = true;
+  delete root.dataset.restChat;
+}
 
 /* Keep the upload panel focused on opening the saved analysis report. */
 (function () {
@@ -1397,26 +1674,14 @@ function setupSkinHome(){root.querySelector('[data-skin-action="profile"]').oncl
   }
 
   /**
-   * 生成护肤建议（SSE 流式）。
+   * 读一个 SSE 响应，按 `event:` 分发，返回 `done` 事件的数据。
    *
-   * 为什么不用 EventSource：它不能带 `Authorization` 头，而本接口要 Bearer 令牌。
-   * 所以这里用 fetch + `response.body.getReader()` 自己拆 SSE 帧。
-   *
-   * @param {number|string} recordId
-   * @param {{onMeta?:Function, onChunk?:Function, force?:boolean}} [options]
-   *   onMeta(meta)   —— 首帧 `meta`：provider / model / ai_enabled / cached
-   *   onChunk(text)  —— 生成过程中的增量文本，**是未经解析的原始 LLM 输出**
-   *                     （前面还有 `## core_summary` 等小节），调用方自行取舍
-   *   force          —— `true` 时带 `?force=1`：**忽略已保存的建议，重新调一次模型**。
-   *                     不带这个参数时后端是幂等的（`cached: true` 直接回放旧文本），
-   *                     所以「重新生成」按钮必须传它，否则点了等于没点。
-   * @returns {Promise<object>} `done` 事件的数据 —— 落库后的权威结果
+   * 为什么不用 EventSource：它不能带 `Authorization` 头，而本项目的流式接口都要
+   * Bearer 令牌。所以用 fetch + `response.body.getReader()` 自己拆帧。
+   * 「柯基医生建议」和「休息区对话」共用这一份拆帧逻辑。
    */
-  async function generateAdvice(recordId, options) {
-    const opts = options || {};
-    const path = '/api/assessments/' + encodeURIComponent(recordId) + '/ai'
-      + (opts.force ? '?force=1' : '');
-    const { data: response } = await request(path, { method: 'POST' });
+  async function readSse(response, handlers, incompleteCode, incompleteMessage) {
+    const opts = handlers || {};
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let pending = '';
@@ -1446,13 +1711,55 @@ function setupSkinHome(){root.querySelector('[data-skin-action="profile"]').oncl
           // 收尾：末尾若还留着完整的一帧（没有尾随空行），也别丢掉
           const tail = pending.trim() ? parseSseEvent(pending) : null;
           if (tail && tail.event === 'done') return tail.data || {};
-          throw new ApiError(0, 'ADVICE_INCOMPLETE', '建议生成中断，请重试。');
+          throw new ApiError(0, incompleteCode, incompleteMessage);
         }
       }
     } finally {
       await reader.cancel().catch(() => {});
       reader.releaseLock();
     }
+  }
+
+  /**
+   * 生成柯基医生建议（SSE 流式；后端仍是「护肤建议」那条链路）。
+   *
+   * @param {number|string} recordId
+   * @param {{onMeta?:Function, onChunk?:Function, force?:boolean}} [options]
+   *   onMeta(meta)   —— 首帧 `meta`：provider / model / ai_enabled / cached
+   *   onChunk(text)  —— 生成过程中的增量文本，**是未经解析的原始 LLM 输出**
+   *                     （前面还有 `## core_summary` 等小节），调用方自行取舍
+   *   force          —— `true` 时带 `?force=1`：**忽略已保存的建议，重新调一次模型**。
+   *                     不带这个参数时后端是幂等的（`cached: true` 直接回放旧文本），
+   *                     所以「重新生成」按钮必须传它，否则点了等于没点。
+   * @returns {Promise<object>} `done` 事件的数据 —— 落库后的权威结果
+   */
+  async function generateAdvice(recordId, options) {
+    const opts = options || {};
+    const path = '/api/assessments/' + encodeURIComponent(recordId) + '/ai'
+      + (opts.force ? '?force=1' : '');
+    const { data: response } = await request(path, { method: 'POST' });
+    return readSse(response, opts, 'ADVICE_INCOMPLETE', '建议生成中断，请重试。');
+  }
+
+  /**
+   * 休息区对话：问柯基医生（SSE 流式）。
+   *
+   * 服务端自己装配「最近几次检测」的上下文，前端只负责把问句和历史发过去 ——
+   * 不要把记录数据塞进请求体，那既不可信也没必要。
+   *
+   * @param {string} message 本次问句
+   * @param {Array<{role:string, content:string}>} history 最近几轮对答（role 只允许 user/assistant）
+   * @param {{onMeta?:Function, onChunk?:Function}} [options]
+   * @returns {Promise<object>} done 数据：{ reply, source, ai_enabled, records, ai_error }
+   */
+  async function chat(message, history, options) {
+    const opts = options || {};
+    const { data: response } = await request('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: message || '', history: history || [] })
+    });
+    return readSse(response, opts, 'CHAT_INCOMPLETE', '回答中断了，请再问一次。');
   }
 
   function reportUrl(recordId) {
@@ -1539,6 +1846,7 @@ function setupSkinHome(){root.querySelector('[data-skin-action="profile"]').oncl
     trend: trend,
     assessment: assessment,
     generateAdvice: generateAdvice,
+    chat: chat,
     reportUrl: reportUrl,
     imageUrl: imageUrl,
     friendly: friendly,

@@ -78,6 +78,7 @@ python web/build.py
 |---|---|
 | `base-scene.html`、`enhance.py`、`build.py` | 场景模板与组装（`enhance.py` 用字符串注入拼装） |
 | `skin-home.js` / `.css` | 首页、肌肤档案、护理日记 |
+| `rest-chat.js` / `.css` | 诊室「休息区」的柯基医生侧边栏（对话 + 流式渲染） |
 | `districts.js` / `.css` | 岛上建筑、摊位与苹果小游戏 |
 | `studio/` | 独立的动画工作室、岛民绘制与相机追踪 |
 | `nature.js`、`atmosphere.js`、`ocean.js` | 花园、动物、天空与海水 |
@@ -97,10 +98,25 @@ python web/build.py
 
 加新模块请在 `enhance.py` 末尾按同样方式注入，岛上各建筑的入口在 `districts.js`。
 
+## 柯基医生（AI 建议与休息区对话）
+
+岛上的「柯基医生」是卡通角色，两个地方用到它：
+
+| 位置 | 做什么 | 后端 |
+|---|---|---|
+| 报告页「柯基医生建议」 | 针对**这一条**记录生成 2–4 句护理建议（SSE 流式、可重新生成） | `POST /api/assessments/{id}/ai`（**落库**、按记录幂等） |
+| 诊室「休息区」侧边栏 | 多轮对话，能看**你最近 5 条**检测记录与已有建议摘要 | `POST /api/chat`（**不落库**，上下文服务端装配） |
+
+两处都用 `fetch` + `ReadableStream` 读 SSE（`EventSource` 带不了 Bearer 头），
+共用 `detect/api.js` 里的 `readSse()`。数据上下文由**服务端**按登录用户取
+（`services/chat_service.build_context`），前端不传记录 id，也不传记录内容。
+没配 API Key 时两处都会直说「未配置在线模型」，不编回复。
+两处界面都写明了：柯基医生是卡通角色，内容由在线模型生成，**不是医学诊断**。
+
 ## 已知限制
 
 - `index.html` 是 700 KB 单文件（Three.js 内联），改一行都会产生整文件 diff。
   要改这个行为得把 `three.min.js` 改成外链，需要同步改 `enhance.py`。
-- 没有做 AI 护肤建议（后端有 SSE 接口，但 `EventSource` 不能带 Bearer 头，要改成 fetch 流式读取）。
+- 休息区对话不保存历史（只在当前页面内存里留最近 3 轮），刷新就没了 —— 有意为之，不做会话表。
 
 后续接口对接应遵循仓库 `CONTRIBUTING.md`，检测算法与业务仍由现有后端负责。

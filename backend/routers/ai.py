@@ -1,6 +1,13 @@
 """AI 建议生成 — backend/routers/ai.py
 
-    POST /api/assessments/{record_id}/ai     生成护肤建议（SSE 推流）
+    POST /api/assessments/{record_id}/ai     生成柯基医生建议（SSE 推流）
+
+网页端把这个功能叫「柯基医生建议」（岛上的卡通角色），后端链路与字段名没变
+（`suggestion` / `skin_type` / `data_status`），只是提示词里补了人设 —— 见
+`features/skin_analysis/agent.py` 的 `SYSTEM_PROMPT`。
+
+与 `/api/chat`（休息区对话）的区别：这条**会把结果落库**，按记录幂等缓存；
+对话那条不落库、每次现场答。
 
 ## 为什么是"后补"而不是上传时一起算
 
@@ -136,7 +143,7 @@ def _persist(record_id: int, result: dict, previous: Optional[dict] = None) -> d
     }
 
 
-@router.post("/{record_id}/ai", summary="为一条已有检测记录生成护肤建议（SSE 推流）")
+@router.post("/{record_id}/ai", summary="为一条已有检测记录生成柯基医生建议（在线护肤建议，SSE 推流）")
 def generate_ai(
     record_id: int,
     force: bool = Query(False, description="已存在建议时强制重新生成"),

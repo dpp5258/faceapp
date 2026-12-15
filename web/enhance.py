@@ -148,6 +148,12 @@ source=source.replace("\nlet yaw=", '\n'+(project/'skin-home.js').read_text()+'\
 source=source.replace('\nsetupDistrictInteractions();updateMotionLabel()', '\nsetupDistrictInteractions();setupSkinHome();updateMotionLabel()')
 source=source.replace('</style>', '\n'+(project/'skin-home.css').read_text()+'\n</style>',1)
 
+# ── 休息区 · 柯基医生侧边栏 ──
+# 休息区那块招牌在 interior.js 里调 openRestChat()；两者在同一个 <script> 作用域，
+# 函数声明会提升，所以注入顺序不影响调用。样式沿用 .district-dialog 的纸色+玻璃感。
+source=source.replace("\nlet yaw=", '\n'+(project/'rest-chat.js').read_text()+'\nlet yaw=',1)
+source=source.replace('</style>', '\n'+(project/'rest-chat.css').read_text()+'\n</style>',1)
+
 # ── 真实检测模块（dpp）：接口层 + 报告渲染 + 样式 ──
 # api.js / report.js 都用 IIFE 包住、只往 window.SkinIsland 挂入口，
 # 所以这里的注入顺序不影响它们与其他模块的全局变量。
