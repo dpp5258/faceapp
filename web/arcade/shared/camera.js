@@ -92,6 +92,11 @@ export async function openCamera({ video, signal, onState = () => {} }) {
   signal?.addEventListener('abort', close, { once: true });
   setState('opening');
   try {
+    if ('BroadcastChannel' in window) {
+      const priority = new BroadcastChannel('faceapp.camera.priority');
+      priority.postMessage('arcade');
+      priority.close();
+    }
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {

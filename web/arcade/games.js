@@ -18,7 +18,7 @@ export const GAMES = [
     // ⚠️ 这一款**不用动作通道**：吃苹果是拿「嘴的位置」（关键点 61/291）去接苹果，
     //    跟 12-03 删掉的旧 features/eat_apple 算法一致 —— 不需要张嘴。
     //    （原 tagline 写「张嘴咬住掉下来的苹果」、channels 写 ['jaw']，与实现不符，已改）
-    name: '吃苹果',
+    name: '吃苹果', place: '海边果园', coach: '小熊', length: '接住落果',
     tagline: '移动脸部，用嘴的位置接住落下的苹果。',
     controls: [['ArrowLeft', '向左'], ['ArrowRight', '向右']],
     needsCamera: true,
@@ -30,7 +30,7 @@ export const GAMES = [
   },
   {
     id: 'exercise',
-    name: '面部操',
+    name: '面部操', place: '表情训练馆', coach: '柯基', length: '6 个动作',
     tagline: '跟着提示完成微笑、张嘴和转头等 6 个动作。',
     needsCamera: true,
     // 6 个动作实际用到：jaw / smile / yaw（左右）/ pitch / roll。
@@ -43,7 +43,7 @@ export const GAMES = [
   },
   {
     id: 'dodge',
-    name: '摇头赛车',
+    name: '摇头赛车', place: '环岛赛车场', coach: '小狐狸', length: '45 秒',
     tagline: '左右转头控制小车，躲开石头，收集金币。',
     controls: [['ArrowLeft', '向左'], ['ArrowRight', '向右']],
     needsCamera: true,
@@ -55,7 +55,7 @@ export const GAMES = [
   },
   {
     id: 'blink',
-    name: '眨眼接豆',
+    name: '眨眼接豆', place: '星光挑战屋', coach: '小兔', length: '30 秒',
     tagline: '豆子亮起时眨眼，把它接住。',
     controls: [['e', '眨眼']],
     needsCamera: true,

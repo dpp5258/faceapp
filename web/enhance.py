@@ -72,7 +72,17 @@ for(const z of [4.9,5.2]){const rope=mesh(new T.TorusGeometry(.09,.018,4,12),M.p
 const barrel=cyl(6.95,.77,2.45,.15,.15,.42,M.wood,10);for(const y of [.64,.86]){const band=mesh(new T.TorusGeometry(.155,.018,4,10),darkWood,6.95,y,2.45);band.rotation.x=Math.PI/2}
 // Benches and small lanterns along the footpath.
 for(const [x,z] of [[-1.6,1.5],[-3.4,-1]]){const y=heights(x,z);for(const zz of [-.12,.02,.16])box(x,y+.33,z+zz,.67,.06,.11,M.wood);box(x,y+.6,z-.2,.7,.25,.05,M.wood);for(const xx of [-.25,.25])box(x+xx,y+.18,z,.06,.36,.3,darkWood)}
-for(const [x,z] of [[-2.5,1.8],[-1.3,-1],[.1,3.3]]){const y=heights(x,z);cyl(x,y+.5,z,.025,.04,1,darkWood,6);box(x,y+1.05,z,.16,.22,.16,M.gold);cyl(x,y+1.22,z,0,.16,.13,darkWood,4)}
+const pathBulb=mat('#d1ae63'), pathLights=[];
+for(const [x,z] of [[-2.5,1.8],[-1.3,-1],[.1,3.3]]){
+  const y=heights(x,z);
+  cyl(x,y+.5,z,.025,.04,1,darkWood,6);
+  box(x,y+1.05,z,.16,.22,.16,pathBulb);
+  cyl(x,y+1.22,z,0,.16,.13,darkWood,4);
+  const light=new T.PointLight('#ffae52',0,2.65,2);
+  light.position.set(x,y+1.05,z);
+  world.add(light);
+  pathLights.push(light);
+}
 // A small circular stone well beside the cottage.
 const qx=-1.25,qz=.15,qy=heights(qx,qz);cyl(qx,qy+.22,qz,.3,.34,.44,M.rock,12);cyl(qx,qy+.445,qz,.22,.22,.012,darkWood,12);for(const dx of [-.32,.32])box(qx+dx,qy+.65,qz,.055,.9,.055,M.wood);box(qx,qy+1.08,qz,.75,.07,.35,M.roof);
 // A few low garden stones and bushes, with deterministic placement.
@@ -84,8 +94,8 @@ source = source.replace("status.textContent='拖动旋转 · 滚轮 / 双指缩�
 source = source.replace("if(!window.THREE)await new Promise", "if(!window.THREE)await new Promise")
 dependency = (project/'three.min.js').read_text()
 source = source.replace('</style>', '\n'+(project/'glass.css').read_text()+'\n</style>', 1)
-source = source.replace('water.castShadow=false;', 'water.castShadow=false;\n'+(project/'ocean.js').read_text(), 1)
-source = source.replace('water.receiveShadow=false;', 'water.receiveShadow=false;\n'+(project/'atmosphere.js').read_text(), 1)
+source = source.replace('water.castShadow=false;', 'water.castShadow=false;\n'+(project/'ocean.js').read_text()+(project/'island-sky.js').read_text()+'\nconst oceanUniforms=createIslandOcean(T,water);', 1)
+source = source.replace('</style>', '\n'+(project/'weather.css').read_text()+'\n</style>', 1)
 start_ripples = source.index("const rippleMat=")
 end_ripples = source.index('\nlet yaw=', start_ripples)
 source = source[:start_ripples] + source[end_ripples:]
@@ -102,14 +112,14 @@ function animate(t){
   if(playing&&!document.hidden&&t-lastPaint>=32){
     if(startTime===null)startTime=t-elapsed*1000;
     elapsed=(t-startTime)/1000;
-    oceanUniforms.uTime.value=elapsed;
+    islandWeather.update(elapsed);
     rotor.rotation.z=-elapsed*.25;
     root.dataset.seaTime=elapsed.toFixed(2);
     draw();lastPaint=t;
   }
   if(playing)frame=requestAnimationFrame(animate);
 }
-motionButton.onclick=()=>{playing=!playing;startTime=null;updateMotionLabel();if(playing)frame=requestAnimationFrame(animate);else cancelAnimationFrame(frame)};
+motionButton.onclick=()=>{playing=!playing;startTime=null;updateMotionLabel();if(playing)frame=requestAnimationFrame(animate);else {cancelAnimationFrame(frame);islandWeather.finish();draw()}};
 document.addEventListener('visibilitychange',()=>{startTime=null});
 updateMotionLabel();if(playing)frame=requestAnimationFrame(animate);
 ''' + source[animation_end:]
@@ -136,6 +146,7 @@ source=source.replace('4+i*.16','5+i*.16').replace('z of [4,5.5]','z of [5,6.5]'
 source=source.replace('z of [4.1,4.7,5.4]','z of [5.1,5.7,6.4]').replace('.62,4.1','.62,5.1').replace('.62,5.4','.62,6.4').replace('box(-.2,.38,4.4','box(-.2,.38,5.4').replace('z of [4.245,4.555]','z of [5.245,5.555]').replace('z of [4.9,5.2]','z of [5.9,6.2]')
 source=source.replace('fence(-4.2,1.1,-3.3,2.4,5);fence(-3.3,2.4,-1.7,2.3,7);','fence(-4.7,1.5,-4.7,3.4,7);fence(-4.7,3.4,-3.8,3.8,4);')
 source=source.replace('</style>', '\n'+(project/'districts.css').read_text()+'\n</style>',1)
+source=source.replace("\nlet yaw=", '\n'+(project/'atmosphere.js').read_text()+'\nlet yaw=',1)
 source=source.replace('</style>', '\n'+(project/'hospital.css').read_text()+'\n</style>',1)
 source=source.replace('</style>', '\n'+(project/'interior.css').read_text()+'\n</style>',1)
 source=source.replace('ISLE / 小岛天气','SKIN ISLE / 肌肤小岛').replace('童话天气小岛交互概念','肌肤健康小岛').replace('低多边形天气小岛','肌肤健康小岛')
@@ -145,7 +156,7 @@ actions='<nav class="skin-actions" aria-label="肌肤服务"><button type="butto
 source=re.sub(r'<div class="forecast">[^\n]*</div>',actions,source,count=1)
 source=source.replace('.weather','.skin-overview').replace('.forecast','.skin-actions')
 source=source.replace("\nlet yaw=", '\n'+(project/'skin-home.js').read_text()+'\nlet yaw=',1)
-source=source.replace('\nsetupDistrictInteractions();updateMotionLabel()', '\nsetupDistrictInteractions();setupSkinHome();updateMotionLabel()')
+source=source.replace('\nsetupDistrictInteractions();updateMotionLabel()', '\nsetupDistrictInteractions();setupSkinHome();islandWeather.setup();updateMotionLabel()')
 source=source.replace('</style>', '\n'+(project/'skin-home.css').read_text()+'\n</style>',1)
 
 # ── 休息区 · 柯基医生侧边栏 ──

@@ -47,6 +47,8 @@ function load() {
       scoring: typeof data.scoring === 'string' ? data.scoring : SCORING_VERSION,
       arcadePoints: Number.isFinite(data.arcadePoints) ? data.arcadePoints : 0,
       plays: data.plays,
+      daily: data.daily,
+      stars: data.stars,
     };
   } catch (e) {
     return emptyState();
@@ -132,4 +134,39 @@ export function resetAll() {
   if (storageOk()) {
     try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
   }
+}
+
+// 游园星与标准难度的历史最高分分开累计。仅保存当天完成过的游戏种类。
+function daily(state, now) {
+  const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join('-');
+  const games = state.daily?.date === date && Array.isArray(state.daily.games)
+    ? [...new Set(state.daily.games.filter(g => GAME_IDS.includes(g)))] : [];
+  return { date, games };
+}
+
+function missions(games) {
+  return [
+    { name: '完成面部操', reward: 20, done: games.includes('exercise') },
+    { name: '完成眨眼接豆', reward: 15, done: games.includes('blink') },
+    { name: '体验两种游戏', reward: 30, done: games.length >= 2 },
+  ];
+}
+
+export function dailySummary(now = new Date()) {
+  const state = load();
+  return { missions: missions(daily(state, now).games), stars: Number(state.stars) || 0 };
+}
+
+export function completeVisit(id, now = new Date()) {
+  const state = load();
+  state.daily = daily(state, now);
+  const games = state.daily.games;
+  if (!GAME_IDS.includes(id) || games.includes(id)) return 0;
+  const before = missions(games);
+  games.push(id);
+  const bonus = missions(games).reduce((total, task, i) =>
+    total + (task.done && !before[i].done ? task.reward : 0), 0);
+  state.stars = (Number(state.stars) || 0) + bonus;
+  save(state);
+  return bonus;
 }

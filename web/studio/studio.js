@@ -203,6 +203,11 @@ async function startCamera() {
   setCameraState('opening');
   let acquired;
   try {
+    if ('BroadcastChannel' in window) {
+      const priority = new BroadcastChannel('faceapp.camera.priority');
+      priority.postMessage('studio');
+      priority.close();
+    }
     acquired = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {

@@ -27,7 +27,7 @@ const LIVES = 3;
 const DURATION = 30 * 60 * 1000;   // 旧版没有时限，只兜个底
 const DIFFICULTIES = {
   easy: { speed: 0.22, spawnMs: 1850, lives: 5, description: '苹果落得更慢，有 5 次漏接机会。' },
-  standard: { speed: SPEED, spawnMs: SPAWN_MS, lives: LIVES, description: '原有下落速度，有 3 次漏接机会。' },
+  standard: { speed: SPEED, spawnMs: SPAWN_MS, lives: LIVES, description: '适中的下落速度，有 3 次漏接机会。' },
   challenge: { speed: 0.40, spawnMs: 1200, lives: 2, description: '苹果落得更快、出现更密，有 2 次漏接机会。' },
 };
 
@@ -114,6 +114,7 @@ function tick(s, ch, dt, now, input) {
   s.hint = s.mouth
     ? (s.lives > 1 ? '把嘴对准落下来的苹果' : '最后一次机会！')
     : '把脸放进画面里，让镜头看到你的嘴';
+  if (input.mode === 'keyboard') s.hint = '左右移动果篮，接住苹果';
   return { done: s.lives <= 0 };
 }
 
@@ -146,9 +147,10 @@ function draw(s) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   const r = contentRect();
+  const live = !!video.srcObject;
 
   // 先把摄像头帧画到 canvas（镜像，和旧项目的 cv2.flip 一致）
-  if (video.readyState >= 2) {
+  if (live && video.readyState >= 2) {
     ctx.save();
     ctx.translate(canvas.width, 0);
     ctx.scale(-1, 1);
@@ -156,22 +158,34 @@ function draw(s) {
     ctx.restore();
   }
 
+  if (!live) {
+    const sky=ctx.createLinearGradient(0,0,0,ch);
+    sky.addColorStop(0,'#8ccedc');sky.addColorStop(1,'#f5f1c4');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,cw,ch);
+    ctx.fillStyle='#8cbb75';ctx.beginPath();ctx.ellipse(cw/2,ch, cw*.68,ch*.15,0,0,Math.PI*2);ctx.fill();
+    if (s.mouth) {
+      const left=r.x+s.mouth.left.x*r.w, right=r.x+s.mouth.right.x*r.w, y=r.y+s.mouth.left.y*r.h;
+      ctx.fillStyle='#b86b34';ctx.beginPath();ctx.roundRect(left,y,right-left,36,12);ctx.fill();
+      ctx.fillStyle='#e9ae63';ctx.fillRect(left-5,y-6,right-left+10,12);
+      ctx.fillStyle='#fff4d9';ctx.fillRect(left+10,y+16,right-left-20,4);
+    }
+  }
   // 苹果
   const radius = APPLE_R * r.h;
   for (const a of s.apples) {
-    const p = toDisplay(a, r);
+    const p = live ? toDisplay(a, r) : { x:r.x+a.x*r.w, y:r.y+a.y*r.h };
     ctx.beginPath();
     ctx.fillStyle = '#cf6553';
     ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.beginPath();
-    ctx.fillStyle = '#9bcbbf';
+    ctx.fillStyle = '#327558';
     ctx.ellipse(p.x + radius * 0.5, p.y - radius * 0.85, radius * 0.45, radius * 0.22, -0.6, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.beginPath();
-    ctx.fillStyle = '#8d7565';
+    ctx.fillStyle = '#643d23';
     ctx.rect(p.x - radius * 0.1, p.y - radius * 1.25, radius * 0.18, radius * 0.45);
     ctx.fill();
   }
@@ -196,7 +210,7 @@ startGame({
   game: 'apple',
   durationMs: DURATION,
   difficulties: DIFFICULTIES,
-  keyboardHint: '← → 移动虚拟嘴（摄像头模式用你的嘴对准苹果）',
+  keyboardHint: '← → 左右移动果篮',
   debugSchedule: () => ({}),
   create,
   tick,

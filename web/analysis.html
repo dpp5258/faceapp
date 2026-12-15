@@ -4,12 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>皮肤分析报告 · 肌肤小岛</title>
-  <link rel="stylesheet" href="detect/analysis.css?v=20261215-score-row">
-  <script defer src="detect/api.js"></script>
+  <link rel="stylesheet" href="detect/analysis.css?v=20261215-care-plan">
+  <script src="lighthouse/gate.js"></script>
+  <link rel="stylesheet" href="lighthouse/guard.css">
+  <script defer src="detect/api.js?v=20261215-lighthouse"></script>
+  <script type="module" src="lighthouse/guard.mjs"></script>
   <script defer src="detect/mdtext.js"></script>
   <script defer src="detect/acne.js"></script>
   <script defer src="detect/report-raster.js"></script>
-  <script defer src="detect/analysis.js?v=20261215-score-row"></script>
+  <script defer src="detect/analysis.js?v=20261215-care-plan"></script>
 </head>
 <body>
   <main class="report-shell">
@@ -80,7 +83,10 @@
           <h2 id="advice-title">柯基医生建议</h2>
           <p class="report-secondary" data-advice-status role="status"></p>
           <div class="report-advice-text" data-advice-text hidden></div>
-          <button type="button" data-advice-generate>请柯基医生看看</button>
+          <div class="report-advice-actions">
+            <button type="button" data-advice-generate>请柯基医生看看</button>
+            <a data-advice-plan hidden>从建议添加计划</a>
+          </div>
           <p class="report-secondary report-advice-note">柯基医生是岛上的卡通角色。护肤建议仅供日常观察参考。</p>
         </section>
       </section>

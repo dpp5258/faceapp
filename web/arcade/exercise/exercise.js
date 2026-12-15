@@ -115,53 +115,78 @@ function scoreNow(s) {
   return Math.round((100 * sum) / ACTIONS.length);
 }
 
-function draw(s, ch) {
-  ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#edf4ea';
-  ctx.fillRect(0, 0, W, H);
-
-  const a = currentAction(s);
-  ctx.textAlign = 'center';
-
-  // 动作提示
-  ctx.fillStyle = '#193e4b';
-  ctx.font = 'bold 28px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(s.phase === 'prep' ? '准备…' : a.prompt, W / 2, 130);
-
-  // 第几个动作
-  ctx.fillStyle = '#496b76';
-  ctx.font = '16px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(`动作 ${Math.min(s.idx + 1, ACTIONS.length)} / ${ACTIONS.length}`, W / 2, 70);
-
-  if (s.phase === 'act' && s.hold) {
-    // 进度环
-    const p = s.hold.progress;
-    const cx = W / 2, cy = 260, r = 64;
+// Draw the six cues independently of the player's video and recognition thresholds.
+function drawCoach(a, t) {
+  const wave = (1 - Math.cos(t * .003)) / 2;
+  const yaw = a.channel === 'yaw' ? (a.dir === 'low' ? -1 : 1) * wave : 0;
+  const lift = a.channel === 'pitch' ? wave : 0;
+  const smile = a.channel === 'smile' ? wave : 0;
+  const open = a.channel === 'jaw' ? wave : 0;
+  function oval(x,y,w,h,color) {
+    ctx.fillStyle=color;
     ctx.beginPath();
-    ctx.strokeStyle = '#e7dfc9';
-    ctx.lineWidth = 14;
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.strokeStyle = '#508775';
-    ctx.lineWidth = 14;
-    ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
-    ctx.stroke();
-
-    ctx.fillStyle = '#193e4b';
-    ctx.font = 'bold 22px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText(`${Math.round(p * 100)}%`, cx, cy + 8);
-  } else if (s.phase === 'gap') {
-    ctx.fillStyle = '#496b76';
-    ctx.font = '18px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText(s.lastResult, W / 2, 260);
+    ctx.ellipse(x,y,w,h,0,0,Math.PI*2);
+    ctx.fill();
   }
+  ctx.save();
+  ctx.translate(260,204);
+  if(a.channel==='roll')ctx.rotate(wave*.4);
+  for(const side of [-1,1]){
+    ctx.save();ctx.translate(side*42,-39);ctx.rotate(side*.36);
+    oval(0,0,21,43,'#d77b36');
+    oval(0,-6,12,28,'#9d4e36');
+    ctx.restore();
+  }
+  oval(0,0,74,63,'#e99f52');
+  ctx.translate(yaw*30,-lift*24);
+  oval(0,-7,16,46,'#fff3d5');
+  oval(0,23,45,34,'#fff3d5');
+  for(const side of [-1,1]){
+    oval(side*29,-7,7,9-smile*6,'#283533');
+    oval(side*40,7,10,5,'#ef8d75');
+  }
+  oval(0,8,10,7,'#273635');
+  if(open>.04) {
+    oval(0,26,12,4+14*open,'#69312d');
+    oval(0,28+open*9,8,open*5,'#eb8c7b');
+  }else{
+    ctx.lineWidth=4;ctx.strokeStyle='#613628';ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-16-smile*6,24-smile*6);
+    ctx.quadraticCurveTo(0,30+smile*19,16+smile*6,24-smile*6);ctx.stroke();
+  }
+  ctx.restore();
+}
 
-  // 底部：当前得分
-  ctx.fillStyle = '#496b76';
-  ctx.font = '14px "PingFang SC", "Microsoft YaHei", sans-serif';
-  ctx.fillText(`当前得分 ${scoreNow(s)}`, W / 2, H - 30);
+function draw(s) {
+  const a = currentAction(s);
+  const active = s.phase === 'act';
+  const p = s.hold?.progress || 0;
+  ctx.fillStyle = '#f2f8eb';
+  ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';
+  ctx.fillStyle='#42685c';
+  ctx.font='16px "Microsoft YaHei",sans-serif';
+  ctx.fillText('柯基教练 · 动作示范',260,35);
+  ctx.fillStyle='#1e463c';
+  ctx.font='bold 26px "Microsoft YaHei",sans-serif';
+  ctx.fillText(a.prompt,260,78);
+  for(const [amount,color] of [[1,'#dbe8d8'],[p,'#26846c']]){
+    ctx.beginPath();ctx.lineWidth=9;ctx.strokeStyle=color;
+    ctx.arc(260,198,99,-Math.PI/2,-Math.PI/2+Math.PI*2*amount);ctx.stroke();
+  }
+  drawCoach(a,s.t);
+  ctx.font='bold 20px "Microsoft YaHei",sans-serif';
+  ctx.fillText(active ? '保持进度 '+Math.round(p*100)+'%' :
+    s.phase==='prep' ? '准备 · '+Math.ceil((PREP_MS-s.phaseT)/1000) : s.lastResult,260,341);
+  const labels=['张嘴','微笑','左转','右转','抬头','歪头'];
+  ctx.font='15px "Microsoft YaHei",sans-serif';
+  labels.forEach((label,i)=>{
+    const x=65+i*78;
+    ctx.fillStyle=i===s.idx?'#205e54':'#dce9dc';
+    ctx.beginPath();ctx.roundRect(x-34,366,68,35,15);ctx.fill();
+    ctx.fillStyle=i===s.idx?'#fff':'#35564b';
+    ctx.fillText(s.rates[i]>=1?'✓ '+label:label,x,389);
+  });
 }
 
 function finish(s) {

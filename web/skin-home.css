@@ -32,4 +32,55 @@
 #storybook-island .skin-diary-list strong{font-size:12px;font-weight:500}
 #storybook-island .skin-diary-list article p{white-space:pre-wrap;overflow-wrap:anywhere}
 #storybook-island .skin-diary-error{font-size:12px;color:#a1544c}
+#storybook-island .district-dialog.skin-form-mode{width:min(740px,calc(100% - 32px))}
+#storybook-island .care-tabs{display:flex;gap:8px;padding-block:4px;border-bottom:1px solid #c9d7cd}
+#storybook-island .care-tabs button,#storybook-island .care-more{min-height:40px;padding:6px 14px;border-radius:10px;background:#fffaf0;color:#355b51}
+#storybook-island .care-tabs button[aria-pressed="true"]{background:#d4e6d8;font-weight:700}
+#storybook-island .care-cottage .skin-save{width:auto;padding-inline:18px;background:#285e50}
+#storybook-island .care-cottage .skin-save:disabled,#storybook-island .care-more:disabled{opacity:.65;cursor:wait}
+#storybook-island .care-cottage .skin-field input{font:inherit;border:1px solid #afc8bd;border-radius:12px;background:#ffffff8c;padding:9px 11px}
+#storybook-island .care-status{color:#415d50;font-size:14px}
+#storybook-island .care-status:empty{display:none}
+#storybook-island .care-cottage .care-login{max-width:400px}
+#storybook-island .care-diary-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+#storybook-island .care-diary-layout .skin-diary-list{margin-top:18px;min-width:0}
+#storybook-island .skin-diary-list time{display:block;color:#52685e;font-size:12px}
+#storybook-island .skin-diary-list article p{margin:3px 0 0}
+#storybook-island .care-archive{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;margin-top:14px}
+#storybook-island .care-archive>section,#storybook-island .care-profile-extra{min-width:0;padding:13px;border:1px solid #c9d7cd;border-radius:13px;background:#fffaf099}
+#storybook-island .care-archive :is(h2,h3){font-size:16px;font-weight:700;margin:0 0 8px}
+#storybook-island .care-archive p{margin:5px 0;font-size:13px}
+#storybook-island .care-archive a,#storybook-island .skin-diary-list a{color:#285e50}
+#storybook-island .care-latest-scores{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:12px 0}
+#storybook-island .care-latest-scores dt{font-size:12px}
+#storybook-island .care-latest-scores dd{font-size:15px;font-weight:700;margin:0}
+#storybook-island .care-archive .care-timeline{grid-column:1/-1}
+#storybook-island .care-timeline [data-care-timeline]{max-height:160px;overflow:auto}
+#storybook-island .care-profile-extra{margin-top:12px}
+#storybook-island .care-profile-extra summary{cursor:pointer;font-weight:650}
+#storybook-island .care-photo-picker{margin:0;padding:10px 12px;border:1px solid #c9d7cd;border-radius:12px;min-width:0}
+#storybook-island .care-photo-picker .skin-field{margin:6px 0 10px}
+#storybook-island .care-diary-photo{display:block;width:auto;max-width:100%;max-height:210px;border-radius:9px;margin:8px 0}
+#storybook-island .care-plan-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;margin-top:15px}
+#storybook-island .care-plan :is(h3,h4){margin:0;color:#355b51}
+#storybook-island .care-plan h3{font-size:18px}
+#storybook-island .care-plan h4{font-size:15px}
+#storybook-island .care-plan-heading p{margin:0;color:#4e6860;font-size:13px}
+#storybook-island .care-plan-heading button{margin-left:auto}
+#storybook-island .care-plan-layout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:14px;margin-top:12px;align-items:start}
+#storybook-island .care-plan-layout>form,#storybook-island .care-plan-layout>section{min-width:0;border:1px solid #c9d7cd;border-radius:13px;padding:13px;background:#fffaf099}
+#storybook-island .care-plan-item{margin-top:10px;padding-top:10px;border-top:1px solid #c9d7cd}
+#storybook-island .care-plan-item fieldset{margin:0;padding:0;border:0;min-width:0}
+#storybook-island .care-plan-check{display:flex;gap:9px;align-items:baseline;font-weight:650;overflow-wrap:anywhere}
+#storybook-island .care-plan-check input{accent-color:#285e50}
+#storybook-island .care-plan-item.is-completed .care-plan-check span{text-decoration:line-through;color:#4e6860}
+#storybook-island .care-plan-item .skin-field{margin:8px 0}
+#storybook-island .care-plan-item a{display:inline-block;margin-top:6px;color:#285e50;font-size:13px}
+#storybook-island .care-history-item{border-top:1px solid #c9d7cd;padding:10px 0}
+#storybook-island .care-history-item p{margin:4px 0 6px;color:#4e6860;font-size:14px;overflow-wrap:anywhere}
+#storybook-island .care-history-actions{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#storybook-island .care-history-actions a{color:#285e50;font-size:13px}
+@media(max-width:680px){#storybook-island .care-plan-layout{grid-template-columns:1fr}}
+@media(max-width:680px){#storybook-island .care-diary-layout{grid-template-columns:1fr;gap:10px}}
+@media(max-width:680px){#storybook-island .care-archive{grid-template-columns:1fr}}
 @media(max-width:600px){#storybook-island .skin-overview{top:78px;left:18px;right:18px;width:auto;padding:14px 16px;border-radius:23px}#storybook-island .skin-overview-kicker,#storybook-island .skin-overview-note{display:none}#storybook-island .skin-overview h1{font-size:18px;margin:0 0 10px}#storybook-island .skin-overview dl{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#storybook-island .skin-overview dd{font-size:12px}#storybook-island .skin-overview dt{font-size:10px}#storybook-island .skin-today{display:none}#storybook-island button.skin-enter{position:absolute;right:12px;top:10px;width:auto;min-height:32px;margin:0;padding:5px 10px;font-size:11px}#storybook-island .skin-actions{padding:7px;gap:2px;width:calc(100% - 36px)}#storybook-island .skin-actions button{font-size:11px;min-height:70px;padding:5px 3px}#storybook-island .skin-actions .skin-action-icon{font-size:23px}#storybook-island .skin-actions small{font-size:9px}}

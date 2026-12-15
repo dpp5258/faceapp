@@ -41,13 +41,74 @@ const mascot=mesh(new T.SphereGeometry(.23,10,8),M.cream,-.32,1.36,-.25,appleSta
 box(.9,.22,.98,.46,.43,.45,M.wood,appleStall);apple(.9,.53,.98,.16,appleStall);
 appleStall.scale.setScalar(.66);
 addMarker('arcade','岛民游戏中心',3.65,2.55,2.18);
+const CARE_COTTAGE_NAME='护理木屋';
+const careSign=signBoard(CARE_COTTAGE_NAME,1.18,.30,'#805739');
+careSign.position.set(0,1.35,.74);
+stilt.add(careSign);
+const {x:careX,y:careY,z:careZ}=stilt.position;
+addMarker('care',CARE_COTTAGE_NAME,careX,careZ,careY+2.35*stilt.scale.y-heights(careX,careZ));
+addMarker('lighthouse','隐私守护灯塔',lx,lz,5.05);
+const guardLamp = new T.Group();
+guardLamp.position.set(lx,ly+4,lz);
+world.add(guardLamp);
+guardLamp.visible = false;
+const lampGlass = new T.MeshBasicMaterial({toneMapped:false});
+const lampRay = new T.MeshBasicMaterial({
+  transparent:true, depthWrite:false, blending:T.AdditiveBlending, toneMapped:false
+});
+const beamFade = document.createElement('canvas');
+beamFade.width=2; beamFade.height=128;
+const beamCtx=beamFade.getContext('2d');
+const fade=beamCtx.createLinearGradient(0,0,0,128);
+fade.addColorStop(0,'white');
+fade.addColorStop(1,'rgba(255,255,255,0)');
+beamCtx.fillStyle=fade;
+beamCtx.fillRect(0,0,2,128);
+lampRay.map=new T.CanvasTexture(beamFade);
+const lantern = cyl(0,0,0,.366,.366,.58,lampGlass,10,guardLamp);
+const ray = mesh(new T.ConeGeometry(.93,6.8,24,1,true),lampRay,0,0,3.4,guardLamp);
+ray.rotation.x = -Math.PI/2;
+ray.castShadow = lantern.castShadow = false;
+const haloCanvas=document.createElement('canvas');
+haloCanvas.width=haloCanvas.height=128;
+const haloCtx=haloCanvas.getContext('2d');
+const glow=haloCtx.createRadialGradient(64,64,0,64,64,64);
+glow.addColorStop(0,'white');
+glow.addColorStop(.3,'rgba(255,255,255,.4)');
+glow.addColorStop(1,'rgba(255,255,255,0)');
+haloCtx.fillStyle=glow;
+haloCtx.fillRect(0,0,128,128);
+const lampHalo=new T.Sprite(new T.SpriteMaterial({
+  map:new T.CanvasTexture(haloCanvas),transparent:true,depthWrite:false,blending:T.AdditiveBlending
+}));
+lampHalo.scale.set(2.45,2.45,1);
+guardLamp.add(lampHalo);
+let guardSignal=null, beaconStrength=0;
+function lightBeacon(strength) {
+  beaconStrength=strength;
+  guardLamp.visible=!!guardSignal || strength>.01;
+  const tint=guardSignal || '#ffda82';
+  lampGlass.color.set(tint).convertSRGBToLinear();
+  lampRay.color.copy(lampGlass.color);
+  lampHalo.material.color.copy(lampGlass.color);
+  lampRay.opacity=(guardSignal ? .26 : 0)+strength*.58;
+  lampHalo.material.opacity=(guardSignal ? .36 : 0)+strength*.78;
+}
+window.addEventListener('lighthouse-light', event => {
+  guardSignal=event.detail;
+  lightBeacon(beaconStrength);
+  draw();
+});
 // Welcoming balloons, bunting, flower beds and stepping stones make the plaza lively.
 function balloons(x,z,colors){const base=heights(x,z);colors.forEach((color,i)=>{const g=new T.Group();g.position.set(x+(i-1)*.32,base+2.7+(i%2)*.35,z);world.add(g);const balloon=mesh(new T.IcosahedronGeometry(.25,1),mat(color),0,0,0,g);balloon.scale.set(1,1.3,1);cyl(0,-.35,0,.04,0,.08,mat(color),5,g);const points=[new T.Vector3(0,-.36,0),new T.Vector3(.05,-1.2,.02),new T.Vector3((1-i)*.32,-2.45,0)];g.add(new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color:'#e4ddc4'})));floatingBalloons.push({g,y:g.position.y,phase:i+x})})}
 balloons(-5.3,1.3,['#e6aa94','#f4ce79','#96c7c1']);balloons(5.3,2.45,['#a89acb','#e4a29b','#f4ce79']);balloons(.25,-3.3,['#a8cdbb','#e3b2b2','#e1bf77']);
 for(const [ax,az,bx,bz] of [[-2.6,1.4,-1.5,3],[1.8,2.9,3,3.2]]){const ay=heights(ax,az)+1.4,by=heights(bx,bz)+1.4;beam([ax,ay,az],[bx,by,bz],.018,M.wood);for(let i=0;i<7;i++){const f=(i+.5)/7,x=ax+(bx-ax)*f,z=az+(bz-az)*f,y=ay+(by-ay)*f;const flag=mesh(new T.ConeGeometry(.095,.23,3),[coral,mint,M.gold,purple][i%4],x,y-.13,z);flag.rotation.z=Math.PI}}
 for(let i=0;i<14;i++){const x=-5.3+i*.72,z=3.55+.18*Math.sin(i);if(Math.abs(x-1.6)<.7)continue;const stone=mesh(new T.CylinderGeometry(.17,.18,.05,6),M.path,x,heights(x,z)+.13,z);stone.scale.z=.7}
 for(const [x,z] of [[-4.9,2.2],[1.7,.4],[5.3,1.2],[2.5,3.4]]){cyl(x,heights(x,z)+.15,z,.26,.22,.3,M.roof,7);for(let i=0;i<5;i++){const a=i*1.256;mesh(new T.IcosahedronGeometry(.1,0),[coral,M.gold,pink][i%3],x+Math.cos(a)*.18,heights(x,z)+.4,z+Math.sin(a)*.18)}}
-function updateDistrictMotion(t){floatingBalloons.forEach(({g,y,phase})=>{g.position.y=y+Math.sin(t*1.4+phase)*.08;g.rotation.z=Math.sin(t*.8+phase)*.045})}
+function updateDistrictMotion(t){
+  guardLamp.rotation.y = t*.7;
+  floatingBalloons.forEach(({g,y,phase})=>{g.position.y=y+Math.sin(t*1.4+phase)*.08;g.rotation.z=Math.sin(t*.8+phase)*.045})
+}
 function updateDistrictLabels(){camera.updateMatrixWorld();for(const marker of districtMarkers){const p=marker.position.clone().project(camera);marker.button.style.left=((p.x*.5+.5)*root.clientWidth)+'px';marker.button.style.top=((-p.y*.5+.5)*root.clientHeight)+'px';marker.button.hidden=p.z>1||p.z< -1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1}}
 const districtDialog=document.createElement('dialog');districtDialog.className='district-dialog';districtDialog.innerHTML='<button class="district-close" type="button" aria-label="关闭">关闭</button><div class="district-content"></div>';root.appendChild(districtDialog);
 let lastDistrictButton=null;
@@ -57,7 +118,15 @@ function setupDistrictInteractions(){
   for(const marker of districtMarkers)marker.button.onclick=()=>{
     lastDistrictButton=marker.button;
     if(marker.key==='hospital'){openClinicInterior();return;}
+    if(marker.key==='lighthouse'){
+      const panel = document.getElementById('guard-panel');
+      if (panel) panel.showModal();
+      else status.textContent='请通过本机服务打开小岛并刷新，加载隐私守护灯塔。';
+      return;
+    }
+    if(marker.key==='studio'||marker.key==='arcade')window.dispatchEvent(new Event('lighthouse-yield'));
     if(marker.key==='studio'){window.location.assign('./studio/');return;}
+    if(marker.key==='care'){openCareCottage();return;}
     if(marker.key==='arcade'){window.location.assign('./arcade/');}
   };
   const params = new URLSearchParams(location.search);

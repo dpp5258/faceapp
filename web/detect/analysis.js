@@ -299,6 +299,9 @@
         : body;
     }
     adviceText.hidden = !detail;
+    const planLink = $('[data-advice-plan]');
+    planLink.hidden = !detail || legacy || tooLong || Boolean(record.is_demo);
+    planLink.href = '/web/?care=plan&record=' + encodeURIComponent(record.id);
     adviceStatus.textContent = detail
       ? (fallback ? '基础护理建议 · 可让柯基医生重看一次'
         : legacy || tooLong ? '这条旧记录的建议文本异常冗长（历史版本 AI 输出失控），仅显示开头，建议重新生成。'
@@ -429,6 +432,12 @@
       const back = $('.report-back');
       back.href = '/web/?clinic=records&record=' + encodeURIComponent(id);
       back.textContent = '← 返回体验记录';
+    }
+    if (params.get('from') === 'care' || params.get('from') === 'plan') {
+      const back = $('.report-back');
+      const fromPlan = params.get('from') === 'plan';
+      back.href = '/web/?care=' + (fromPlan ? 'plan' : 'profile');
+      back.textContent = fromPlan ? '← 返回本周护理计划' : '← 返回肌肤档案';
     }
     if (!api.isLoggedIn()) {
       notice.textContent = '请回到皮肤检测台登录后，再打开报告。';

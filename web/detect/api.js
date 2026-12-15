@@ -64,10 +64,15 @@
   function isLoggedIn() { return !!state.token; }
 
   function setSession(token, user) {
+    if (state.token !== (token || '')) {
+      Object.values(imageCache).forEach(url => URL.revokeObjectURL(url));
+      imageCache = {};
+    }
     state.token = token || '';
     state.user = user || null;
     safeSet(sessionStorage, TOKEN_KEY, state.token || null);
     safeSet(sessionStorage, USER_KEY, state.user ? JSON.stringify(state.user) : null);
+    window.dispatchEvent(new Event('faceapp-session-change'));
   }
 
   function clearSession() { setSession('', null); }
@@ -82,14 +87,16 @@
     var headers = {};
     var extra = options.headers || {};
     for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) headers[k] = extra[k]; }
-    if (state.token) headers.Authorization = 'Bearer ' + state.token;
+    var requestToken = state.token;
+    if (requestToken) headers.Authorization = 'Bearer ' + requestToken;
 
     return fetch(state.base + path, {
       method: options.method || 'GET',
+      keepalive: !!options.keepalive,
       headers: headers,
       body: options.body
     }).then(function (res) {
-      if (res.status === 401) clearSession();
+      if (res.status === 401 && state.token === requestToken) clearSession();
       if (!res.ok) {
         return res.text().then(function (text) {
           var detail = null;
@@ -123,11 +130,11 @@
   }
 
   function logout() {
-    var token = state.token;
-    clearSession();
-    if (!token) return Promise.resolve({ ok: true });
+    if (!state.token) return Promise.resolve({ ok: true });
     // 尽力通知后端撤销；失败也不影响本地已登出
-    return request('/api/user/logout', { method: 'POST' }).catch(function () { return { ok: false }; });
+    var pending = request('/api/user/logout', { method: 'POST', keepalive: true });
+    clearSession();
+    return pending.catch(function () { return { ok: false }; });
   }
 
   /**
@@ -283,19 +290,45 @@
   }
 
   function reportUrl(recordId, fromRecords = false) {
-    return '/web/analysis.html?record=' + encodeURIComponent(recordId) + (fromRecords ? '&from=records' : '');
+    const source = fromRecords === 'plan' ? '&from=plan' : fromRecords === 'care' ? '&from=care' : fromRecords ? '&from=records' : '';
+    return '/web/analysis.html?record=' + encodeURIComponent(recordId) + source;
   }
 
+  function careOverview(limit = 20, before = null) {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (before !== null) params.set('before', String(before));
+    return request('/api/care?' + params).then(result => result.data);
+  }
+
+  function saveCare(path, method, payload) {
+    return request('/api/care/' + path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(result => result.data);
+  }
+
+  function addCareEntry(payload, photo) {
+    if (!photo) return saveCare('diary', 'POST', payload);
+    const body = new FormData();
+    body.append('payload', JSON.stringify(payload));
+    body.append('image', photo);
+    return request('/api/care/diary/with-image', { method: 'POST', body }).then(result => result.data);
+  }
   /**
    * 取原图。**必须带 Bearer**，所以不能直接 <img src>，得先 fetch 成 blob。
    * 已取过的 id 缓存 blob URL，避免重复下载。
    */
   var imageCache = {};
   function imageUrl(recordId, kind) {
-    var path = '/api/assessments/' + recordId + (kind ? '/visuals/' + kind : '/image');
+    return privateImage('/api/assessments/' + recordId + (kind ? '/visuals/' + kind : '/image'));
+  }
+
+  function privateImage(path) {
     if (imageCache[path]) return Promise.resolve(imageCache[path]);
     if (!state.base) return Promise.reject(new ApiError(0, 'NO_BASE', '没有可用的后端地址'));
-    var headers = state.token ? { Authorization: 'Bearer ' + state.token } : {};
+    const token = state.token;
+    var headers = token ? { Authorization: 'Bearer ' + token } : {};
     return fetch(state.base + path, { headers: headers })
       .then(function (res) {
         if (!res.ok) throw new ApiError(res.status, 'IMAGE_FAIL',
@@ -303,6 +336,8 @@
         return res.blob();
       })
       .then(function (blob) {
+        if (state.token !== token) throw new ApiError(401, 'UNAUTHORIZED', '登录状态已变化。');
+        if (imageCache[path]) return imageCache[path];
         var url = URL.createObjectURL(blob);
         imageCache[path] = url;
         return url;
@@ -361,6 +396,13 @@
     isLoggedIn: isLoggedIn,
     login: login,
     logout: logout,
+    lighthouseSettings: () => request('/api/lighthouse/settings').then(r => r.data),
+    saveLighthouseSettings: values => request('/api/lighthouse/settings', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values)
+    }).then(r => r.data),
+    unlockLighthouse: password => request('/api/lighthouse/unlock', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password })
+    }).then(r => r.data),
     assess: assess,
     history: history,
     trend: trend,
@@ -368,6 +410,15 @@
     generateAdvice: generateAdvice,
     chat: chat,
     reportUrl: reportUrl,
+    careOverview,
+    saveSkinProfile: payload => saveCare('profile', 'PUT', payload),
+    addCareEntry,
+    weeklyCarePlan: week => request('/api/care/plan?week_start=' + encodeURIComponent(week)).then(result => result.data),
+    pastCareWeeks: week => request('/api/care/plan/weeks?before=' + encodeURIComponent(week)).then(result => result.data),
+    copyCareTask: (id, week) => saveCare('plan/' + encodeURIComponent(id) + '/copy', 'POST', {week_start: week}),
+    addCareTask: payload => saveCare('plan', 'POST', payload),
+    updateCareTask: (id, payload) => saveCare('plan/' + encodeURIComponent(id), 'PUT', payload),
+    careImageUrl: id => privateImage('/api/care/diary/' + id + '/image'),
     imageUrl: imageUrl,
     friendly: friendly,
     uuid: uuid

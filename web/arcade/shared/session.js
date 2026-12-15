@@ -1,7 +1,8 @@
 import { openCamera, CAMERA_STATES } from './camera.js';
 import { createKeyboard } from './keyboard.js';
 import { debugEnabled, createDebugFeed, createTunePanel } from './debug.js';
-import { recordPlay } from './store.js';
+import { recordPlay, completeVisit } from './store.js';
+import { offerDiary } from './diary.js';
 import { findGame, SCORING_VERSION } from '../games.js';
 
 const $ = id => document.getElementById(id);
@@ -49,7 +50,7 @@ export function startGame(def) {
   const result = $('result');
   const stop = $('stop-round');
   const cameraButton = $('use-camera');
-  const difficultySelect = $('game-difficulty');
+  const levels = [...document.querySelectorAll('[data-level]')];
   const difficultyNote = $('difficulty-description');
   const difficultyLabel = $('active-difficulty');
   const tune = createTunePanel();
@@ -66,8 +67,9 @@ export function startGame(def) {
   let previous = 0;
   let frame = 0;
 
-  function describeDifficulty() {
-    const selected = difficultySelect.value;
+  function describeDifficulty(selected) {
+    difficulty = selected;
+    for (const button of levels) button.setAttribute('aria-pressed', String(button.dataset.level === selected));
     const scoring = selected === 'standard' ? '计入岛民积分。' : '本局分数仅在结算页显示。';
     difficultyNote.textContent = def.difficulties[selected].description + scoring;
   }
@@ -80,6 +82,8 @@ export function startGame(def) {
     input?.dispose?.();
     input = null;
     state = null;
+    const stage = $('stage');
+    stage.getContext('2d').clearRect(0, 0, stage.width, stage.height);
   }
 
   function showSetup(message = '', focus = false) {
@@ -101,12 +105,33 @@ export function startGame(def) {
       game: def.game, score, raw: out.raw, durationMs: Math.round(elapsed),
       input: mode, scoring: SCORING_VERSION,
     }) : null;
+    const bonus = mode === 'debug' ? 0 : completeVisit(def.game);
+    $('visit-bonus').hidden = !bonus;
+    $('visit-bonus').textContent = bonus ? '今日游园任务完成，获得 ' + bonus + ' 颗游园星' : '';
+    if (stats) $('personal-best').textContent = '最高 ' + stats.best + ' 分';
+    if (def.game === 'exercise') {
+      const breakdown = $('action-results');
+      breakdown.hidden = false;
+      breakdown.replaceChildren();
+      document.querySelectorAll('.action-list li').forEach((item, i) => {
+        const row = document.createElement('span');
+        row.textContent = item.lastChild.textContent;
+        const percent = document.createElement('b');
+        percent.textContent = Math.round(100 * (state.rates[i] || 0)) + '%';
+        row.append(percent);
+        breakdown.append(row);
+      });
+    }
+    if (def.game === 'exercise' && mode === 'camera') {
+      offerDiary($('diary-action'), state.rates, Math.round(elapsed / 1000), difficultyLabel.textContent);
+    }
     cleanup();
     panel.hidden = true;
     stop.hidden = true;
     status.textContent = '';
     $('result-title').textContent = `本局 ${score} 分`;
-    $('result-detail').textContent = [difficultyLabel.textContent, out.detail].filter(Boolean).join(' · ');
+    $('result-detail').textContent = difficultyLabel.textContent + ' · ' +
+      (def.game === 'exercise' ? '各动作到位率' : out.detail);
     $('result-best').textContent = stats
       ? `${stats.isNewBest ? '新纪录！ ' : ''}最高 ${stats.best} 分 · 岛民积分 ${stats.arcadePoints}`
       : mode === 'debug' ? '调试成绩不计入积分。' : '本局分数不计入岛民积分。';
@@ -148,9 +173,10 @@ export function startGame(def) {
     if (selected === 'keyboard' && !game.controls) return;
     cleanup();
     mode = selected;
-    difficulty = difficultySelect.value;
+    $('diary-action').replaceChildren();
+    $('diary-action').hidden = true;
     difficultyLabel.hidden = !def.difficulties;
-    difficultyLabel.textContent = def.difficulties ? difficultySelect.selectedOptions[0].textContent : '';
+    difficultyLabel.textContent = levels.find(button => button.dataset.level === difficulty).textContent;
     setup.hidden = true;
     result.hidden = true;
     panel.hidden = false;
@@ -218,8 +244,8 @@ export function startGame(def) {
   cameraButton.addEventListener('click', () => start('camera'));
   if (def.difficulties) {
     $('difficulty-options').hidden = false;
-    difficultySelect.addEventListener('change', describeDifficulty);
-    describeDifficulty();
+    levels.forEach(button => button.addEventListener('click', () => describeDifficulty(button.dataset.level)));
+    describeDifficulty(difficulty);
   }
   $('use-keyboard')?.addEventListener('click', () => start('keyboard'));
   $('btn-again').addEventListener('click', () => start(mode));

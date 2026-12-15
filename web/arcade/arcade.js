@@ -1,72 +1,54 @@
 import { GAMES } from './games.js';
-import { summary } from './shared/store.js';
+import { summary, dailySummary } from './shared/store.js';
 import { mountLobby } from './lobby.js';
+import { gameIcon } from './shared/art.js';
 
-const grid = document.getElementById('cards');
-const template = document.getElementById('game-card');
-const points = document.getElementById('arcade-points');
-const detail = document.getElementById('lobby-detail');
-const enter = document.getElementById('lobby-enter');
-const best = document.getElementById('lobby-best');
-const view = document.getElementById('lobby-view');
-const lobbyStatus = document.getElementById('lobby-status');
-let selected;
+const $ = id => document.getElementById(id);
 let lobby;
-
-const scores = GAMES.map(game => {
-  const card = template.content.firstElementChild.cloneNode(true);
-  card.href = game.entry;
-  card.dataset.tint = game.tint;
-  card.querySelector('.game-icon').textContent = game.icon;
-  card.querySelector('strong').textContent = game.name;
-  card.querySelector('.game-instruction').textContent = game.tagline;
-  grid.append(card);
-  return [game.id, card.querySelector('.game-best')];
+const links = GAMES.map(game => {
+  const link = document.createElement('a');
+  link.href = game.entry;
+  link.dataset.game = game.id;
+  link.innerHTML = gameIcon(game.id) + '<span><strong>' + game.name + '</strong><small></small></span>';
+  link.title = game.tagline;
+  link.onpointerenter = link.onfocus = () => lobby?.select(game.id);
+  link.onpointerleave = link.onblur = () => lobby?.select(null);
+  $('cards').append(link);
+  return link;
 });
 
-function showScores() {
+function refresh() {
   const stats = summary();
-  points.textContent = stats.arcadePoints;
-  for (const [id, label] of scores) {
-    label.textContent = formatBest(stats, id);
-  }
-  if (selected) best.textContent = formatBest(stats, selected);
+  $('arcade-points').textContent = stats.arcadePoints;
+  links.forEach(link => {
+    const game = link.dataset.game;
+    link.querySelector('small').textContent = stats.counts[game] ?
+      '最高 ' + stats.best[game] + ' 分' : GAMES.find(g => g.id === game).length;
+  });
+  const { missions, stars } = dailySummary();
+  $('stars').textContent = stars;
+  $('mission-progress').textContent = missions.filter(m => m.done).length + ' / ' + missions.length;
+  $('mission-list').innerHTML = missions.map(m =>
+    `<div class="mission ${m.done?'done':''}"><span aria-label="${m.done?'已完成':'未完成'}">${m.done?'✓':''}</span>${m.name}<b>+${m.reward} ★</b></div>`
+  ).join('');
 }
-
-function formatBest(stats, id) {
-  return stats.counts[id] ? `最高 ${stats.best[id]} 分` : '未游玩';
-}
-
-function selectGame(id) {
-  const game = GAMES.find(item => item.id === id);
-  selected = id;
-  document.getElementById('lobby-game').textContent = game.name;
-  document.getElementById('lobby-instruction').textContent = game.tagline;
-  enter.href = game.entry;
-  enter.setAttribute('aria-label', `进入${game.name}`);
-  detail.hidden = false;
-  lobby.select(id);
-  showScores();
-}
+refresh();
+window.addEventListener('pageshow', refresh);
+window.addEventListener('storage', refresh);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+setInterval(refresh, 60000);
+if (matchMedia('(max-width: 1150px)').matches) document.querySelector('.missions').open = false;
 
 try {
   lobby = mountLobby({
-    view,
-    status: lobbyStatus,
-    markers: document.getElementById('lobby-markers'),
-    tools: document.getElementById('lobby-tools'),
-    reset: document.getElementById('lobby-reset'),
-    games: GAMES,
-    onSelect: selectGame,
+    view: $('lobby-view'), status: $('lobby-status'), markers: $('lobby-markers'),
+    tools: $('lobby-tools'), reset: $('lobby-reset'), games: GAMES,
+    onSelect: id => location.assign(GAMES.find(g => g.id === id).entry),
   });
-  if (lobby) selectGame(GAMES[0].id);
-  else lobbyStatus.hidden = false;
 } catch (error) {
-  view.hidden = true;
-  lobbyStatus.hidden = false;
-  view.querySelector('canvas')?.remove();
-  detail.hidden = true;
   console.warn('3D 游园加载失败', error);
 }
-showScores();
-window.addEventListener('pageshow', showScores);
+if (!lobby) {
+  $('lobby-view').hidden = true;
+  $('lobby-status').hidden = false;
+}

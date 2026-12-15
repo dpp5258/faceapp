@@ -16,7 +16,7 @@ const H = canvas.height;
 
 const DURATION = 30000;
 const CELLS = 9;
-const GRID_LEFT = 140;
+const GRID_LEFT = 130;
 const GRID_TOP = 70;
 const CELL = 80;
 const GAP = 10;
@@ -118,10 +118,17 @@ function draw(s) {
     const cy = GRID_TOP + r * (CELL + GAP) + CELL / 2;
     const p = Math.max(0, b.left / b.total);
 
-    ctx.fillStyle = '#cd8826';
+    ctx.shadowColor='#ffbd42';ctx.shadowBlur=22;
+    ctx.fillStyle = '#ffb63f';
     ctx.beginPath();
     ctx.arc(cx, cy, 22, 0, Math.PI * 2);
     ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.fillStyle='#63432e';
+    for(const side of [-1,1]){
+      ctx.beginPath();ctx.arc(cx+side*7,cy-3,2.6,0,Math.PI*2);ctx.fill();
+    }
+    ctx.strokeStyle='#63432e';ctx.beginPath();ctx.arc(cx,cy+3,6,0,Math.PI);ctx.stroke();
 
     ctx.beginPath();
     ctx.strokeStyle = '#193e4b';
@@ -136,7 +143,7 @@ function draw(s) {
   ctx.fillStyle = '#496b76';
   ctx.font = '14px "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`🫘 ${s.caught}   ✗ ${s.missed}`, 14, H - 18);
+  ctx.fillText(`接住 ${s.caught}   漏掉 ${s.missed}`, 14, H - 18);
 }
 
 function finish(s) {

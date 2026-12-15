@@ -20,7 +20,7 @@ const ROAD_LEFT = 70;
 const ROAD_RIGHT = W - 70;
 const DIFFICULTIES = {
   easy: { obstacleSpeed: 0.80, spawnScale: 1.25, maxCrashes: 5, description: '障碍更慢、间隔更长，撞 5 次结束。' },
-  standard: { obstacleSpeed: 1, spawnScale: 1, maxCrashes: MAX_CRASH, description: '原有车速和障碍节奏，撞 3 次结束。' },
+  standard: { obstacleSpeed: 1, spawnScale: 1, maxCrashes: MAX_CRASH, description: '适中的车速和障碍节奏，撞 3 次结束。' },
   challenge: { obstacleSpeed: 1.25, spawnScale: 0.85, maxCrashes: 2, description: '障碍更快、更密，撞 2 次结束。' },
 };
 
@@ -85,6 +85,13 @@ function draw(s) {
   ctx.fillStyle = '#d1e5c8';
   ctx.fillRect(0, 0, W, H);
 
+  for (const x of [30,W-30]) {
+    for (let i=0;i<6;i++){
+      const y=(i*96+s.distance*5)%576-60;
+      ctx.fillStyle='#749968';ctx.beginPath();ctx.arc(x,y,18,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#94ba69';ctx.beginPath();ctx.arc(x-4,y-4,14,0,Math.PI*2);ctx.fill();
+    }
+  }
   // 路面
   ctx.fillStyle = '#4d7163';
   ctx.fillRect(ROAD_LEFT, 0, ROAD_RIGHT - ROAD_LEFT, H);
@@ -120,7 +127,9 @@ function draw(s) {
   // 小车
   ctx.save();
   ctx.translate(s.carX, CAR_Y);
-  ctx.fillStyle = '#f3a177';
+  ctx.fillStyle='#203f43';
+  for(const side of [-1,1])for(const dy of [-22,10])ctx.fillRect(side*24-5,dy,10,16);
+  ctx.fillStyle = '#ed7440';
   ctx.beginPath();
   ctx.roundRect(-26, -30, 52, 60, 12);
   ctx.fill();
@@ -136,7 +145,7 @@ function draw(s) {
   ctx.fillStyle = '#496b76';
   ctx.font = '14px "PingFang SC", "Microsoft YaHei", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`🪙 ${s.coins}   💥 ${s.crashes}`, 14, H - 18);
+  ctx.fillText(`金币 ${s.coins}`, 14, H - 18);
   ctx.textAlign = 'right';
   ctx.fillText(`${Math.round(s.distance)} m`, W - 14, H - 18);
 }

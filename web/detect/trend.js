@@ -39,8 +39,9 @@
       const dot = svgElement('circle', { cx, cy, r: 3 });
       const title = svgElement('title', {});
       title.textContent = `${points[index].create_time} · ${points[index][metric].toFixed(1)} 分`;
-      dot.append(title);
-      svg.append(dot);
+      const link = svgElement('a', { href: api.reportUrl(points[index].id), 'aria-label': title.textContent });
+      link.append(title, dot);
+      svg.append(link);
     });
 
     const dates = document.createElement('p');
