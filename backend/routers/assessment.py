@@ -134,7 +134,9 @@ def probe_dimensions(raw: bytes):
 @router.post("", summary="上传图片并执行皮肤检测（需登录）")
 async def create_assessment(
     image: UploadFile = File(..., description="人脸照片（jpg/png，建议长边 1080~1200）"),
-    gender: str = Form("female", description="male | female"),
+    # gender 只为兼容旧客户端保留：**本版本评分不按性别差异化**，也不落库。
+    # 网页端已于 2026-12-15 移除该选项（它从没被写进记录，留着是假承诺）。
+    gender: str = Form("female", description="已停用（仅兼容旧客户端）：male | female，不影响评分"),
     source: str = Form("mobile", description="pc | mobile"),
     idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
     user: dict = Depends(current_user),
@@ -218,7 +220,8 @@ async def create_assessment(
 @router.post("/burst", summary="连拍多帧检测（推荐：3~5 帧，服务端取中位数降噪）")
 async def create_assessment_burst(
     images: List[UploadFile] = File(..., description="同一姿势的连拍帧（3~5 张）"),
-    gender: str = Form("female", description="male | female"),
+    # 同 create_assessment：保留只为兼容，不参与评分、不落库
+    gender: str = Form("female", description="已停用（仅兼容旧客户端）：male | female，不影响评分"),
     source: str = Form("mobile", description="pc | mobile"),
     idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
     user: dict = Depends(current_user),

@@ -132,15 +132,19 @@
 
   /**
    * 上传一张照片做真实检测。
+   *
+   * 注意：**不再提交 `gender`** —— 本版本评分不按性别差异化
+   * （见 `features/skin_analysis/analyzer.py` analyze_skin 的说明），
+   * 后端保留该表单项只为兼容旧客户端，不传时后端按 'female' 走同一条计算路径。
+   *
    * @param {File} file
-   * @param {{gender?:string, source?:string}} opts
+   * @param {{source?:string}} opts
    * @returns {Promise<{data:object, processTime:string}>}
    */
   function assess(file, opts) {
     opts = opts || {};
     var fd = new FormData();
     fd.append('image', file, file.name || 'photo.jpg');
-    fd.append('gender', opts.gender === 'male' ? 'male' : 'female');
     fd.append('source', opts.source === 'mobile' ? 'mobile' : 'pc');
     return request('/api/assessments', {
       method: 'POST',

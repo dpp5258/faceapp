@@ -661,10 +661,11 @@ function openHospital() {
         <section class="clinic-controls">
           <div class="clinic-section-label">连接与账号 <span class="detect-server"></span></div>
           <div class="detect-login"></div>
-          <div class="clinic-section-label" style="margin-top:16px">检测设置</div>
-          <label class="detect-field">性别（写入记录，用于后续统计）
-            <select class="detect-gender"><option value="female">女</option><option value="male">男</option></select>
-          </label>
+          <!-- 原来这里有个「性别（写入记录，用于后续统计）」下拉框，2026-12-15 删除。
+               原因：本版本评分**不按性别差异化**（analyzer.analyze_skin 的注释写了，男女理想
+               基准在口径改造后已失配），而且 gender 从来没落过库（assessments 无该列、
+               INSERT 也没有它）——留着就是个假的承诺。等采集到分性别样本、由
+               scripts/calibrate.py 分别标定锚点后再接回来。 -->
           <div class="clinic-flow-note"><b>查看面部观察报告</b><p>分析完成后可按分区查看痘痘点位和纹理，也可以查看全脸泛红图和照片质量。</p></div>
           <button type="button" class="clinic-primary clinic-start" disabled>开始检测</button>
           <div class="clinic-progress" hidden><progress max="100" aria-label="分析进度"></progress><span role="status">正在准备…</span></div>
@@ -878,10 +879,10 @@ function openHospital() {
     tick();
     hospitalTimer = setInterval(tick, 200);
 
-    const gender = content.querySelector('.detect-gender').value;
     const source = window.matchMedia('(pointer:coarse)').matches ? 'mobile' : 'pc';
 
-    api.assess(hospitalFile, { gender: gender, source: source }).then(function (res) {
+    // 不再传 gender：本版本评分不分性别，后端保留该字段只为兼容旧客户端
+    api.assess(hospitalFile, { source: source }).then(function (res) {
       if (run !== hospitalRun) return;              // 弹窗已关，丢弃结果
       return api.imageUrl(res.data.id).catch(function () { return ''; }).then(function (imgUrl) {
         if (run !== hospitalRun) return;
@@ -1336,15 +1337,19 @@ function setupSkinHome(){root.querySelector('[data-skin-action="profile"]').oncl
 
   /**
    * 上传一张照片做真实检测。
+   *
+   * 注意：**不再提交 `gender`** —— 本版本评分不按性别差异化
+   * （见 `features/skin_analysis/analyzer.py` analyze_skin 的说明），
+   * 后端保留该表单项只为兼容旧客户端，不传时后端按 'female' 走同一条计算路径。
+   *
    * @param {File} file
-   * @param {{gender?:string, source?:string}} opts
+   * @param {{source?:string}} opts
    * @returns {Promise<{data:object, processTime:string}>}
    */
   function assess(file, opts) {
     opts = opts || {};
     var fd = new FormData();
     fd.append('image', file, file.name || 'photo.jpg');
-    fd.append('gender', opts.gender === 'male' ? 'male' : 'female');
     fd.append('source', opts.source === 'mobile' ? 'mobile' : 'pc');
     return request('/api/assessments', {
       method: 'POST',

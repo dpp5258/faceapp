@@ -51,7 +51,14 @@ python web/build.py
 5. **记录**：`GET /api/assessments` 分页列表，带缩略图和报告入口。
 6. **趋势**：`GET /api/trend` 默认使用最新合格记录的口径，可按算法版本切换；每张图只使用同口径记录，至少三条才显示折线。
 
-`gender` 与 `source`（`pc` / `mobile`）都会写进记录，其中 `capture_source` 是趋势曲线的分组口径之一。
+`source`（`pc` / `mobile`）会写进记录，**`capture_source` 是趋势曲线的分组口径之一**。
+
+> **性别已从网页端移除**（2026-12-15）：本版本评分**不按性别差异化**
+> （`features/skin_analysis/analyzer.py` 的 `analyze_skin` 注释写了原因 —— 旧的男女理想基准
+> 在口径改造后已失配），而且 `gender` 从来没落过库（`assessments` 没有该列）。
+> 原来的「性别（写入记录，用于后续统计）」是个假承诺，所以删掉了；
+> 后端仍接受这个表单项只为兼容旧客户端。等采集到分性别样本、
+> 由 `scripts/calibrate.py` 分别标定锚点后再接回来。
 
 ## 岛民动画工作室
 
