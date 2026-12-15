@@ -199,6 +199,34 @@
     }
   }
 
+  // 「重新生成」的两段式确认状态。覆盖是不可撤销的（旧文本直接被替换掉），
+  // 一次生成还要消耗模型额度，所以不让「点一下就没了」。
+  let confirming = false;
+  let confirmTimer = 0;
+
+  /**
+   * 把 `ai_error` 归成一句话。
+   *
+   * 后端带回来的是**原始 HTTP 错误体**（实测长这样：
+   * `LLM 接口返回 401: {"error":{"message":"Authentication Fails, ..."}}`），
+   * 直接塞进状态栏就是糊一屏 JSON。给用户看的只需要"哪一类原因"。
+   */
+  function adviceErrorReason(raw) {
+    const text = String(raw || '');
+    if (!text) return '';
+    if (/超时|timeout/i.test(text)) return '在线模型响应超时';
+    if (/\b(401|403)\b|invalid|authentication|api[ _-]?key/i.test(text)) return '在线模型鉴权失败';
+    if (/\b429\b|rate.?limit|too many/i.test(text)) return '在线模型请求过于频繁';
+    if (/\b5\d\d\b|unavailable|overload/i.test(text)) return '在线模型服务暂时不可用';
+    return '在线模型暂时不可用';
+  }
+
+  function resetConfirm() {
+    if (confirmTimer) clearTimeout(confirmTimer);
+    confirmTimer = 0;
+    confirming = false;
+  }
+
   function showAdvice() {
     const detail = (record.suggestion || '').trim();
     const fallback = record.data_status === 'ai_failed';
@@ -218,9 +246,10 @@
         : legacy || tooLong ? '这条旧记录的建议文本异常冗长（历史版本 AI 输出失控），仅显示开头，建议重新生成。'
           : '已保存的护肤建议')
       : '根据本次检测生成日常护理建议。';
-    const regenerate = fallback || legacy || tooLong;
-    adviceButton.hidden = Boolean(detail) && !regenerate;
-    adviceButton.textContent = regenerate ? '重新生成建议' : '生成护肤建议';
+    // 按钮**一直给**：以前只在 fallback / legacy / 超长时才出现「重新生成」，
+    // 于是一条正常的建议如果不满意就完全没路可走（只能删记录重传）。
+    adviceButton.hidden = false;
+    adviceButton.textContent = detail ? '重新生成建议' : '生成护肤建议';
   }
 
   /**
@@ -250,18 +279,26 @@
     adviceStatus.textContent = '正在生成…（' + clipped.length + ' 字符）';
   }
 
-  async function generateAdvice() {
+  async function generateAdvice(options) {
+    const overwrite = Boolean(options && options.overwrite);
+    resetConfirm();
     adviceButton.disabled = true;
-    adviceStatus.textContent = '正在根据本次检测生成建议…';
+    adviceStatus.textContent = overwrite
+      ? '正在重新生成建议…' : '正在根据本次检测生成建议…';
     adviceText.hidden = true;
     adviceText.textContent = '';
     let raw = '';
     try {
       const result = await api.generateAdvice(record.id, {
+        // force 必须显式带：不带的话后端幂等回放旧文本（cached: true），
+        // 「重新生成」就成了空动作。
+        force: overwrite,
         onMeta(meta) {
           // 没配 Key 时后端会走规则模式，提前把话说清楚，别让人等完再猜
           if (meta.ai_enabled === false) {
-            adviceStatus.textContent = '未配置在线模型，正在生成基础护理建议…';
+            adviceStatus.textContent = overwrite
+              ? '未配置在线模型，正在重新生成基础护理建议…'
+              : '未配置在线模型，正在生成基础护理建议…';
           }
         },
         onChunk(text) {
@@ -274,8 +311,19 @@
       }
       record.suggestion = result.detail;
       record.data_status = result.data_status;
+      if (result.skin_type) record.skin_type = result.skin_type;
       showAdvice();
-      if (result.source === 'ai') adviceStatus.textContent = 'AI 护肤建议已保存。';
+      if (result.kept_previous) {
+        // 后端在「这次降级成规则模式」时救回了原来那条好建议：文本没被换掉，
+        // 但必须说清楚这次没成功，否则用户以为点了个寂寞。
+        const reason = adviceErrorReason(result.ai_error);
+        adviceStatus.textContent = '重新生成失败，已保留原有建议。'
+          + (reason ? '（' + reason + '）' : '');
+      } else if (result.source === 'ai') {
+        adviceStatus.textContent = overwrite ? 'AI 护肤建议已更新。' : 'AI 护肤建议已保存。';
+      } else {
+        adviceStatus.textContent = '已生成基础护理建议（在线模型本次未返回内容）。';
+      }
     } catch (error) {
       // 失败时把界面还原成"库里真实的状态"，不要留下半截预览冒充已保存
       showAdvice();
@@ -284,6 +332,30 @@
     } finally {
       adviceButton.disabled = false;
     }
+  }
+
+  /**
+   * 按钮点击 → 分两步的「重新生成」。
+   *
+   * 库里已经有一条**正常**建议时，第一次点击只是提醒「会覆盖、会花钱」，
+   * 再点一次才真的发请求；`ai_failed` / `legacy_bad` / 超长的记录不啰嗦 ——
+   * 那些文本本来就是要换掉的。8 秒不动手就自动退回普通状态，不留一个
+   * 「确认中」的按钮挂在那儿。
+   */
+  function onAdviceClick() {
+    const detail = (record.suggestion || '').trim();
+    const good = Boolean(detail) && record.data_status === 'ok';
+    if (good && !confirming) {
+      confirming = true;
+      adviceButton.textContent = '再点一次：覆盖已保存的建议';
+      adviceStatus.textContent = '重新生成会覆盖已保存的建议，并重新调用一次在线模型。';
+      confirmTimer = setTimeout(() => {
+        resetConfirm();
+        if (!adviceButton.disabled) showAdvice();
+      }, 8000);
+      return;
+    }
+    generateAdvice({ overwrite: Boolean(detail) });
   }
 
   async function load() {
@@ -335,6 +407,6 @@
     }
   }
 
-  adviceButton.addEventListener('click', generateAdvice);
+  adviceButton.addEventListener('click', onAdviceClick);
   load();
 })();

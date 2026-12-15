@@ -464,6 +464,72 @@ def test_ai_cached_replay_skips_model(api, monkeypatch):
     assert len(fake.calls) == 2
 
 
+def test_ai_failed_force_regeneration_keeps_previous_good_advice(api, monkeypatch):
+    """`force=1` 重生成**失败**时，不能把库里那条好建议换成规则兜底文本。
+
+    覆盖是不可撤销的：旧文本一个字都不留。所以这次 AI 挂了就应该一个字段都
+    不写，原样回传旧文本并置 `kept_previous: True`，前端据此告诉用户
+    "重新生成失败，已保留原有建议"。
+    """
+    old = '## suggestion\n原来的建议：温和清洁，注意防晒。'
+    rid = _new_record(api.dbp, api.alice_id, suggestion=old, data_status='ok')
+    _patch_http(monkeypatch, status=503, error_body='upstream busy')
+
+    r = api.post(f'/api/assessments/{rid}/ai?force=1', headers=api.alice)
+    assert r.status_code == 200, r.text
+    done = _events(r.text)[-1][1]
+
+    assert done['kept_previous'] is True
+    assert done['source'] == 'rule', '本次尝试确实降级了，别谎报成功'
+    assert done['detail'] == old, '回传的必须是库里那条旧文本'
+    assert done['data_status'] == 'ok', '旧建议没被换掉，状态也不该降级'
+    assert done['ai_error'], '失败原因要带出来，别让用户以为点了没反应'
+
+    row = db.query_one('SELECT suggestion, data_status FROM assessments WHERE id = ?',
+                       (rid,), path=api.dbp)
+    assert row['suggestion'] == old, '好建议被规则兜底覆盖了，用户无法恢复'
+    assert row['data_status'] == 'ok'
+
+
+def test_ai_force_regeneration_still_overwrites_bad_previous_advice(api, monkeypatch):
+    """旧文本本身是坏的（legacy_bad 的 26 万字符 / 上次的规则兜底）→ 照常覆盖。
+
+    不这样做的话那批异常记录永远修不好：每次都"保留原有建议"就永远是垃圾。
+    """
+    _patch_http(monkeypatch, status=500, error_body='boom')
+
+    for status, old in (('legacy_bad', '垃圾' * 100000), ('ai_failed', '上次的规则兜底')):
+        rid = _new_record(api.dbp, api.alice_id, suggestion=old, data_status=status)
+        done = _events(
+            api.post(f'/api/assessments/{rid}/ai?force=1', headers=api.alice).text)[-1][1]
+
+        assert done.get('kept_previous') is not True, f'{status} 不该保留'
+        row = db.query_one('SELECT suggestion, data_status FROM assessments WHERE id = ?',
+                           (rid,), path=api.dbp)
+        assert row['suggestion'] != old, f'{status} 的旧文本必须被换掉'
+        assert row['data_status'] == 'ai_failed'
+
+
+def test_ai_force_regeneration_success_overwrites_good_advice(api, monkeypatch):
+    """正常路径：`force=1` 且这次真的生成了 → 新文本覆盖旧的，不搞「保留」。"""
+    old = '## suggestion\n旧建议：多喝水。'
+    rid = _new_record(api.dbp, api.alice_id, suggestion=old, data_status='ok')
+    fake = _patch_http(monkeypatch, chunks=GOOD_CHUNKS)
+
+    done = _events(
+        api.post(f'/api/assessments/{rid}/ai?force=1', headers=api.alice).text)[-1][1]
+
+    assert len(fake.calls) == 1, 'force 必须真的重新调模型'
+    assert done['source'] == 'ai'
+    assert done.get('kept_previous') is not True
+    assert '温和清洁' in done['detail'] and done['detail'] != old
+
+    row = db.query_one('SELECT suggestion, data_status FROM assessments WHERE id = ?',
+                       (rid,), path=api.dbp)
+    assert '温和清洁' in row['suggestion']
+    assert row['data_status'] == 'ok'
+
+
 def test_ai_retries_when_previous_attempt_failed(api, monkeypatch):
     """上次标了 ai_failed 的记录，再点一次应真的重试。"""
     _patch_http(monkeypatch, status=500, error_body='第一次失败')

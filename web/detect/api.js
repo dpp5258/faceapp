@@ -196,15 +196,19 @@
    * 所以这里用 fetch + `response.body.getReader()` 自己拆 SSE 帧。
    *
    * @param {number|string} recordId
-   * @param {{onMeta?:Function, onChunk?:Function}} [options]
+   * @param {{onMeta?:Function, onChunk?:Function, force?:boolean}} [options]
    *   onMeta(meta)   —— 首帧 `meta`：provider / model / ai_enabled / cached
    *   onChunk(text)  —— 生成过程中的增量文本，**是未经解析的原始 LLM 输出**
    *                     （前面还有 `## core_summary` 等小节），调用方自行取舍
+   *   force          —— `true` 时带 `?force=1`：**忽略已保存的建议，重新调一次模型**。
+   *                     不带这个参数时后端是幂等的（`cached: true` 直接回放旧文本），
+   *                     所以「重新生成」按钮必须传它，否则点了等于没点。
    * @returns {Promise<object>} `done` 事件的数据 —— 落库后的权威结果
    */
   async function generateAdvice(recordId, options) {
     const opts = options || {};
-    const path = '/api/assessments/' + encodeURIComponent(recordId) + '/ai';
+    const path = '/api/assessments/' + encodeURIComponent(recordId) + '/ai'
+      + (opts.force ? '?force=1' : '');
     const { data: response } = await request(path, { method: 'POST' });
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
