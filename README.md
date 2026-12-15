@@ -106,8 +106,8 @@ models/            唯一 SQL 出口（models/db.py）
 
 | 规则 | 说明 |
 |---|---|
-| `features/` 不许 import `services/` / `backend/` / PyQt6 | 有测试在**全新解释器的子进程**里守着 |
-| `services/` 不许 import `backend/` | 服务层要能被任何宿主复用（归档的桌面端当年调的就是它） |
+| `features/` 不许 import `services/` / `backend/` / PyQt6 | 两条测试守着：`tests/test_layering.py`（AST 静态查真实 import）、`tests/test_p2_services.py`（**全新解释器的子进程**里 import 服务层，拉起 Qt 就失败） |
+| `services/` 不许 import `backend/` | 服务层要能被任何宿主复用（归档的桌面端当年调的就是它）；`tests/test_layering.py` 守着 |
 | `backend/routers/` 不许写业务逻辑 | 路由里出现业务 `if` 就是写错层了 |
 | 所有 SQL 只走 `models/db.py` | 禁止任何地方再出现 `sqlite3.connect(...)` |
 
@@ -385,7 +385,7 @@ python -m pytest tests/ -q
 
 | 项 | 结果 |
 |---|---|
-| 本地（有真人样本） | **203 passed / 2 xfailed** |
+| 本地（有真人样本） | **208 passed / 2 xfailed**（含 `tests/test_layering.py` 的 4 条分层守卫） |
 | 新克隆 / CI（无本地照片） | 依赖本地照片的用例自动跳过 |
 
 **CI**：`.github/workflows/ci.yml` 在 push / PR 到 `develop`、`main` 时跑 pytest。
