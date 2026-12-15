@@ -50,6 +50,62 @@
     return typeof value === 'number' && Number.isFinite(value);
   }
 
+  /** 分数档位只用来给数字上色（<60 偏低 / 60–79 中等），不做任何"好/坏"判定。 */
+  function scoreLevel(value) {
+    if (value < 60) return 'low';
+    if (value < 80) return 'mid';
+    return '';
+  }
+
+  /**
+   * 顶部分数摘要。
+   *
+   * 综合分与四项分数此前只出现在「皮肤趋势」的折线图上 —— 报告页反而只有点位图
+   * 和热力图，进来先找不到"这次多少分"。这里把 `GET /api/assessments/{id}`
+   * 已经返回的字段直接渲染出来，不额外发请求。
+   */
+  function showScores() {
+    const box = $('[data-report-score]');
+    if (!box) return;
+    if (!validNumber(record.skin_score)) {      // 老记录只有 beauty_score，不硬凑一个分数出来
+      box.hidden = true;
+      return;
+    }
+    const set = (key, value) => {
+      const node = box.querySelector('[data-score="' + key + '"]');
+      if (!node) return;
+      if (validNumber(value)) {
+        node.textContent = value.toFixed(1);
+        const level = scoreLevel(value);
+        if (level) node.dataset.level = level;
+        else node.removeAttribute('data-level');
+      } else {
+        node.textContent = '—';
+        node.removeAttribute('data-level');
+      }
+    };
+    set('skin', record.skin_score);
+    set('acne', record.acne_score);
+    set('pore', record.pore_score);
+    set('redness', record.redness_score);
+    set('uniform', record.uniform_score);
+
+    // 口径信息 + 区域不全的说明（partial / low_quality 两种情况必须说出来）
+    const bits = [];
+    if (record.algorithm_version) bits.push('算法 ' + record.algorithm_version);
+    if (validNumber(record.analysis_edge)) bits.push('分析长边 ' + record.analysis_edge);
+    if (record.frame_count) bits.push(record.frame_count + ' 帧');
+    if (record.capture_source) bits.push(record.capture_source);
+    let note = bits.join(' · ');
+    if (record.quality_flag === 'partial') {
+      note += '　·　部分区域没取得数据，综合分只按有效区域计算，这条记录不进趋势';
+    } else if (record.quality_flag === 'low_quality') {
+      note += '　·　有区域整块没算出来，这次结果参考价值有限';
+    }
+    box.querySelector('[data-score="note"]').textContent = note;
+    box.hidden = false;
+  }
+
   function summary(metric) {
     const name = regionNames.get(region);
     if (visuals[metric]) {
@@ -394,6 +450,7 @@
         controls.hidden = true;
       }
       showQualityChecks();
+      showScores();
       showAdvice();
       showLegacyScores();
       acneView = acne.render($('[data-acne-detail]'), geometry, original, selectRegion);

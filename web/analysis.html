@@ -20,6 +20,21 @@
 
     <p class="report-notice" data-report-status role="status">正在读取分析报告…</p>
     <div data-report-content hidden>
+      <section class="report-score" data-report-score hidden aria-label="本次检测分数">
+        <div class="report-score-main">
+          <span class="report-score-label">综合肌肤分</span>
+          <strong class="report-score-value" data-score="skin"></strong>
+          <span class="report-score-unit">/ 100</span>
+        </div>
+        <dl class="report-score-metrics">
+          <div><dt>痘痘</dt><dd data-score="acne"></dd></div>
+          <div><dt>毛孔</dt><dd data-score="pore"></dd></div>
+          <div><dt>泛红</dt><dd data-score="redness"></dd></div>
+          <div><dt>均匀度</dt><dd data-score="uniform"></dd></div>
+        </dl>
+        <p class="report-score-note" data-score="note"></p>
+      </section>
+
       <nav class="report-tabs" aria-label="报告页面">
         <a href="#overview" data-report-tab="overview">总览</a>
         <a href="#acne" data-report-tab="acne">痘痘</a>

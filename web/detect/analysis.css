@@ -26,8 +26,31 @@ button, input { font: inherit; }
 .report-record, .report-secondary, .report-footer, .detect-acne-status { margin: 0; color: var(--muted); font-size: 14px; }
 .report-notice { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 
-.report-tabs { display: flex; flex-wrap: wrap; gap: 4px 13px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
-.report-tabs a { min-height: 44px; display: inline-flex; align-items: center; padding: 7px 10px; border-bottom: 3px solid transparent; color: var(--muted); font-size: 15px; text-decoration: none; }
+/* ── 顶部分数摘要 ──
+ * 综合分和四项分数以前在网页里只有「皮肤趋势」的折线图能看到，
+ * 报告页反而只有点位图和热力图 —— 进来先看到"多少分"，再往下看细节。 */
+.report-score {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px;
+  margin-bottom: 18px; padding: 18px 22px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+}
+.report-score-main { display: flex; align-items: baseline; gap: 7px; }
+.report-score-label { align-self: center; color: var(--muted); font-size: 14px; }
+.report-score-value {
+  font-size: clamp(38px, 5vw, 54px); line-height: 1; font-weight: 680;
+  letter-spacing: -.035em; color: var(--accent); font-variant-numeric: tabular-nums;
+}
+.report-score-unit { color: var(--muted); font-size: 14px; }
+.report-score-metrics { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0; }
+.report-score-metrics div { display: grid; gap: 2px; }
+.report-score-metrics dt { color: var(--muted); font-size: 13px; }
+.report-score-metrics dd { margin: 0; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.report-score-metrics dd[data-level="low"] { color: #b1553f; }
+.report-score-metrics dd[data-level="mid"] { color: #96712a; }
+.report-score-note { flex: 1 0 100%; margin: 0; color: var(--muted); font-size: 13px; }
+.report-score-note:empty { display: none; }
+
+.report-tabs { display: flex; flex-wrap: wrap; gap: 4px 13px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }.report-tabs a { min-height: 44px; display: inline-flex; align-items: center; padding: 7px 10px; border-bottom: 3px solid transparent; color: var(--muted); font-size: 15px; text-decoration: none; }
 .report-tabs a:hover { color: var(--accent); }
 .report-tabs a[aria-current="page"] { color: var(--accent); border-color: var(--accent); font-weight: 650; }
 
