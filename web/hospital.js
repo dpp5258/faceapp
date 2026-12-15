@@ -36,10 +36,10 @@ function openHospital() {
     <header class="clinic-header"><div class="clinic-wordmark"><span>✚</span><div>小岛医院<small>ISLAND CLINIC</small></div></div><span class="clinic-demo">真实检测</span></header>
     <nav class="clinic-nav" aria-label="医院服务"><button type="button" class="is-current" data-clinic-tab="observe">皮肤观察室</button><button type="button" data-clinic-tab="records">我的记录 <span class="record-count">${hospitalRecords.length}</span></button><button type="button" data-clinic-tab="trend">皮肤趋势</button></nav>
     <div class="clinic-observe">
-      <section class="clinic-welcome"><div><div class="clinic-kicker">欢迎来到小岛医院</div><h2>从一次皮肤观察开始</h2><p>选一张清晰正脸照，查看痘痘、泛红、脸部纹理和照片质量。</p><span class="clinic-hint">照片会上传至项目服务端，原图保存在你的检测记录中</span></div><div class="clinic-building" aria-hidden="true"><div class="clinic-cloud"></div><div class="clinic-mini"><b>✚</b><i></i><i></i><i></i><i></i><em></em></div><div class="clinic-tree"></div></div></section>
+      <section class="clinic-welcome"><div><div class="clinic-kicker">欢迎来到小岛医院</div><h2>从一次皮肤观察开始</h2><p>选一张清晰正脸照，查看痘痘、泛红、脸部纹理和照片质量。</p></div><div class="clinic-building" aria-hidden="true"><div class="clinic-cloud"></div><div class="clinic-mini"><b>✚</b><i></i><i></i><i></i><i></i><em></em></div><div class="clinic-tree"></div></div></section>
       <ol class="clinic-steps" aria-label="观察步骤"><li class="active">1 选择照片</li><li>2 上传分析</li><li>3 查看报告</li></ol>
       <div class="clinic-workspace">
-        <section class="clinic-photo-panel"><div class="clinic-section-label">你的照片</div><div class="clinic-photo" aria-label="皮肤照片预览"><div class="clinic-placeholder"><div class="clinic-face"></div><span>在这里放入一张照片</span></div><img class="clinic-preview" alt="所选皮肤照片的本地预览" hidden><div class="clinic-scan-line" hidden></div></div><label class="clinic-file-button">选择皮肤照片<input class="clinic-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择皮肤照片"></label><p class="clinic-file-tip">JPG / PNG / WebP · 最大 8 MB · 建议长边 1080–1200 像素</p><p class="clinic-error" role="alert" hidden></p></section>
+        <section class="clinic-photo-panel"><div class="clinic-section-label">你的照片</div><div class="clinic-photo" aria-label="皮肤照片预览"><div class="clinic-placeholder"><div class="clinic-face"></div><span>在这里放入一张照片</span></div><img class="clinic-preview" alt="所选皮肤照片的本地预览" hidden><div class="clinic-scan-line" hidden></div></div><label class="clinic-file-button">选择皮肤照片<input class="clinic-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择皮肤照片"></label><!-- 格式/大小那句提示删了：accept 已经限制类型，超限时下面的 clinic-error 会明确报错「请选择 8 MB 以内的 JPG、PNG 或 WebP 图片。」，常驻提示是重复信息。⚠️ 这个模板字符串里不能写反引号，会把模板截断 --><p class="clinic-error" role="alert" hidden></p></section>
         <section class="clinic-controls">
           <div class="clinic-section-label">连接与账号 <span class="detect-server"></span></div>
           <div class="detect-login"></div>
@@ -48,7 +48,9 @@ function openHospital() {
                基准在口径改造后已失配），而且 gender 从来没落过库（assessments 无该列、
                INSERT 也没有它）——留着就是个假的承诺。等采集到分性别样本、由
                scripts/calibrate.py 分别标定锚点后再接回来。 -->
-          <div class="clinic-flow-note"><b>查看面部观察报告</b><p>分析完成后可按分区查看痘痘点位和纹理，也可以查看全脸泛红图和照片质量。</p></div>
+          <!-- 这一段「查看面部观察报告 + 分析完成后可按分区查看…」删了：
+               检测完成后按钮下方直接出现报告卡片与「打开分析报告」入口，
+               同一件事在这块说明里又说一遍，等于把「看报告」写了两处。 -->
           <button type="button" class="clinic-primary clinic-start" disabled>开始检测</button>
           <div class="clinic-progress" hidden><progress max="100" aria-label="分析进度"></progress><span role="status">正在准备…</span></div>
         </section>
@@ -57,7 +59,7 @@ function openHospital() {
     </div>
     <section class="clinic-records" hidden></section>
     <section class="clinic-trend" hidden></section>
-    <footer class="clinic-footer">删除检测记录时会一并清理原图。结果仅供日常观察参考。</footer>`;
+    <footer class="clinic-footer">照片会上传至服务端分析，删除检测记录时会一并清理原图。结果仅供日常观察参考。</footer>`;
 
   const file = content.querySelector('.clinic-file');
   const start = content.querySelector('.clinic-start');

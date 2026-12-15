@@ -13,7 +13,6 @@
 #storybook-island .clinic-kicker{font-size:11px;color:#8d8073;letter-spacing:2px}
 #storybook-island .clinic-welcome h2{font-size:28px;margin:7px 0;color:#315b52}
 #storybook-island .clinic-welcome p{font-size:14px;margin:8px 0;color:#667c74}
-#storybook-island .clinic-hint{font-size:11px;color:#7a8e83}
 #storybook-island .clinic-building{height:128px;position:relative;background:radial-gradient(ellipse at 50% 80%,#b5c8a9 0 36%,transparent 37%);border-radius:50%}
 #storybook-island .clinic-mini{position:absolute;width:100px;height:78px;bottom:15px;left:40px;background:#efd6ca;box-shadow:12px 8px #d4b8aa;transform:skewY(-7deg);border-top:12px solid #c38883;border-radius:5px 5px 0 0;display:grid;grid-template-columns:repeat(2,20px);gap:8px;padding:14px}
 #storybook-island .clinic-mini b{position:absolute;top:-35px;left:33px;width:34px;height:30px;text-align:center;background:#f8eadd;color:#bf7f7b;font-size:24px}
@@ -40,9 +39,6 @@
 #storybook-island .clinic-concerns label{display:flex;align-items:center;gap:6px;border:1px solid #d5dfd3;border-radius:12px;padding:9px 7px;font-size:12px;cursor:pointer;background:#ffffff4d}
 #storybook-island .clinic-concerns input{accent-color:#7d9e8a}
 #storybook-island .clinic-visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#storybook-island .clinic-flow-note{margin:18px 0;background:#eee8dc8f;border-radius:14px;padding:12px}
-#storybook-island .clinic-flow-note b{font-size:13px;font-weight:500;color:#756e5b}
-#storybook-island .clinic-flow-note p{font-size:12px;color:#8c897b;margin:6px 0 0}
 #storybook-island button.clinic-primary{display:block;width:100%;background:#7d9e8a;color:#fffaf0;border:1px solid #93b19c;border-radius:14px;font-size:15px;min-height:44px}
 #storybook-island button.clinic-primary:disabled{opacity:.5;cursor:default}
 #storybook-island button.clinic-sample{display:block;width:100%;font-size:12px;margin-top:5px;text-decoration:underline;text-underline-offset:3px;color:#778d7b}
