@@ -97,6 +97,9 @@
 @media(min-width:601px){#storybook-island .skin-overview{width:182px;padding:18px;border-radius:24px}#storybook-island .temperature{font-size:58px}#storybook-island .metrics{gap:16px;margin-top:16px;padding-top:12px}#storybook-island .description{font-size:14px}#storybook-island .metrics strong{font-size:13px}#storybook-island .sub{font-size:11px}}
 @media(max-width:600px){#storybook-island .district-marker{font-size:11px;padding:5px 8px;min-height:32px}#storybook-island .skin-overview{height:126px;padding:12px 18px}#storybook-island .description{top:17px}#storybook-island .sub{top:44px}#storybook-island .metrics{top:67px}#storybook-island .temperature{font-size:51px}}
 
+#storybook-island .district-marker.arcade{color:#3f6f6a}
+#storybook-island .district-dialog .arcade-enter{display:inline-block;margin-top:6px;padding:10px 22px;border-radius:999px;background:#d98185;color:#fff;text-decoration:none;font-size:16px}
+
 
 #storybook-island .district-dialog.hospital-mode{width:min(980px,calc(100% - 32px));max-height:92svh;padding:24px 30px 20px;text-align:left;background:linear-gradient(145deg,#f8f2eaf5,#edf5eff5 56%,#dcebecf5);border-radius:30px;overflow:auto}
 #storybook-island .hospital-mode .district-close{float:right;margin:0 0 0 12px;padding:7px 14px}
@@ -517,14 +520,14 @@ studio.scale.setScalar(.66);
 addMarker('studio','岛民动画工作室',-.35,.8,2.02);
 // Apple game stall: striped canopy, baskets, a bite-sized mascot and apple signage.
 const appleStall=stall(3.65,2.55,red,mint);appleStall.rotation.y=-.55;
-const appleSign=signBoard('吃苹果挑战',1.5,.33,'#ae5c43');appleSign.position.set(0,1.83,.86);appleStall.add(appleSign);
+const appleSign=signBoard('岛民游戏中心',1.6,.33,'#ae5c43');appleSign.position.set(0,1.83,.86);appleStall.add(appleSign);
 function apple(x,y,z,s,parent){const a=mesh(new T.IcosahedronGeometry(s,1),red,x,y,z,parent);a.scale.y=.92;box(x,y+s,z,.025,s*.35,.025,M.wood,parent);const l=mesh(new T.SphereGeometry(s*.32,5,4),appleGreen,x+s*.2,y+s*1.05,z,parent);l.scale.set(1.4,.3,.7)}
 for(const xx of [-.52,.48]){box(xx,1.08,.35,.47,.12,.36,M.wood,appleStall);for(let n=0;n<5;n++)apple(xx-.15+(n%3)*.14,1.24+(n>2?.1:0),.32+(n%2)*.08,.095,appleStall)}
 apple(0,2.64,0,.34,appleStall);
 const mascot=mesh(new T.SphereGeometry(.23,10,8),M.cream,-.32,1.36,-.25,appleStall);for(const x of [-.39,-.25])mesh(new T.SphereGeometry(.025,6,4),darkWood,x,1.4,-.033,appleStall);
 box(.9,.22,.98,.46,.43,.45,M.wood,appleStall);apple(.9,.53,.98,.16,appleStall);
 appleStall.scale.setScalar(.66);
-addMarker('apple','吃苹果小游戏',3.65,2.55,2.18);
+addMarker('arcade','岛民游戏中心',3.65,2.55,2.18);
 // Welcoming balloons, bunting, flower beds and stepping stones make the plaza lively.
 function balloons(x,z,colors){const base=heights(x,z);colors.forEach((color,i)=>{const g=new T.Group();g.position.set(x+(i-1)*.32,base+2.7+(i%2)*.35,z);world.add(g);const balloon=mesh(new T.IcosahedronGeometry(.25,1),mat(color),0,0,0,g);balloon.scale.set(1,1.3,1);cyl(0,-.35,0,.04,0,.08,mat(color),5,g);const points=[new T.Vector3(0,-.36,0),new T.Vector3(.05,-1.2,.02),new T.Vector3((1-i)*.32,-2.45,0)];g.add(new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color:'#e4ddc4'})));floatingBalloons.push({g,y:g.position.y,phase:i+x})})}
 balloons(-5.3,1.3,['#e6aa94','#f4ce79','#96c7c1']);balloons(5.3,2.45,['#a89acb','#e4a29b','#f4ce79']);balloons(.25,-3.3,['#a8cdbb','#e3b2b2','#e1bf77']);
@@ -534,7 +537,7 @@ for(const [x,z] of [[-4.9,2.2],[1.7,.4],[5.3,1.2],[2.5,3.4]]){cyl(x,heights(x,z)
 function updateDistrictMotion(t){floatingBalloons.forEach(({g,y,phase})=>{g.position.y=y+Math.sin(t*1.4+phase)*.08;g.rotation.z=Math.sin(t*.8+phase)*.045})}
 function updateDistrictLabels(){camera.updateMatrixWorld();for(const marker of districtMarkers){const p=marker.position.clone().project(camera);marker.button.style.left=((p.x*.5+.5)*root.clientWidth)+'px';marker.button.style.top=((-p.y*.5+.5)*root.clientHeight)+'px';marker.button.hidden=p.z>1||p.z< -1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1}}
 const districtDialog=document.createElement('dialog');districtDialog.className='district-dialog';districtDialog.innerHTML='<button class="district-close" type="button" aria-label="关闭">关闭</button><div class="district-content"></div>';root.appendChild(districtDialog);
-let lastDistrictButton=null,appleScore=0;
+let lastDistrictButton=null;
 function setupDistrictInteractions(){
   districtDialog.querySelector('.district-close').onclick=()=>districtDialog.close();
   districtDialog.addEventListener('close',()=>lastDistrictButton?.focus());
@@ -544,7 +547,7 @@ function setupDistrictInteractions(){
     if(marker.key==='studio'){window.location.assign('./studio/');return;}
     districtDialog.classList.remove('hospital-mode');
     districtDialog.querySelector('.district-close').textContent='关闭';
-    if(marker.key==='apple'){appleScore=0;content.innerHTML='<div class="district-icon">🍎</div><h2>吃苹果小游戏</h2><p>点一下苹果，吃掉一口。吃完 5 个苹果就过关！</p><p class="apple-score" aria-live="polite">已吃 0 / 5 个苹果</p><button type="button" class="apple-target" aria-label="吃一个苹果">🍎</button><button type="button" class="apple-restart" hidden>再玩一次</button>';const target=content.querySelector('.apple-target'),restart=content.querySelector('.apple-restart');target.onclick=()=>{appleScore++;content.querySelector('.apple-score').textContent=appleScore===5?'挑战成功！5 个苹果吃完啦！':'已吃 '+appleScore+' / 5 个苹果';target.style.transform='translateX('+Math.sin(appleScore*2.1)*40+'px)';if(appleScore===5){target.hidden=true;restart.hidden=false}};restart.onclick=()=>marker.button.click()}
+    if(marker.key==='arcade'){content.innerHTML='<div class="district-icon">🎮</div><h2>岛民游戏中心</h2><p>4 款小游戏：吃苹果、面部操、摇头赛车、眨眼接豆。用表情和动作来玩，玩完记岛民积分。</p><p><a class="arcade-enter" href="./arcade/">进入游戏中心 →</a></p>'}
     districtDialog.setAttribute('aria-label',marker.button.textContent);if(!districtDialog.open)districtDialog.showModal();
   };
 }

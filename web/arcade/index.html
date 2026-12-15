@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#dce7e8">
+  <title>岛民游戏中心 · 肌肤小岛</title>
+  <link rel="stylesheet" href="./arcade.css">
+  <script type="module" src="./arcade.js"></script>
+</head>
+<body>
+  <div class="arcade-page">
+    <header class="arcade-header">
+      <div>
+        <a class="back-link" href="../">← 返回小岛</a>
+        <h1>🏝 岛民游戏中心</h1>
+        <p class="subtitle">跟着脸玩，玩完记分。</p>
+      </div>
+      <div class="points-box" aria-live="polite">
+        <span class="points-label" aria-hidden="true">🌰</span>
+        <span class="points-num" id="arcade-points">0</span>
+        <span class="points-unit">岛民积分</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="cards" id="cards" aria-label="游戏列表"></section>
+      <p class="note">
+        <span aria-hidden="true">ⓘ</span>
+        本机浏览器记录成绩（换设备/清缓存会丢）；登录后可计入排行榜（v2 开放）。
+      </p>
+    </main>
+
+    <footer class="arcade-footer">
+      <p>这是趣味活动，不是医学诊断也不是治疗。如有面部或颈部疾病、近期做过手术，请先咨询医生。</p>
+    </footer>
+  </div>
+</body>
+</html>

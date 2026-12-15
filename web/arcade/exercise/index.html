@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>面部操 · 岛民游戏中心</title>
+  <link rel="stylesheet" href="../shared/hud.css">
+  <script type="module" src="./exercise.js"></script>
+</head>
+<body>
+  <header class="arcade-bar">
+    <a class="arcade-back" href="../">← 返回游戏中心</a>
+    <div class="arcade-game-name">🤸 面部操</div>
+    <div class="arcade-points">得分 <strong id="hud-score">0</strong></div>
+  </header>
+
+  <main class="game-shell">
+    <section class="game-panel">
+      <div class="game-cam">
+        <video id="camera" playsinline muted autoplay></video>
+        <span class="game-cam-tag" id="camera-state" data-tone="idle">未开启</span>
+      </div>
+      <div class="game-play">
+        <div class="game-hud">
+          <span class="timer" id="hud-timer">00:00</span>
+          <span class="label" id="hud-extra">动作 0 / 6</span>
+        </div>
+        <canvas id="stage" class="game-canvas" width="520" height="420" aria-label="面部操游戏画面"></canvas>
+        <div class="game-progress"><i id="hud-progress"></i></div>
+        <div class="game-hint" id="hud-hint" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <p class="game-input-mode" id="input-mode">准备中…</p>
+
+    <section class="game-result" id="result" hidden>
+      <h2 id="result-title">本局 0 分</h2>
+      <p id="result-detail"></p>
+      <p id="result-best"></p>
+      <div class="game-actions">
+        <button class="btn primary" id="btn-again" type="button">再来一局</button>
+        <a class="btn" href="../">返回游戏中心</a>
+      </div>
+    </section>
+
+    <p class="game-disclaimer">这是趣味活动，不是医学诊断也不是治疗。如有面部或颈部疾病、近期做过手术，请先咨询医生。</p>
+  </main>
+</body>
+</html>
