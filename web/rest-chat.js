@@ -29,10 +29,19 @@ function restChatNum(value) {
   return typeof value === 'number' && isFinite(value) ? value.toFixed(1) : '—';
 }
 
+/** 模型回复可能带 `**加粗**` / `- 列表`，交给 mdtext 渲染；没有该模块就退回纯文本。 */
+function restChatRender(el, text, plain) {
+  const md = window.SkinIsland && window.SkinIsland.mdtext;
+  if (!md) { el.textContent = text; return; }
+  if (plain) el.textContent = md.toPlain(text);
+  else md.render(el, text);
+}
+
 function restChatBubble(role, text) {
   const bubble = document.createElement('div');
   bubble.className = 'rest-chat-msg rest-chat-msg-' + role;
-  bubble.textContent = text;
+  if (role === 'doctor') restChatRender(bubble, text);
+  else bubble.textContent = text;
   restChatLog.appendChild(bubble);
   restChatLog.scrollTop = restChatLog.scrollHeight;
   return bubble;
@@ -105,13 +114,14 @@ async function restChatSend(text) {
       },
       onChunk(chunk) {
         streamed += chunk;
-        reply.textContent = streamed;
+        // 流式阶段走纯文本：`**` 还没配对时别先闪出星号
+        restChatRender(reply, streamed, true);
         restChatLog.scrollTop = restChatLog.scrollHeight;
       }
     });
     const answer = (result.reply || streamed || '').trim();
     if (result.source === 'ai' && answer) {
-      reply.textContent = answer;
+      restChatRender(reply, answer);
       restChatHistory.push({ role: 'user', content: question });
       restChatHistory.push({ role: 'assistant', content: answer });
       restChatHistory = restChatHistory.slice(-6);

@@ -293,9 +293,23 @@
     const legacy = record.data_status === 'legacy_bad';
     const plain = detail.replace(/^#{1,6}[ \t]+/gm, '');
     const tooLong = plain.length > MAX_ADVICE_CHARS;
-    adviceText.textContent = tooLong
-      ? plain.slice(0, MAX_ADVICE_CHARS) + '\n…（原文 ' + plain.length + ' 字符，已截断）'
-      : plain;
+    const body = tooLong ? plain.slice(0, MAX_ADVICE_CHARS) : plain;
+    // 建议是 Markdown（`- 要点` / `**加粗**`），库里就是原样存的；
+    // 交给 mdtext 渲染成真正的列表与加粗，别把 `**` 当符号显示给用户。
+    const md = window.SkinIsland && window.SkinIsland.mdtext;
+    if (md) {
+      md.render(adviceText, body);
+      if (tooLong) {
+        const more = document.createElement('p');
+        more.className = 'md-line md-cut';
+        more.textContent = '…（原文 ' + plain.length + ' 字符，已截断）';
+        adviceText.appendChild(more);
+      }
+    } else {
+      adviceText.textContent = tooLong
+        ? body + '\n…（原文 ' + plain.length + ' 字符，已截断）'
+        : body;
+    }
     adviceText.hidden = !detail;
     adviceStatus.textContent = detail
       ? (fallback ? '基础护理建议 · 可让柯基医生重看一次'
@@ -330,7 +344,9 @@
       return;
     }
     const clipped = body.length > MAX_ADVICE_CHARS ? body.slice(0, MAX_ADVICE_CHARS) : body;
-    adviceText.textContent = clipped;
+    // 预览走纯文本：流到一半时 `**` 还没配对，直接渲染会先闪出星号再消失
+    const md = window.SkinIsland && window.SkinIsland.mdtext;
+    adviceText.textContent = md ? md.toPlain(clipped) : clipped;
     adviceText.hidden = false;
     adviceStatus.textContent = '正在生成…（' + clipped.length + ' 字符）';
   }

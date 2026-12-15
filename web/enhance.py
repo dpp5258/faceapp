@@ -160,7 +160,7 @@ source=source.replace('</style>', '\n'+(project/'rest-chat.css').read_text()+'\n
 detect_dir = project/'detect'
 for _name in ('detect.css',):
     source = source.replace('</style>', '\n'+(detect_dir/_name).read_text()+'\n</style>', 1)
-for _name in ('report.js', 'api.js', 'trend.js'):
+for _name in ('report.js', 'api.js', 'mdtext.js', 'trend.js'):
     source = source.replace("\nlet yaw=", '\n'+(detect_dir/_name).read_text()+'\nlet yaw=', 1)
 
 

@@ -102,6 +102,14 @@ button, input { font: inherit; }
 
 .report-advice { grid-column: 1 / -1; display: grid; gap: 10px; }
 .report-advice-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+/* 建议里的 Markdown 渲染成的东西（见 detect/mdtext.js） */
+.report-advice-text .md-line { margin: 0 0 6px; }
+.report-advice-text .md-line:last-child { margin-bottom: 0; }
+.report-advice-text .md-heading { margin: 10px 0 6px; font-weight: 650; }
+.report-advice-text .md-list { margin: 0 0 8px; padding-inline-start: 20px; }
+.report-advice-text .md-list:last-child { margin-bottom: 0; }
+.report-advice-text .md-list li { margin: 0 0 5px; }
+.report-advice-text .md-cut { color: var(--muted); font-size: 14px; }
 .report-advice button {
   justify-self: start; min-height: 44px; padding: 7px 16px;
   border: 1px solid var(--accent); border-radius: 8px;

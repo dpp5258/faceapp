@@ -6,6 +6,7 @@
   <title>皮肤分析报告 · 肌肤小岛</title>
   <link rel="stylesheet" href="detect/analysis.css">
   <script defer src="detect/api.js"></script>
+  <script defer src="detect/mdtext.js"></script>
   <script defer src="detect/acne.js"></script>
   <script defer src="detect/report-raster.js"></script>
   <script defer src="detect/analysis.js"></script>
@@ -77,7 +78,7 @@
         <section class="report-advice" aria-labelledby="advice-title">
           <h2 id="advice-title">柯基医生建议</h2>
           <p class="report-secondary" data-advice-status role="status"></p>
-          <p class="report-advice-text" data-advice-text hidden></p>
+          <div class="report-advice-text" data-advice-text hidden></div>
           <button type="button" data-advice-generate>请柯基医生看看</button>
           <p class="report-secondary report-advice-note">柯基医生是岛上的卡通角色；下面的内容由在线模型根据本次检测数据生成，不是医学诊断。</p>
         </section>
