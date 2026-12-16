@@ -1,3 +1,6 @@
+// Keep previously pinned cloudy days in the same weather slot.
+function islandClimateId(id){return id==='cloudy'?'rainy':id}
+
 // Shared by the generated island and the standalone Three.js fair.
 function createIslandSky(T, oceanUniforms){
   const presets=[
@@ -5,10 +8,10 @@ function createIslandSky(T, oceanUniforms){
       sky:['#78c6e8','#d8eff3','#fff1c4'], deep:'#3386a6', shallow:'#89dcca', waterLight:'#e6bc72',
       sunlight:'#ffe3af', ambient:'#fff5df', sunPower:1.28, fill:.65, exposure:.92,
       height:.85, speed:1, glint:.85, foam:.88, beacon:0, windows:0},
-    {id:'cloudy', name:'阴天', icon:'<path d="M6 18a4.5 4.5 0 0 1-.3-9 6.5 6.5 0 0 1 12.1 1 4 4 0 1 1 .2 8Z"/><path d="M5 21h9"/>',
-      sky:['#61798f','#95abb9','#c6d5da'], deep:'#214458', shallow:'#528c93', waterLight:'#31404a',
-      sunlight:'#bfd9ec', ambient:'#c0d7ed', sunPower:.49, fill:.77, exposure:.83,
-      height:2.5, speed:1.65, glint:.18, foam:.79, beacon:.88, windows:.27},
+    {id:'rainy', name:'雨天', icon:'<path d="M5 14a4 4 0 0 1 .1-8 6 6 0 0 1 11.5 1 3.6 3.6 0 1 1 1.3 7H5Z"/><path d="m8 17-1.6 3m6.6-3-2.5 5m7.5-5-1.6 3"/>',
+      sky:['#40536f','#647d99','#a3bfcb'], deep:'#193b56', shallow:'#40818c', waterLight:'#4a718b',
+      sunlight:'#abc9ea', ambient:'#accce5', sunPower:.42, fill:.68, exposure:.81,
+      height:2.5, speed:1.65, glint:.18, foam:.86, beacon:1, windows:.42},
     {id:'sunset', name:'晚霞', icon:'<path d="M2 16h20M5 20h14M7 16a5 5 0 0 1 10 0M12 4v3M3 9l2 2m14 0 2-2"/>',
       sky:['#906fa4','#fc967c','#ffdd92'], deep:'#805678', shallow:'#ec9771', waterLight:'#ffad50',
       sunlight:'#ff9b4c', ambient:'#ffafa5', sunPower:1.14, fill:.55, exposure:.81,
@@ -47,7 +50,7 @@ function createIslandSky(T, oceanUniforms){
       }
       ctx.globalAlpha=1;
     }
-    if(preset.id!=='cloudy'){
+    if(preset.id!=='rainy'){
       const x=1156, y=dusk?105:73, radius=dusk?40:night?29:27;
       const halo=ctx.createRadialGradient(x,y,5,x,y,dusk?340:185);
       halo.addColorStop(0,night?'#ebfaffdd':'#fffdddeb');
@@ -73,10 +76,10 @@ function createIslandSky(T, oceanUniforms){
       ctx.fill(new Path2D('M-4 85L42 68 92 70 111 53 154 56 179 39 205 53 236 52 264 72 302 69 302 90 -4 90Z'));
       ctx.restore();
     }
-    if(preset.id==='cloudy'){
-      for(let i=0;i<14;i++)cloud(i*210-160,25+random()*61,255+random()*230,52,'#c2d0d977','#869dab88');
-      for(let i=0;i<11;i++)cloud(i*258-118,-41+random()*39,310+random()*210,98,'#a0b5c3','#8197a9');
-      for(let i=0;i<6;i++)cloud(i*470-130,-94,620,110+random()*41,'#8195a9','#61788f');
+    if(preset.id==='rainy'){
+      for(let i=0;i<14;i++)cloud(i*210-160,25+random()*61,255+random()*230,52,'#a6bed177','#698297aa');
+      for(let i=0;i<11;i++)cloud(i*258-118,-41+random()*39,310+random()*210,98,'#8099b3','#596f89');
+      for(let i=0;i<6;i++)cloud(i*470-130,-94,620,110+random()*41,'#5d7690','#40536f');
     }else if(!night){
       for(const [x,y,w,h] of [[120,58,295,55],[497,82,204,30],[730,31,245,45],
         [975,112,124,17],[1232,65,207,34],[1564,89,335,56],[1844,11,236,39],[2150,70,209,38]]){

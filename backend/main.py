@@ -12,19 +12,21 @@
 import mimetypes
 import os
 import sys
+from html import escape
+from string import Template
 from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.types import Scope
 
 # 允许以 `python backend/main.py` 直接运行时也能 import 到项目包
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend import config                                   # noqa: E402
-from backend.routers import ai, assessment, auth, care, care_cottage, chat, export, lighthouse, system, trend  # noqa: E402
+from backend.routers import ai, assessment, auth, care, care_cottage, chat, export, lighthouse, office, system, trend  # noqa: E402
 from models.paths import FACE_LANDMARKER_PATH                  # noqa: E402
 
 app = FastAPI(
@@ -46,6 +48,7 @@ app.include_router(care.router)
 app.include_router(care_cottage.router)
 app.include_router(chat.router)
 app.include_router(lighthouse.router)
+app.include_router(office.router)
 app.include_router(assessment.router)
 app.include_router(ai.router)
 app.include_router(trend.router)
@@ -68,7 +71,7 @@ if os.path.isdir(_WEB_DIR):
                           scope: Scope, status_code: int = 200) -> Response:
             response = super().file_response(full_path, stat_result, scope, status_code)
             relative = Path(os.path.relpath(full_path, _WEB_DIR))
-            if (relative.parts[0] in {'platform', 'account', 'detect', 'records', 'report', 'care', 'compare', 'arcade', 'lighthouse'}
+            if (relative.parts[0] in {'platform', 'account', 'detect', 'records', 'report', 'care', 'compare', 'arcade', 'lighthouse', 'office', 'studio'}
                     or relative.as_posix() in {'index.html', 'landing.html', 'analysis.html', 'island.html'}):
                 # HTML、主题和图表脚本需要同次更新，重用前先校验文件版本。
                 response.headers['Cache-Control'] = 'no-cache'
@@ -140,63 +143,40 @@ async def validation_error_handler(request, exc):             # noqa: ARG001
     })
 
 
-@app.get("/", include_in_schema=False)
-def root():
-    """Open the platform home, or show connection info in backend-only deployments."""
-    destination = '/web/' if os.path.isdir(_WEB_DIR) else '/connect/'
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+def root(request: Request):
+    if not os.path.isdir(_WEB_DIR):
+        destination = '/connect/'
+    elif any(key in request.query_params for key in ('office', 'clinic', 'care', 'scene', 'game')):
+        destination = '/web/island.html?' + request.url.query
+    else:
+        destination = '/web/'
     return RedirectResponse(destination, headers={'Cache-Control': 'no-cache'})
 
 
 @app.get("/connect/", include_in_schema=False)
-def connection_page():
-    """Show LAN connection diagnostics and the homepage link."""
-    from backend import qr as qr_mod
-    from fastapi.responses import HTMLResponse
-    info = qr_mod.payload()
-    others = info['all_ips'][1:]
-
-    if info['reachable']:
-        primary = ('<a class="btn wide" href="/web/">打开 SkinScope</a>'
-                   '<div class="muted" style="margin-top:10px;text-align:center">'
-                   '手机与电脑需连同一个 Wi-Fi。</div>')
-    else:
-        primary = ('<div class="muted" style="margin-top:14px">'
-                   '当前探测到的地址不在内网范围，手机可能连不上。'
-                   '请确认电脑连的是手机所在的那个 Wi-Fi，再照下面的地址手动输入。</div>')
-
-    return HTMLResponse(f"""<!doctype html><html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FaceApp 连接信息</title>
-<style>
- body{{margin:0;padding:24px;background:#f6f1e8;color:#3d3228;
-      font-family:system-ui,-apple-system,"Noto Sans CJK SC",sans-serif;line-height:1.7}}
- .card{{background:#fffdf8;border:1px solid #e3d8c7;border-radius:16px;padding:20px;
-        max-width:520px;margin:0 auto}}
- h1{{font-size:18px;margin:0 0 4px}} .muted{{color:#8a7a66;font-size:13px}}
- .addr{{font-size:23px;font-weight:700;color:#8a5a2b;margin:14px 0;word-break:break-all;
-        font-family:ui-monospace,Consolas,monospace;background:#f3ead9;padding:12px;
-        border-radius:10px;text-align:center}}
- .row{{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}}
- a.btn{{flex:1;min-width:140px;text-align:center;text-decoration:none;padding:12px;
-        border-radius:12px;background:#8a5a2b;color:#fff;font-weight:600;font-size:14px}}
- a.wide{{display:block;flex:none;width:100%;font-size:16px;padding:16px;margin-top:18px}}
- a.ghost{{background:#f3ead9;color:#8a5a2b}}
- ol{{padding-left:20px;margin:10px 0;font-size:14px}} li{{margin:4px 0}}
- .tag{{font-size:12px;color:#8a7a66;margin-top:12px;word-break:break-all}}
-</style></head><body><div class="card">
-<h1>连接这台电脑</h1>
-<div class="muted">电脑当前的局域网地址（DHCP 换过 IP 时，以这里为准）</div>
-<div class="addr">{info['server_ip']}:{info['port']}</div>
-{primary}
-<ol>
-<li>或在浏览器里直接打开 <b>{info['web_url']}</b></li>
-<li>登录（演示账号 <b>demo / demo123456</b>；没有就用自己注册的）</li>
-</ol>
-<div class="row">
-  <a class="btn ghost" href="/api/qr.png">二维码图片</a>
-</div>
-<div class="tag">其他网卡（不要填这些）：{', '.join(others) if others else '无'}</div>
-</div></body></html>""")
+@app.get("/connect", include_in_schema=False)
+def connect(request: Request):
+    """Show the LAN address separately from service health and device access."""
+    from backend import qr
+    info = qr.payload()
+    available = info['reachable']
+    note = '手机与电脑连接同一 Wi-Fi 后，用手机相机扫码打开肌肤小岛。'
+    if not available:
+        note = '未检测到可用的局域网地址，手机可能连不上。请检查网络后刷新。'
+    elif (request.scope.get('server') or (None,))[0] in ('127.0.0.1', '::1'):
+        # A loopback request alone cannot tell us whether the listener also
+        # accepts LAN clients. Check this machine's own interface, never Host.
+        available = qr.lan_listening(info['server_ip'], info['port'])
+        if not available:
+            note = '本机服务可用，当前局域网地址未接通。启用局域网访问后，刷新此页即可扫码。'
+    template = Path(__file__).with_name('connect.html').read_text(encoding='utf-8')
+    return HTMLResponse(Template(template).substitute(
+        address=escape(info['web_url']), note=note,
+        state='ready' if available else 'local',
+        title='扫码登岛' if available else '暂时无法扫码',
+        code='<img src="/api/qr.png" width="196" height="196" alt="肌肤小岛连接二维码">' if available else '',
+    ), headers={'Cache-Control': 'no-store'})
 
 
 @app.on_event("startup")

@@ -74,6 +74,7 @@
     safeSet(sessionStorage, TOKEN_KEY, state.token || null);
     safeSet(sessionStorage, USER_KEY, state.user ? JSON.stringify(state.user) : null);
     window.dispatchEvent(new Event('account-changed'));
+    window.dispatchEvent(new Event('faceapp-session-change'));
   }
 
   function clearSession() { setSession('', null); }
@@ -88,21 +89,23 @@
     var headers = {};
     var extra = options.headers || {};
     for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) headers[k] = extra[k]; }
-    if (state.token) headers.Authorization = 'Bearer ' + state.token;
+    var requestToken = state.token;
+    if (requestToken) headers.Authorization = 'Bearer ' + requestToken;
 
     return fetch(state.base + path, {
       method: options.method || 'GET',
+      keepalive: !!options.keepalive,
       headers: headers,
       body: options.body
     }).then(function (res) {
-      if (res.status === 401 && path !== '/api/user/login' && path !== '/api/user/password') clearSession();
+      if (res.status === 401 && requestToken === state.token && path !== '/api/user/login' && path !== '/api/user/password') clearSession();
       if (!res.ok) {
         return res.text().then(function (text) {
           var detail = null;
           try { detail = JSON.parse(text).detail; } catch (e) { detail = null; }
           if (typeof detail === 'string') detail = { code: 'ERROR', message: detail };
           var code = (detail && detail.code) || ('HTTP_' + res.status);
-          if (res.status === 401 && code === 'UNAUTHORIZED') clearSession();
+          if (res.status === 401 && requestToken === state.token && code === 'UNAUTHORIZED') clearSession();
           var msg = (detail && detail.message) || ('请求失败（HTTP ' + res.status + '）');
           throw new ApiError(res.status, code, msg);
         });
@@ -132,7 +135,7 @@
   function logout() {
     var token = state.token;
     // 先发出带原令牌的请求，再清本地会话，否则服务端无法注销。
-    var pending = token ? request('/api/user/logout', { method: 'POST' }) : Promise.resolve({ ok: true });
+    var pending = token ? request('/api/user/logout', { method: 'POST', keepalive: true }) : Promise.resolve({ ok: true });
     clearSession();
     return pending.catch(function () { return { ok: false }; });
   }
@@ -321,14 +324,15 @@
     const { data: response } = await request('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: message || '', history: history || [] })
+      body: JSON.stringify({ message: message || '', history: history || [], focus_record: opts.focusRecord || undefined })
     });
     return readSse(response, opts, 'CHAT_INCOMPLETE', '回答中断了，请再问一次。');
   }
 
   function reportUrl(recordId, source) {
     const prefix = '/web/report/?id=' + encodeURIComponent(recordId);
-    return source === 'plan' || source === 'care' ? prefix + '&from=' + source : prefix;
+    const context = source === true ? 'clinic-records' : source;
+    return ['plan', 'care', 'clinic-records', 'clinic-trend'].includes(context) ? prefix + '&from=' + context : prefix;
   }
 
   function careOverview(limit = 20, before = null) {
@@ -424,6 +428,28 @@
     return err.message || String(err);
   }
 
+  function office(path = '', method = 'GET', body) {
+    return request('/api/office' + path, {
+      method, keepalive: path === '/events',
+      headers: {'Content-Type':'application/json'}, body:JSON.stringify(body)
+    }).then(result => result.data);
+  }
+
+  function clearPhotos() {
+    Object.values(imageCache).forEach(url => URL.revokeObjectURL(url));
+    imageCache = {};
+  }
+
+  async function deleteAssessment(id) {
+    const path = '/api/assessments/' + encodeURIComponent(id);
+    await request(path, {method:'DELETE'});
+    for (const key of Object.keys(imageCache)) {
+      if (!key.startsWith(path + '/')) continue;
+      URL.revokeObjectURL(imageCache[key]);
+      delete imageCache[key];
+    }
+  }
+
   window.SkinIsland = window.SkinIsland || {};
   window.SkinIsland.detectApi = {
     ApiError: ApiError,
@@ -436,6 +462,20 @@
     profile: profile,
     updateUsername: updateUsername,
     changePassword: changePassword,
+    office,
+    officeEvent: kind => {
+      if (isLoggedIn()) office('/events', 'POST', {kind}).catch(() => {});
+    },
+    clearPhotos,
+    deleteAssessment,
+    closeAccount: async password => {
+      await office('/close', 'POST', {password, confirm:'注销我的账号'});
+      clearSession();
+    },
+    editContact: async values => {
+      const r = await request('/api/user/profile', {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(values)});
+      setSession(state.token, r.data.user);
+    },
     logout: logout,
     assess: assess,
     burst: burst,

@@ -16,13 +16,11 @@ source = source.replace('box-shadow:0 12px 30px #24495720;', 'box-shadow:0 12px 
 source = source.replace('scene.add(world);', 'scene.add(world);')
 source = source.replace("scene.fog=new T.Fog('#dce7e8',32,80)", "scene.fog=new T.Fog('#dce7e8',48,120)")
 source = source.replace("const mat=c=>new T.MeshStandardMaterial({color:c,roughness:1,flatShading:true})", "const mat=c=>new T.MeshStandardMaterial({color:new T.Color(c).convertSRGBToLinear(),roughness:1,flatShading:true})")
-source = source.replace("heights(p[0],p[1])+.026", "heights(p[0],p[1])+.16")
-source = source.replace('g.computeVertexNormals();mesh(g,material)', 'g.computeVertexNormals();mesh(g,material).material.side=T.DoubleSide')
 source = source.replace('distance=23;', 'distance=26;')
 source = source.replace("renderer.outputEncoding=T.sRGBEncoding;", "renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;")
 source = source.replace("'#a4bac4',1.05", "'#a4bac4',.65").replace("'#fff0d5',1.35", "'#fff0d5',1.05")
 source = source.replace("const water=mesh(new T.PlaneGeometry(200,200),M.water", "M.water=new T.MeshStandardMaterial({color:new T.Color('#78adbf').convertSRGBToLinear(),roughness:1});const water=mesh(new T.PlaneGeometry(200,200),M.water")
-source = source.replace("const narrow=root.clientWidth<600,target=new T.Vector3(narrow?0:-.9,.8,0);camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*Math.cos(pitch)*distance)", "const narrow=root.clientWidth<600,target=new T.Vector3(narrow?0:-.9,narrow?1.5:.8,0),d=distance*(narrow?Math.max(1.3,600/root.clientWidth):1);camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*d,target.y+Math.sin(pitch)*d,target.z+Math.cos(yaw)*Math.cos(pitch)*d)")
+source = source.replace("const narrow=root.clientWidth<600,target=new T.Vector3(narrow?0:-.9,.8,0);camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*Math.cos(pitch)*distance)", "const narrow=root.clientWidth<600,target=new T.Vector3(narrow?0:-.9,narrow?1.5:.78,1.63),d=distance*(narrow?Math.max(1.3,600/root.clientWidth):1);camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*d,target.y+Math.sin(pitch)*d,target.z+Math.cos(yaw)*Math.cos(pitch)*d)")
 source = source.replace('</style>', '''
 @media(max-width:600px){#storybook-island .weather{top:85px;right:22px;height:110px}#storybook-island .weather .eyebrow{display:none}#storybook-island .city{margin:0}#storybook-island .temperature{font-size:54px}#storybook-island .description{position:absolute;left:105px;top:2px;margin:0;font-size:15px}#storybook-island .sub{position:absolute;left:105px;top:31px;margin:0;font-size:12px}#storybook-island .metrics{position:absolute;left:105px;top:57px;margin:0;font-size:12px}#storybook-island .metrics strong{font-size:14px}#storybook-island .status{top:49px;left:22px;right:auto;max-width:none}#storybook-island .forecast{padding:12px 6px;gap:4px}#storybook-island .day{font-size:12px;white-space:nowrap}#storybook-island .symbol{font-size:21px;margin:4px 0}#storybook-island .tools{bottom:134px}#storybook-island button{font-size:14px;padding:8px 12px}}
 </style>''')
@@ -62,18 +60,12 @@ for(let i=0;i<3;i++){const yy=ly+1+i*.82,rad=.42-i*.03;box(lx,yy,lz+rad,.19,.3,.
 cyl(wx,wy+.04,wz,.83,.9,.09,M.rock,10);box(wx,wy+.36,wz+.72,.3,.68,.06,darkWood);box(wx-.37,wy+.91,wz+.61,.23,.29,.05,glass);box(wx-.52,wy+.91,wz+.61,.06,.33,.06,M.pine);box(wx-.22,wy+.91,wz+.61,.06,.33,.06,M.pine);
 // Cottage garden fences with two rails and caps.
 function fence(ax,az,bx,bz,count){for(let i=0;i<=count;i++){const f=i/count,x=ax+(bx-ax)*f,z=az+(bz-az)*f,y=heights(x,z);box(x,y+.31,z,.075,.62,.075,M.wood);cyl(x,y+.66,z,0,.07,.1,M.cream,4);if(i<count){const ff=(i+1)/count,xx=ax+(bx-ax)*ff,zz=az+(bz-az)*ff;for(const h of [.22,.48])beam([x,y+h,z],[xx,heights(xx,zz)+h,zz],.045,M.wood)}}}
-fence(-4.2,1.1,-3.3,2.4,5);fence(-3.3,2.4,-1.7,2.3,7);fence(2.1,1.4,3.8,1.1,7);
-// Bridge over the stream, deck planks and handrails.
-const bridgeY=heights(1.1,1.8)+.15;for(let i=0;i<9;i++)box(.55+i*.14,bridgeY,1.8,.12,.09,.68,M.wood);for(const z of [1.48,2.12]){for(const x of [.55,1.11,1.67])box(x,bridgeY+.22,z,.05,.5,.05,darkWood);beam([.55,bridgeY+.43,z],[1.67,bridgeY+.43,z],.05,darkWood)}
-// Fishing pier with rail, mooring posts, crates and rope coils.
-for(const x of [-.61,.21]){for(const z of [4.1,4.7,5.4]){box(x,.4,z,.075,.58,.075,darkWood);cyl(x,.71,z,.07,.07,.06,trim,8)}beam([x,.62,4.1],[x,.62,5.4],.045,M.wood)}
-box(-.2,.38,4.4,.33,.37,.31,M.wood);for(const z of [4.245,4.555]){box(-.2,.4,z,.35,.035,.02,trim);box(-.2,.52,z,.35,.035,.02,trim)}
-for(const z of [4.9,5.2]){const rope=mesh(new T.TorusGeometry(.09,.018,4,12),M.path,-.37,.205,z);rope.rotation.x=Math.PI/2}
+fence(-4.2,1.1,-3.3,2.4,5);fence(-3.3,2.4,-1.7,2.3,7);fence(2.61,1.38,3.8,1.11,5);
 const barrel=cyl(6.95,.77,2.45,.15,.15,.42,M.wood,10);for(const y of [.64,.86]){const band=mesh(new T.TorusGeometry(.155,.018,4,10),darkWood,6.95,y,2.45);band.rotation.x=Math.PI/2}
 // Benches and small lanterns along the footpath.
-for(const [x,z] of [[-1.6,1.5],[-3.4,-1]]){const y=heights(x,z);for(const zz of [-.12,.02,.16])box(x,y+.33,z+zz,.67,.06,.11,M.wood);box(x,y+.6,z-.2,.7,.25,.05,M.wood);for(const xx of [-.25,.25])box(x+xx,y+.18,z,.06,.36,.3,darkWood)}
+for(const [x,z] of [[-1.76,2.67],[3.65,.73]]){const y=heights(x,z);for(const zz of [-.12,.02,.16])box(x,y+.33,z+zz,.67,.06,.11,M.wood);box(x,y+.6,z-.2,.7,.25,.05,M.wood);for(const xx of [-.25,.25])box(x+xx,y+.18,z,.06,.36,.3,darkWood)}
 const pathBulb=mat('#d1ae63'), pathLights=[];
-for(const [x,z] of [[-2.5,1.8],[-1.3,-1],[.1,3.3]]){
+for(const [x,z] of [[-2.61,1.36],[-1.39,-.52],[.07,3.31]]){
   const y=heights(x,z);
   cyl(x,y+.5,z,.025,.04,1,darkWood,6);
   box(x,y+1.05,z,.16,.22,.16,pathBulb);
@@ -84,9 +76,7 @@ for(const [x,z] of [[-2.5,1.8],[-1.3,-1],[.1,3.3]]){
   pathLights.push(light);
 }
 // A small circular stone well beside the cottage.
-const qx=-1.25,qz=.15,qy=heights(qx,qz);cyl(qx,qy+.22,qz,.3,.34,.44,M.rock,12);cyl(qx,qy+.445,qz,.22,.22,.012,darkWood,12);for(const dx of [-.32,.32])box(qx+dx,qy+.65,qz,.055,.9,.055,M.wood);box(qx,qy+1.08,qz,.75,.07,.35,M.roof);
-// A few low garden stones and bushes, with deterministic placement.
-for(let i=0;i<22;i++){const a=i*2.399,x=-3+Math.cos(a)*1.45,z=.1+Math.sin(a)*1.15;if(Math.abs(z)<.35)continue;const b=mesh(new T.IcosahedronGeometry(.14+(i%3)*.035,0),leaf,x,heights(x,z)+.13,z);b.scale.y=.7}
+const qx=-1.46,qz=.03,qy=heights(qx,qz);cyl(qx,qy+.22,qz,.3,.34,.44,M.rock,12);cyl(qx,qy+.445,qz,.22,.22,.012,darkWood,12);for(const dx of [-.32,.32])box(qx+dx,qy+.65,qz,.055,.9,.055,M.wood);box(qx,qy+1.08,qz,.75,.07,.35,M.roof);
 '''
 source = source.replace('// Small pale ripples on the water.', insert+'\n// Small pale ripples on the water.')
 source = source.replace("distance=clamp(distance*(b.dataset.action==='in'?.85:1.18),12,35);draw();save()", "if(b.dataset.action==='left')yaw-=.25;else if(b.dataset.action==='right')yaw+=.25;else distance=clamp(distance*(b.dataset.action==='in'?.85:1.18),12,35);draw();save()")
@@ -105,7 +95,7 @@ animation_end=source.index('if(!reduceMotion)frame=requestAnimationFrame(animate
 source=source[:animation_start]+'''
 let frame=0,lastPaint=0,startTime=null,elapsed=0;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let playing=!reduceMotion;
+let playing=window.IsleSettings.settings.motion;
 function updateMotionLabel(){motionButton.textContent=playing?'海浪 · 流动中':'海浪 · 已暂停';motionButton.setAttribute('aria-label',playing?'暂停海浪动画':'播放海浪动画');motionButton.setAttribute('aria-pressed',String(playing))}
 function animate(t){
   if(!root.isConnected)return;
@@ -119,41 +109,47 @@ function animate(t){
   }
   if(playing)frame=requestAnimationFrame(animate);
 }
-motionButton.onclick=()=>{playing=!playing;startTime=null;updateMotionLabel();if(playing)frame=requestAnimationFrame(animate);else {cancelAnimationFrame(frame);islandWeather.finish();draw()}};
+motionButton.onclick=()=>{playing=!playing;startTime=null;updateMotionLabel();if(playing)frame=requestAnimationFrame(animate);else {cancelAnimationFrame(frame);islandWeather.finish();draw()}if(playing!==window.IsleSettings.settings.motion)window.IsleSettings.save({motion:playing})};
 document.addEventListener('visibilitychange',()=>{startTime=null});
 updateMotionLabel();if(playing)frame=requestAnimationFrame(animate);
 ''' + source[animation_end:]
 source = source.replace("status.textContent='拖动旋转 · 滚轮 / 双指缩放';", "status.textContent='拖动旋转 · 滚轮 / 双指缩放';root.querySelectorAll('.weather,.forecast,.tools').forEach(panel=>panel.addEventListener('pointermove',e=>{const r=panel.getBoundingClientRect();panel.style.setProperty('--glass-x',((e.clientX-r.left)/r.width*100)+'%');panel.style.setProperty('--glass-y',((e.clientY-r.top)/r.height*100)+'%')}));")
-# Bundle the exact renderer into the export so no external downloads are needed.
-source=source.replace('Math.cos(a)*6.5*f*edge','Math.cos(a)*7.4*f*edge').replace('Math.sin(a)*4.5*f*edge','Math.sin(a)*5.2*f*edge')
+# Terrain, watercourses and paths share a single height function.
+source=source.replace('// ISLAND_LANDSCAPE', (project/'landscape.js').read_text()+
+    '\nbuildIslandLandscape();\nconst crossingCaps=islandCrossings();', 1)
 source=source.replace("p/vec2(6.7,4.7)","p/vec2(7.6,5.4)")
 source=source.replace('house(-2.8,.1,1.1);house(-4,-1.7,.65);house(3.9,.7,.65);','const backCottage=house(-3.0,-2.9,.55);backCottage.rotation.y=-.45;const eastCottage=house(5.5,-.4,.65);eastCottage.rotation.y=-.85;')
-source=source.replace('[4.5,1.8,.9,2],[3,2.3,1,0],[-.8,1.1,.8,1],','')
-source=source.replace('distance=26;', 'distance=24;').replace('pitch=.83','pitch=.79')
+source=source.replace('distance=26;', 'distance=27.45;').replace('pitch=.83','pitch=.79')
 source=source.replace('if(saved){yaw=', 'if(saved?.cameraFrameVersion===3){yaw=')
 source=source.replace('privateContent:{yaw,pitch,distance}', 'privateContent:{yaw,pitch,distance,cameraFrameVersion:3}')
 source=source.replace('Math.max(1.3,600/root.clientWidth)','Math.max(1.25,560/root.clientWidth)')
 source=source.replace("\nlet yaw=", '\n'+(project/'districts.js').read_text()+'\nlet yaw=',1)
 source=source.replace("\nlet yaw=", '\n'+(project/'nature.js').read_text()+'\nlet yaw=',1)
+source=source.replace("\nlet yaw=", '\n'+(project/'hospital.js').read_text()+'\n'+(project/'clinic-archive.js').read_text()+'\nlet yaw=',1)
 interior_source=(project/'interior.js').read_text().replace('// STAFF_PLACEHOLDER',(project/'staff.js').read_text())
 source=source.replace("\nlet yaw=", '\n'+interior_source+'\nlet yaw=',1)
-source=source.replace('if(playing&&!document.hidden&&t-lastPaint>=32)', "if(playing&&!document.hidden&&root.dataset.insideClinic!=='true'&&t-lastPaint>=32)")
-source=source.replace('function draw(){view();renderer.render(scene,camera)}','function draw(){view();updateDistrictLabels();renderer.render(scene,camera)}')
+source=source.replace('if(playing&&!document.hidden&&t-lastPaint>=32)', "if(playing&&!document.hidden&&root.dataset.insideClinic!=='true'&&!districtDialog.classList.contains('mill-mode')&&t-lastPaint>=32)")
+source=source.replace('function draw(){view();renderer.render(scene,camera)}','function draw(){view();harbor.frame();updateDistrictLabels();renderer.render(scene,camera)}')
 source=source.replace('rotor.rotation.z=-elapsed*.25;', 'rotor.rotation.z=-elapsed*.25;updateDistrictMotion(elapsed);updateNature(elapsed);')
 source=source.replace('\nupdateMotionLabel();if(playing)', '\nsetupDistrictInteractions();updateMotionLabel();if(playing)')
-source=source.replace('4+i*.16','5+i*.16').replace('z of [4,5.5]','z of [5,6.5]').replace('M.roof,.85,-.06,5.2','M.roof,.85,-.06,6.2').replace('box(.85,.08,5.2','box(.85,.08,6.2')
-source=source.replace('z of [4.1,4.7,5.4]','z of [5.1,5.7,6.4]').replace('.62,4.1','.62,5.1').replace('.62,5.4','.62,6.4').replace('box(-.2,.38,4.4','box(-.2,.38,5.4').replace('z of [4.245,4.555]','z of [5.245,5.555]').replace('z of [4.9,5.2]','z of [5.9,6.2]')
 source=source.replace('fence(-4.2,1.1,-3.3,2.4,5);fence(-3.3,2.4,-1.7,2.3,7);','fence(-4.7,1.5,-4.7,3.4,7);fence(-4.7,3.4,-3.8,3.8,4);')
-source=source.replace("\nlet yaw=", '\n'+(project/'atmosphere.js').read_text()+'\nlet yaw=',1)
 source=source.replace('</style>', '\n'+(project/'districts.css').read_text()+'\n</style>',1)
+source=source.replace("\nlet yaw=", '\n'+(project/'storm.js').read_text()+'\n'+(project/'atmosphere.js').read_text()+'\nlet yaw=',1)
+source=source.replace('</style>', '\n'+(project/'hospital.css').read_text()+'\n</style>',1)
 source=source.replace('</style>', '\n'+(project/'interior.css').read_text()+'\n</style>',1)
 source=source.replace('童话天气小岛交互概念', 'SkinScope 三维小岛').replace('低多边形天气小岛', '三维小岛')
 source=re.sub(r'^<div class="(?:weather|forecast)">[^\n]*</div>\n', '', source, flags=re.M)
 source=re.sub(r'<div class="brand">[^<]*</div>', '<a class="scene-home" href="./"><img src="./assets/brand/skinscope-monochrome.svg" width="28" height="28" alt=""><span>返回 SkinScope</span></a>', source, count=1)
 source=source.replace("root.querySelectorAll('button').forEach(b=>b.onclick", "root.querySelectorAll('.tools [data-action]').forEach(b=>b.onclick", 1)
 source=source.replace("status.textContent='拖动旋转 · 滚轮 / 双指缩放';", "status.textContent='';status.hidden=true;")
-source=source.replace("\nlet yaw=", '\n'+(project/'skin-home.js').read_text()+'\nlet yaw=',1)
-source=source.replace('\nsetupDistrictInteractions();updateMotionLabel()', '\nsetupDistrictInteractions();setupSkinHome();islandWeather.setup();updateMotionLabel()')
+cottage = (project/'cottage.js').read_text().replace('<!-- cabin panorama -->', (project/'cottage.svg').read_text())
+source=source.replace("\nlet yaw=", '\n'+cottage+'\n'+(project/'skin-home.js').read_text()+'\nlet yaw=',1)
+source=source.replace('\nlet yaw=', '\n'+(project/'panorama.js').read_text()+'\nlet yaw=',1)
+source=source.replace('target=new T.Vector3(narrow?0:-.9,narrow?1.5:.78,1.63),d=',
+    'target=new T.Vector3(narrow?0:-.9,narrow?1.5:.78,1.63).lerp(new T.Vector3(0,1.1,.72),panorama?.mix||0),d=')
+source=source.replace('const save=()=>{try{', 'const save=()=>{if(panorama?.transient)return;try{',1)
+source=source.replace('\nsetupDistrictInteractions();updateMotionLabel()', '\nsetupDistrictInteractions();setupSkinHome();islandWeather.setup();panorama=setupPanorama();harbor.start();updateMotionLabel()')
+source=source.replace('</style>', '\n'+(project/'panorama.css').read_text()+'\n</style>',1)
 source=source.replace('</style>', '\n'+(project/'skin-home.css').read_text()+'\n</style>',1)
 
 # ── 休息区 · 柯基医生侧边栏 ──
@@ -162,11 +158,22 @@ source=source.replace('</style>', '\n'+(project/'skin-home.css').read_text()+'\n
 source=source.replace("\nlet yaw=", '\n'+(project/'rest-chat.js').read_text()+'\nlet yaw=',1)
 source=source.replace('</style>', '\n'+(project/'rest-chat.css').read_text()+'\n</style>',1)
 
-# 小岛使用同一套账号接口，检测和报告由业务页面处理。
-for name in ('api.js', 'mdtext.js', 'trend.js'):
-    source = source.replace("\nlet yaw=", '\n'+(project/'detect'/name).read_text()+'\nlet yaw=', 1)
+# ── 真实检测模块（dpp）：接口层 + 趋势图 + 样式 ──
+# 检测模块用 IIFE 包住、只往 window.SkinIsland 挂入口，
+# 所以这里的注入顺序不影响它们与其他模块的全局变量。
+detect_dir = project/'detect'
+for _name in ('detect.css',):
+    source = source.replace('</style>', '\n'+(detect_dir/_name).read_text()+'\n</style>', 1)
+for _name in ('api.js', 'mdtext.js', 'trend.js'):
+    source = source.replace("\nlet yaw=", '\n'+(detect_dir/_name).read_text()+'\nlet yaw=', 1)
 
 
+# Build the pier in the same scene as the island, after the session API is ready.
+harbor_dir = project / 'harbor'
+harbor_script = '\n'.join((harbor_dir / name).read_text() for name in ('scene.js', 'harbor.js'))
+source = source.replace('\nlet yaw=', '\n'+harbor_script+'\nconst harbor=createHarbor();\nlet yaw=', 1)
+source = source.replace('</style>', '\n'+(harbor_dir/'harbor.css').read_text()+'\n</style>', 1)
 source = source.replace('<script>\n(async()=>', '<script>'+dependency+'</script>\n<script>\n(async()=>', 1)
+source=source.replace('</style>', '\n'+(project/'island-material.css').read_text()+'\n</style>', 1)
 (project/'scene.html').write_text(source)
 print('Detailed scene prepared:', len(source.encode()), 'bytes')

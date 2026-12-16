@@ -90,7 +90,7 @@ def login(body: LoginBody, request: Request):
       代价只是"密码正确才会收到 403"，而该账号本来就进不来，不构成额外泄露。
     """
     try:
-        user = auth_service.login(body.username, body.password)
+        user = auth_service.login(body.username, body.password, ua=_client_hints(request)['ua'])
     except auth_service.AuthError as e:
         raise _auth_error(e)
     if is_admin_role(user.get('role')):
@@ -180,4 +180,8 @@ def change_password(body: ChangePasswordBody, request: Request,
 @router.post("/logout", summary="注销当前令牌")
 def logout(authorization: Optional[str] = Header(default=None)):
     token = authorization.split(None, 1)[1] if authorization and ' ' in authorization else None
-    return {'ok': auth_service.revoke_token(token)}
+    uid = auth_service.resolve_token(token)
+    revoked = auth_service.revoke_token(token)
+    if uid and revoked:
+        auth_service._log('logout', uid, '')
+    return {'ok': revoked}

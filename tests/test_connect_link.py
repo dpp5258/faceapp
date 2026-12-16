@@ -155,8 +155,9 @@ def test_landing_page_links_to_web(client, monkeypatch):
     assert r.status_code == 200
     assert r.headers['content-type'].startswith('text/html')
     body = r.text
-    assert 'href="/web/"' in body
-    assert '打开 SkinScope' in body
+    assert 'href="/web/island.html"' in body
+    assert '复制地址' in body
+    assert 'src="/api/qr.png"' in body
     # 地址仍然显示，手输也能用
     assert '192.168.1.5:8000' in body
     assert 'http://192.168.1.5:8000/web/' in body
@@ -192,6 +193,25 @@ def test_root_opens_platform_home(client):
     assert home.headers['content-type'].startswith('text/html')
     assert 'data-page="home"' in home.text
     assert 'data-page="detect"' in client.get('/web/detect/').text
+
+
+@pytest.mark.parametrize('query', ['office=1', 'clinic=records&record=89', 'care=plan'])
+def test_island_deep_links_keep_their_parameters(client, query):
+    response = client.head('/?' + query, follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers['location'] == '/web/island.html?' + query
+
+
+def test_connect_explains_loopback_only_listener(monkeypatch):
+    from backend import qr
+    from backend.main import app
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(qr, 'current_host', lambda: '192.168.1.5')
+    monkeypatch.setattr(qr, 'lan_listening', lambda host, port: False)
+    response = TestClient(app, base_url='http://127.0.0.1:8000').get('/connect')
+    assert '局域网地址未接通' in response.text
+    assert 'src="/api/qr.png"' not in response.text
 
 
 # ══════════════════════════════════════════════════════════

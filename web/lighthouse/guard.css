@@ -9,7 +9,7 @@ html[data-guard="covered"] body::before {
 }
 html[data-guard="blur"] :is([data-skin-value], .detect-login, .clinic-photo, .clinic-report,
   .clinic-records, .clinic-trend, .clinic-error, .record-count, .rest-chat-log, .rest-chat-input,
-  [data-care-body], .care-status, [data-record-meta], [data-report-status], .report-score,
+  [data-care-body], .care-status, [data-welcome], .mill-paper, [data-record-meta], [data-report-status], .report-score,
   [data-panel], .report-legacy) {
   filter: blur(14px) !important;
   user-select: none;

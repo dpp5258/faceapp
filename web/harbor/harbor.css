@@ -1,0 +1,88 @@
+#storybook-island .district-marker.harbor{color:#11516a;background:#fff5da;border-color:#fffcf0}
+#storybook-island .district-marker.harbor:after{background:#fff5da}
+#storybook-island[data-harbor] > :is(.district-marker,.skin-overview,.skin-actions,.island-climate,.tools,.brand,.status,.view-enter){visibility:hidden}
+#storybook-island .harbor-panel{
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  margin:0;padding:0;border:0;background:transparent;color:#164757;overflow:auto
+}
+#storybook-island .harbor-panel::backdrop{background:transparent}
+#storybook-island[data-harbor="ticket"] .harbor-panel[open]{
+  display:flex;align-items:safe center;justify-content:flex-end;padding:24px clamp(26px,6vw,112px);
+  background:linear-gradient(90deg,transparent 35%,#0f405322 70%,#07364b57)
+}
+#storybook-island .harbor-ticket{
+  width:min(405px,100%);overflow:hidden;border-radius:22px;background:#fffaed;
+  box-shadow:0 22px 70px #0a2f4266,0 4px 12px #16475722;border:1px solid #fff8dd
+}
+#storybook-island .harbor-ticket header{
+  position:relative;background:#155466;color:#fff9e8;padding:23px 30px 21px;
+  border-bottom:5px solid #efa65a;overflow:hidden
+}
+#storybook-island .harbor-ticket header:before{
+  content:"";width:250px;height:250px;border-radius:50%;position:absolute;right:-124px;bottom:-212px;
+  box-shadow:0 0 0 14px #267082,0 0 0 28px #216678,0 0 0 42px #1d6071
+}
+#storybook-island .harbor-ticket header span{font-size:12px;letter-spacing:2.5px;color:#cce8dc}
+#storybook-island .sailing-route{display:flex;align-items:center;gap:18px;font-size:21px;font-weight:600;margin-top:16px;position:relative}
+#storybook-island .sailing-route svg{color:#ffd394}
+#storybook-island .harbor-ticket [data-port=close]{position:absolute;right:15px;top:12px;color:white;font-size:23px;background:#ffffff18;border:0;border-radius:50%;width:34px;height:34px;padding:0;line-height:1}
+#storybook-island .ticket-content{padding:23px 30px 18px}
+#storybook-island .ticket-content h2{font-size:24px;letter-spacing:1px;margin:0 0 16px}
+#storybook-island .ticket-content label{display:block;font-size:14px;font-weight:600;margin:12px 0 0}
+#storybook-island .ticket-content input{display:block;width:100%;margin-top:6px;border-radius:10px;border:1px solid #c6d7d4;background:#fffefa;color:#154958;padding:12px 14px;font:inherit;font-size:15px;font-weight:400}
+#storybook-island .ticket-content input:focus{outline:2px solid #39878b}
+#storybook-island .ticket-content p{color:#4a686d;font-size:14px;line-height:1.7}
+#storybook-island .port-message{font-size:14px;color:#a63824;margin-top:10px}
+#storybook-island .ticket-content :is(button[type=submit],[data-port=switch],[data-port=leave]){
+  display:block;width:100%;padding:12px;margin-top:12px;background:#136874;color:white;font-size:16px;font-weight:600
+}
+#storybook-island .ticket-content [data-port=leave]{background:#f8eddb;color:#8f432a;border-color:#e8c2a8}
+#storybook-island .harbor-panel button:hover{filter:brightness(1.12)}
+#storybook-island .harbor-panel button:disabled{opacity:.55;cursor:wait}
+#storybook-island .ticket-links,#storybook-island .harbor-ticket footer{display:flex;align-items:center;justify-content:space-between}
+#storybook-island .ticket-links{margin-top:12px}
+#storybook-island :is(.ticket-links,.harbor-ticket footer) button{font-size:14px;background:none;border:none;color:#246375;padding:6px 0}
+#storybook-island :is(.ticket-links,.harbor-ticket footer) button:hover{text-decoration:underline}
+#storybook-island .harbor-ticket footer{border-top:2px dashed #c8c2ab;padding:13px 30px 14px;background:#f7efd9;position:relative;color:#7c725d;letter-spacing:2px;font-size:12px}
+#storybook-island .harbor-ticket footer:before,#storybook-island .harbor-ticket footer:after{content:"";position:absolute;top:-11px;left:-11px;width:20px;height:20px;background:#236175;border-radius:50%}
+#storybook-island .harbor-ticket footer:after{left:auto;right:-11px}
+#storybook-island .ticket-pass{display:flex;align-items:center;gap:18px;background:#e3eee6;border-radius:16px;padding:22px}
+#storybook-island .ticket-pass span{display:grid;place-items:center;flex:none;width:62px;height:62px;background:#f3bf68;color:#76432a;font-size:26px;border-radius:50%;border:3px solid #fffcf0}
+#storybook-island .ticket-pass b{font-size:19px;overflow-wrap:anywhere}
+#storybook-island .ticket-pass small{display:block;margin-top:4px;color:#32665f}
+#storybook-island .voyage{position:absolute;inset:0;background:linear-gradient(0deg,#062f48aa,transparent 37%);color:#fffbe7}
+#storybook-island .voyage [data-port=skip]{position:absolute;right:32px;top:28px;background:#0a384796;color:white;border:1px solid #fff9;border-radius:25px;padding:10px 20px;font-size:14px}
+#storybook-island .voyage-copy{position:absolute;bottom:8%;left:6%;max-width:86%;text-shadow:0 2px 12px #052f49a8}
+#storybook-island .voyage-copy small{display:flex;align-items:center;gap:12px;letter-spacing:5px;font-size:13px}
+#storybook-island .voyage-copy h1{margin:8px 0;font-size:clamp(28px,3.2vw,55px);letter-spacing:3px;line-height:1.3;overflow-wrap:anywhere}
+#storybook-island .voyage-copy p{font-size:17px;letter-spacing:2px;margin:0}
+#storybook-island .voyage-track{position:absolute;bottom:0;width:100%;height:4px;background:#ffffff38}
+#storybook-island .voyage-track i{display:block;height:100%;background:#ffe4a4;transform-origin:left}
+#storybook-island .harbor-welcome{position:absolute;top:8%;left:50%;transform:translateX(-50%);background:#16485def;border:1px solid #ffedc9;color:#fffaed;box-shadow:0 10px 35px #0a2f4240;z-index:5;border-radius:30px;padding:12px 26px;font-size:17px;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  #storybook-island .harbor-ticket,#storybook-island .voyage-copy{animation:harbor-in .38s ease-out}
+  @keyframes harbor-in{from{opacity:0;transform:translateY(14px)}}
+}
+
+/* Keep the gangway visible above the shortcuts on shorter desktop screens. */
+@media(min-width:800px) and (max-height:980px){
+  #storybook-island .skin-actions{bottom:15px;padding:7px 9px}
+  #storybook-island .skin-actions button{min-height:56px;display:grid;grid-template-columns:auto auto;column-gap:9px;row-gap:0;padding:6px 8px}
+  #storybook-island .skin-actions .skin-action-icon{grid-row:1/3}
+}
+@media(min-width:800px) and (max-height:760px){
+  #storybook-island .skin-actions{bottom:10px;padding:5px 7px}
+  #storybook-island .skin-actions button{min-height:47px}
+}
+
+@media(prefers-reduced-motion:no-preference){
+  #storybook-island.port-arrived > :is(.brand,.status,.district-marker,.skin-overview,.island-climate,.skin-actions,.tools){
+    animation:island-reveal .38s ease-out backwards
+  }
+  #storybook-island.port-arrived > :is(.district-marker,.skin-overview){animation-delay:.11s}
+  #storybook-island.port-arrived > :is(.island-climate,.skin-actions,.tools){animation-delay:.22s}
+  @keyframes island-reveal{from{opacity:0;translate:0 7px}}
+}
+
+#storybook-island .ticket-pass svg{width:50px;height:50px}
+#storybook-island .ticket-pass small{overflow-wrap:anywhere}

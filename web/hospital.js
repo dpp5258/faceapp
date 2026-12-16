@@ -1,342 +1,296 @@
-// 医院 = 真实皮肤检测入口。分数由本机后端（FastAPI + MediaPipe）计算，照片会离开浏览器。
-// 接口层在 detect/api.js，报告渲染在 detect/report.js —— 本文件只负责交互流程。
-let hospitalPhoto = null;      // 本地预览用的 blob URL
-let hospitalFile = null;       // 真正要上传的 File 对象
-let hospitalTimer = null;
-let hospitalRun = 0;
-let hospitalRecords = [];      // 服务端返回的历史记录（首页也读它的 length）
-// 登录过期时更新检测按钮和错误提示。
-let refreshAuthUI = null;
-
-function stopHospitalScan() {
-  clearInterval(hospitalTimer);
-  hospitalTimer = null;
-  hospitalRun++;
+// Shared desktop workspace for the scan station and the records desk.
+let hospitalRecords=[];
+let activeClinic=null;
+function detectApi(){return window.SkinIsland.detectApi}
+function stopHospitalScan(){
+  activeClinic?.dispose();
+  activeClinic=null;
 }
-districtDialog.addEventListener('close', stopHospitalScan);
-
-function detectApi() {
-  return window.SkinIsland && window.SkinIsland.detectApi;
+districtDialog.addEventListener('close',stopHospitalScan);
+const clinicMetrics=[
+  ['skin_score','综合分'],['acne_score','痘痘'],['pore_score','毛孔'],
+  ['redness_score','泛红'],['uniform_score','均匀度']
+];
+const clinicNumber=value=>Number.isFinite(value)?value.toFixed(1):'—';
+function clinicScores(record){
+  return `<dl class="clinic-scores">${clinicMetrics.map(([key,name])=>
+    `<div><dt>${name}</dt><dd>${clinicNumber(record[key])}</dd></div>`).join('')}</dl>`;
 }
-function detectReport() {
-  return window.SkinIsland && window.SkinIsland.report;
+function clinicComparable(a,b){
+  const valid=r=>r&&!r.is_demo&&['ok','ai_failed'].includes(r.data_status)&&r.quality_flag==='ok'
+    &&clinicMetrics.every(([k])=>Number.isFinite(r[k]));
+  return Boolean(valid(a)&&valid(b)&&['algorithm_version','analysis_edge','frame_count','capture_source']
+    .every(k=>a[k]!=null&&a[k]===b[k]));
+}
+function clinicDiff(a,b){
+  const n=Number((a-b).toFixed(1));
+  return n===0?'持平':(n>0?'+':'')+n.toFixed(1);
+}
+function clinicIcon(name){
+  const paths={
+    scan:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M3 12h18M9 8h.1m6 0h.1M9 16q3 3 6 0',
+    camera:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+    upload:'M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6',
+    compare:'M4 4h6v16H4zM14 9h6v11h-6z',
+    sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 1 0-10 0 5 5 0 1 0 10 0',
+    face:'M5 10a7 7 0 0 1 14 0c0 6-3 11-7 11S5 16 5 10ZM9 10h.1m5.9 0h.1M10 15q2 2 4 0',
+    clear:'M10 3l2.4 6.6L19 12l-6.6 2.4L10 21l-2.4-6.6L1 12l6.6-2.4L10 3ZM19 2v6m-3-3h6',
+  };
+  return paths[name]?`<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`:careIcon(name);
+}
+function openHospital({initialTab='observe',focusRecord,trendState,afterLogin}={}){
+  stopHospitalScan();closeRestChat();
+  const api=detectApi(),dialog=districtDialog,content=dialog.querySelector('.district-content');
+  dialog.classList.remove('skin-form-mode','mill-mode');
+  dialog.classList.add('hospital-mode','in-clinic');
+  dialog.setAttribute('aria-label','小岛医院');
+  dialog.querySelector('.district-close').textContent='返回诊室';
+  const tabs=[['observe','皮肤检测','scan'],['records','检测记录','profile'],['trend','变化趋势','chart'],['compare','两次对比','compare']];
+  content.innerHTML=`<div class="clinic-shell">
+    <header class="clinic-header"><div class="clinic-wordmark"><span>✚</span><div>小岛医院<small>ISLAND CLINIC</small></div></div>
+      <nav class="clinic-nav" aria-label="医院服务">${tabs.map(([id,label,icon])=>
+        `<button type="button" data-clinic-tab="${id}">${clinicIcon(icon)}${label}</button>`).join('')}</nav>
+      <div class="detect-account"></div></header>
+    <div class="clinic-body"></div></div>`;
+  const q=selector=>content.querySelector(selector),body=q('.clinic-body');
+  let selected=initialTab,scan=null,archive=null,version=0,errorNote='';
+  const controller={dispose(){
+    version++;scan?.dispose();
+    window.removeEventListener('faceapp-session-change',sessionChanged);
+    if(q('.clinic-shell'))content.replaceChildren();
+    dialog.classList.remove('hospital-mode','in-clinic');
+  }};
+  activeClinic=controller;
+  const current=()=>activeClinic===controller&&dialog.open;
+  function account(){
+    const box=q('.detect-account');
+    box.replaceChildren();
+    if(!api.isLoggedIn()){box.textContent='游客';return}
+    box.innerHTML='<b></b><button class="detect-logout" type="button">退出</button>';
+    box.querySelector('b').textContent=api.getUser()?.username||'已登录';
+    box.querySelector('button').onclick=()=>harbor.depart();
+  }
+  function login(container){
+    container.innerHTML=`<form class="detect-login"><h3>登录后${selected==='observe'?'开始检测':'查看个人记录'}</h3>
+      <div class="login-row"><label>岛民账号<input class="detect-username" name="username" autocomplete="username" required maxlength="32" placeholder="输入账号"></label>
+      <label>密码<input class="detect-password" type="password" name="password" autocomplete="current-password" required maxlength="64" placeholder="输入密码"></label></div>
+      <p role="alert"></p><button type="submit" class="clinic-primary detect-login-button">登录</button>
+      <button type="button" class="clinic-link" data-register>没有账号？去码头注册 ↗</button></form>`;
+    const form=container.querySelector('form'),status=form.querySelector('[role=alert]');
+    status.textContent=errorNote;
+    form.querySelector('[data-register]').onclick=()=>{
+      dialog.close();root.querySelector('.interior-exit').click();harbor.ticket('register');
+    };
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const button=form.querySelector('[type=submit]');
+      if(button.disabled)return;
+      button.disabled=true;status.textContent='正在登录…';
+      try{await api.login(form.elements.username.value.trim(),form.elements.password.value)}
+      catch(error){status.textContent=api.friendly(error);button.disabled=false}
+    };
+  }
+  let signed=api.isLoggedIn();
+  function sessionChanged(){
+    if(!current()||signed===api.isLoggedIn())return;
+    signed=api.isLoggedIn();archive=null;
+    if(!signed){
+      scan?.dispose();scan=null;
+      errorNote='登录已过期，请重新登录。';
+    }else{
+      errorNote='';
+      if(afterLogin){dialog.close();afterLogin();return}
+    }
+    account();choose(selected);
+  }
+  function choose(id){
+    if(!current())return;
+    scan?.stopCamera();
+    selected=id;const renderId=++version;
+    const active=()=>current()&&version===renderId;
+    for(const tab of content.querySelectorAll('[data-clinic-tab]')){
+      tab.setAttribute('aria-pressed',String(tab.dataset.clinicTab===id));
+    }
+    body.replaceChildren();body.scrollTop=0;
+    if(id==='observe'){
+      if(!scan)scan=createClinicScanner(api,current,()=>{
+        archive=null;
+        root.dispatchEvent(new Event('skin-record-updated'));
+        if(selected!=='observe')choose(selected);
+      });
+      body.append(scan.panel);scan.refresh(login);
+      return;
+    }
+    if(!api.isLoggedIn()){
+      body.innerHTML=`<section class="clinic-empty"><div>${clinicIcon('profile')}</div><h2>你的检测档案</h2>
+        <p>登录后可以查看以往报告、跟踪分数变化，或选择两次检测进行对比。</p><div data-auth></div></section>`;
+      login(q('[data-auth]'));return;
+    }
+    if(id==='trend'){
+      clinicTrend(body,api,trendState);return;
+    }
+    if(!archive){
+      const fresh=createClinicArchive(api,choose,()=>archive===fresh&&current()&&api.isLoggedIn(),focusRecord);
+      archive=fresh;
+    }
+    archive.render(body,id,active);
+  }
+  for(const b of content.querySelectorAll('[data-clinic-tab]'))b.onclick=()=>choose(b.dataset.clinicTab);
+  if(!dialog.open)dialog.showModal();
+  window.addEventListener('faceapp-session-change',sessionChanged);
+  account();choose(initialTab);
 }
 
-function openHospital() {
-  stopHospitalScan();
-  districtDialog.classList.add('hospital-mode');
-  districtDialog.setAttribute('aria-label', '小岛医院皮肤观察室');
-  districtDialog.classList.toggle('in-clinic', root.dataset.insideClinic === 'true');
 
-  const content = districtDialog.querySelector('.district-content');
-  content.innerHTML = `
-    <header class="clinic-header"><div class="clinic-wordmark"><span>✚</span><div>小岛医院<small>ISLAND CLINIC</small></div></div><span class="clinic-demo">真实检测</span></header>
-    <nav class="clinic-nav" aria-label="医院服务"><button type="button" class="is-current" data-clinic-tab="observe">皮肤观察室</button><button type="button" data-clinic-tab="records">我的记录 <span class="record-count">${hospitalRecords.length}</span></button><button type="button" data-clinic-tab="trend">皮肤趋势</button></nav>
-    <div class="clinic-observe">
-      <section class="clinic-welcome"><div><div class="clinic-kicker">欢迎来到小岛医院</div><h2>从一次皮肤观察开始</h2><p>选一张清晰正脸照，查看痘痘、泛红、脸部纹理和照片质量。</p><span class="clinic-hint">照片会上传至项目服务端，原图保存在你的检测记录中</span></div><div class="clinic-building" aria-hidden="true"><div class="clinic-cloud"></div><div class="clinic-mini"><b>✚</b><i></i><i></i><i></i><i></i><em></em></div><div class="clinic-tree"></div></div></section>
-      <ol class="clinic-steps" aria-label="观察步骤"><li class="active">1 选择照片</li><li>2 上传分析</li><li>3 查看报告</li></ol>
-      <div class="clinic-workspace">
-        <section class="clinic-photo-panel"><div class="clinic-section-label">你的照片</div><div class="clinic-photo" aria-label="皮肤照片预览"><div class="clinic-placeholder"><div class="clinic-face"></div><span>在这里放入一张照片</span></div><img class="clinic-preview" alt="所选皮肤照片的本地预览" hidden><div class="clinic-scan-line" hidden></div></div><label class="clinic-file-button">选择皮肤照片<input class="clinic-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="选择皮肤照片"></label><p class="clinic-file-tip">JPG / PNG / WebP · 最大 8 MB · 建议长边 1080–1200 像素</p><p class="clinic-error" role="alert" hidden></p></section>
-        <section class="clinic-controls">
-          <div class="clinic-section-label">检测设置</div>
-          <label class="detect-field">性别（写入记录，用于后续统计）
-            <select class="detect-gender"><option value="female">女</option><option value="male">男</option></select>
-          </label>
-          <div class="clinic-flow-note"><b>查看面部观察报告</b><p>分析完成后可按分区查看痘痘点位和纹理，也可以查看全脸泛红图和照片质量。</p></div>
-          <button type="button" class="clinic-primary clinic-start" disabled>开始检测</button>
-          <div class="clinic-progress" hidden><progress max="100" aria-label="分析进度"></progress><span role="status">正在准备…</span></div>
-        </section>
+function createClinicScanner(api,current,onSaved){
+  const panel=document.createElement('section');
+  panel.className='clinic-observe';
+  panel.innerHTML=`<div class="clinic-intro"><div><h2>皮肤检测台</h2><p>用一张清晰的正脸照，记录今天的皮肤状态。</p></div>
+    <ol class="clinic-steps"><li>选择照片</li><li>上传分析</li><li>查看报告</li></ol></div>
+    <div class="clinic-workspace"><section class="clinic-photo-panel">
+      <div class="clinic-photo">
+        <div class="clinic-placeholder">
+          <svg width="186" height="166" viewBox="0 0 186 166" aria-hidden="true">
+            <circle cx="93" cy="83" r="72" fill="#b4ddcc"/><circle cx="93" cy="83" r="66" fill="#f7f0d7"/>
+            <path fill="#245d58" d="M42 94V69C42 1 144 1 144 69v25q0 18-15 20H57Q42 112 42 94Z"/>
+            <path fill="#50a697" d="M43 127Q93 91 143 127Q95 171 43 127"/>
+            <path fill="#eeac7d" d="M79 101v19q14 18 28 0v-19Z"/>
+            <g fill="#ffd0a1"><circle cx="55" cy="81" r="9"/><circle cx="131" cy="81" r="9"/>
+            <path d="M56 65Q90 62 104 39Q112 58 130 65V83C124 133 62 133 56 83Z"/></g>
+            <g fill="none" stroke="#255652" stroke-linecap="round" stroke-width="4"><path d="M76 75v4m34-4v4m-23 19q6 5 12 0"/>
+            <path stroke="#388e7f" d="M18 53V22h30m90 0h30v31M18 113v31h30m90 0h30v-31"/></g>
+            <path stroke="#f58e76" stroke-width="6" stroke-linecap="round" d="M68 89h7m36 0h7"/>
+            <path d="M21 86H165" stroke="#32b6aa" stroke-width="2" stroke-dasharray="5 4"/>
+          </svg>
+          <strong>点击或拖入正脸照</strong><small>JPG、PNG 或 WebP · 最大 24 MB</small>
+        </div>
+        <img class="clinic-preview" alt="检测照片预览" hidden><video muted autoplay playsinline hidden></video>
+        <div class="clinic-scan-line" hidden></div>
       </div>
-      <section class="clinic-report" hidden aria-live="polite"></section>
-    </div>
-    <section class="clinic-records" hidden></section>
-    <section class="clinic-trend" hidden></section>
-    <footer class="clinic-footer">删除检测记录时会一并清理原图。结果仅供日常观察参考。</footer>`;
-
-  const file = content.querySelector('.clinic-file');
-  const start = content.querySelector('.clinic-start');
-  const error = content.querySelector('.clinic-error');
-  const preview = content.querySelector('.clinic-preview');
-  const placeholder = content.querySelector('.clinic-placeholder');
-  const progressPanel = content.querySelector('.clinic-progress');
-  const progressBar = progressPanel.querySelector('progress');
-  const statusEl = progressPanel.querySelector('[role=status]');
-  const scanLine = content.querySelector('.clinic-scan-line');
-  const reportEl = content.querySelector('.clinic-report');
-  const steps = content.querySelectorAll('.clinic-steps li');
-  const api = detectApi();
-
-  function syncStart() {
-    if (!api) { start.disabled = true; return; }
-    start.disabled = !hospitalFile;
-  }
-
-  function showError(msg) {
-    error.textContent = msg;
-    error.hidden = !msg;
-  }
-
-  // ── 选照片 ──
-  if (hospitalPhoto) {
-    preview.src = hospitalPhoto;
-    preview.hidden = false;
-    placeholder.hidden = true;
-  }
-  file.onchange = function () {
-    stopHospitalScan();
-    progressPanel.hidden = true;
-    scanLine.hidden = true;
-    start.textContent = '开始检测';
-    const selected = file.files && file.files[0];
-    if (!selected) { syncStart(); return; }
-    showError('');
-    const okType = ['image/jpeg', 'image/png', 'image/webp'].indexOf(selected.type) !== -1;
-    if (!okType || selected.size > 8 * 1024 * 1024) {
-      showError('请选择 8 MB 以内的 JPG、PNG 或 WebP 图片。');
-      file.value = '';
-      hospitalFile = null;
-      syncStart();
-      return;
+      <div class="clinic-sources">
+        <input type="file" accept="image/jpeg,image/png,image/webp" class="clinic-file" hidden>
+        <button type="button" class="clinic-file-button">${clinicIcon('upload')}本地上传</button>
+        <button type="button" data-camera>${clinicIcon('camera')}相机拍摄</button>
+        <button type="button" data-shoot hidden>拍摄照片</button><button type="button" data-cancel hidden>取消</button>
+      </div>
+    </section><section class="clinic-controls">
+      <div class="clinic-guidance"><h3>拍摄准备</h3>
+      <ul>${[['sun','光线均匀','面向光源，避免逆光和强阴影'],['face','正脸入镜','平视镜头，露出额头和双颊'],['clear','保留原貌','关闭美颜和滤镜，避免遮挡']].map(([icon,name,hint])=>
+        `<li>${clinicIcon(icon)}<div><b>${name}</b><small>${hint}</small></div></li>`).join('')}</ul>
+      <div class="clinic-features">${clinicMetrics.slice(1).map(([,name])=>`<span>${name}</span>`).join('')}</div></div>
+      <div class="clinic-report" hidden aria-live="polite"></div>
+      <div data-auth></div><p class="clinic-error" role="alert"></p>
+      <div class="clinic-progress" role="status" hidden></div>
+      <button class="clinic-primary clinic-start" type="button" disabled>开始检测</button>
+      <small class="clinic-privacy">点击开始检测后才会上传照片。删除记录会一并删除原图。结果仅供日常观察参考。</small>
+    </section></div>`;
+  const q=s=>panel.querySelector(s);
+  const file=q('.clinic-file'),video=q('video'),preview=q('img'),photo=q('.clinic-photo'),error=q('.clinic-error');
+  const start=q('.clinic-start'),report=q('.clinic-report'),progress=q('.clinic-progress');
+  const upload=q('.clinic-file-button'),camera=q('[data-camera]'),shoot=q('[data-shoot]'),cancel=q('[data-cancel]');
+  let picture=null,url='',stream=null,run=0,dead=false,busy=false,timer=0,opening=false;
+  function refresh(login){
+    if(login){
+      const auth=q('[data-auth]');auth.replaceChildren();
+      if(!api.isLoggedIn())login(auth);
     }
-    const url = URL.createObjectURL(selected);
-    const image = new Image();
-    image.onload = function () {
-      if (hospitalPhoto) URL.revokeObjectURL(hospitalPhoto);
-      hospitalPhoto = url;
-      hospitalFile = selected;
-      preview.src = url;
-      preview.hidden = false;
-      placeholder.hidden = true;
-      reportEl.hidden = true;
-      syncStart();
-    };
-    image.onerror = function () {
-      URL.revokeObjectURL(url);
-      hospitalFile = null;
-      showError('图片无法读取，请换一张照片。');
-      file.value = '';
-      syncStart();
-    };
-    image.src = url;
+    const capturing=opening||!!stream;
+    preview.hidden=!picture||capturing;
+    video.hidden=!stream;
+    q('.clinic-placeholder').hidden=!!picture||!!stream;
+    camera.hidden=upload.hidden=capturing;
+    camera.disabled=upload.disabled=busy;
+    cancel.hidden=!capturing;shoot.hidden=!stream;
+    photo.classList.toggle('can-pick',!capturing&&!busy);
+    q('.clinic-scan-line').hidden=!busy;
+    progress.hidden=!busy;
+    start.hidden=!api.isLoggedIn()||!report.hidden||capturing;
+    start.disabled=!picture||busy||!api.isLoggedIn();
+    start.textContent=busy?'正在分析…':'开始检测';
+    q('.clinic-guidance').hidden=!report.hidden;
+    q('.clinic-privacy').hidden=!api.isLoggedIn();
+    for(const [i,el] of Array.from(q('.clinic-steps').children).entries())el.classList.toggle('active',i<=(busy?1:report.hidden?0:2));
+  }
+  function stopCamera(){
+    if(!stream&&!opening)return;
+    run++;opening=false;error.textContent='';stream?.getTracks().forEach(track=>track.stop());stream=null;
+    video.srcObject=null;refresh();
+  }
+  async function select(blob){
+    if(!blob||busy||dead)return;
+    stopCamera();error.textContent='';
+    const seq=++run;
+    if(!['image/jpeg','image/png','image/webp'].includes(blob.type)||blob.size>24*1024*1024){
+      error.textContent='请选择 24 MB 以内的 JPG、PNG 或 WebP 照片。';return;
+    }
+    const image=new Image(),local=URL.createObjectURL(blob);
+    try{
+      image.src=local;await image.decode();
+      if(dead||seq!==run)return;
+      if(url)URL.revokeObjectURL(url);
+      url=local;picture=blob;preview.src=url;report.hidden=true;report.replaceChildren();refresh();
+    }catch{if(seq===run)error.textContent='照片打不开，请重新选择。'}
+    finally{if(local!==url)URL.revokeObjectURL(local)}
+  }
+  file.onchange=()=>{select(file.files[0]);file.value=''};
+  upload.onclick=()=>file.click();
+  photo.onclick=()=>{if(photo.classList.contains('can-pick'))file.click()};
+  photo.ondragover=e=>{e.preventDefault();photo.classList.add('over')};
+  photo.ondragleave=()=>photo.classList.remove('over');
+  photo.ondrop=e=>{e.preventDefault();photo.ondragleave();select(e.dataTransfer.files[0])};
+  camera.onclick=async()=>{
+    if(!navigator.mediaDevices?.getUserMedia){error.textContent='当前地址无法访问相机，请使用本机地址或上传照片。';return}
+    window.dispatchEvent(new Event('lighthouse-yield'));
+    if(document.documentElement.dataset.guard==='locked')return;
+    const seq=++run;opening=true;report.hidden=true;refresh();error.textContent='等待相机权限…';
+    try{
+      const source=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:false});
+      if(dead||seq!==run){source.getTracks().forEach(t=>t.stop());return}
+      stream=source;video.srcObject=stream;error.textContent='';opening=false;refresh();
+      await video.play();
+    }catch{
+      if(seq!==run)return;
+      stopCamera();error.textContent='相机不可用，请检查权限或选择本地上传。';
+    }
   };
-
-  // ── 标签切换 ──
-  const tabs = content.querySelectorAll('[data-clinic-tab]');
-  tabs.forEach(function (tab) {
-    tab.onclick = function () {
-      stopHospitalScan();
-      progressPanel.hidden = true;
-      scanLine.hidden = true;
-      start.textContent = '开始检测';
-      syncStart();
-      tabs.forEach(function (t) { t.classList.toggle('is-current', t === tab); });
-      const active = tab.dataset.clinicTab;
-      const trendPanel = content.querySelector('.clinic-trend');
-      content.querySelector('.clinic-observe').hidden = active !== 'observe';
-      content.querySelector('.clinic-records').hidden = active !== 'records';
-      trendPanel.hidden = active !== 'trend';
-      if (active === 'records') loadRecords(content, { silent: false });
-      if (active === 'trend') {
-        window.SkinIsland.trend.render(trendPanel, api, function () {
-          if (refreshAuthUI) refreshAuthUI('登录已过期，请重新登录。');
-        });
-      }
-    };
-  });
-
-  // ── 真实检测：无进度百分比可拿，所以用不确定态 + 计时 ──
-  function detect() {
-    if (!api) {
-      showError('接口脚本未加载，请刷新页面。');
-      return;
-    }
-    if (!api.isLoggedIn()) {
-      location.assign('./account/?return=detect');
-      return;
-    }
-    if (!hospitalFile) {
-      showError('请先选择一张照片。');
-      return;
-    }
-    showError('');
-    stopHospitalScan();
-    const run = hospitalRun;
-
-    steps.forEach(function (s, i) { s.classList.toggle('active', i === 1); });
-    start.disabled = true;
-    start.textContent = '正在分析…';
-    progressPanel.hidden = false;
-    progressBar.removeAttribute('value');          // 不确定态：真实进度拿不到就不假装
-    scanLine.hidden = false;
-    reportEl.hidden = true;
-
-    const started = performance.now();
-    const tick = function () {
-      const sec = ((performance.now() - started) / 1000).toFixed(1);
-      statusEl.textContent = '正在上传并分析…已用 ' + sec + ' 秒';
-    };
-    tick();
-    hospitalTimer = setInterval(tick, 200);
-
-    const gender = content.querySelector('.detect-gender').value;
-    const source = window.matchMedia('(pointer:coarse)').matches ? 'mobile' : 'pc';
-
-    api.assess(hospitalFile, { gender: gender, source: source }).then(function (res) {
-      if (run !== hospitalRun) return;              // 弹窗已关，丢弃结果
-      return api.imageUrl(res.data.id).catch(function () { return ''; }).then(function (imgUrl) {
-        if (run !== hospitalRun) return;
-        detectReport().render(reportEl, res.data, { imageUrl: imgUrl || hospitalPhoto });
-        reportEl.hidden = false;
-        steps.forEach(function (s) { s.classList.add('active'); });
-        statusEl.textContent = '分析完成';
-        scanLine.hidden = true;
-        loadRecords(content, { silent: true });
-        reportEl.scrollIntoView({
-          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-          block: 'nearest'
-        });
-      });
-    }).catch(function (err) {
-      if (run !== hospitalRun) return;
-      // 401 之后 api.js 已清掉会话，这里更新检测状态
-      if (api && !api.isLoggedIn() && refreshAuthUI) {
-        refreshAuthUI('登录已过期，请重新登录后再检测。');
-      }
-      showError(api.friendly(err));
-      statusEl.textContent = '分析失败';
-      scanLine.hidden = true;
-      steps.forEach(function (s, i) { s.classList.toggle('active', i === 0); });
-    }).then(function () {
-      if (run !== hospitalRun) return;
-      clearInterval(hospitalTimer);
-      hospitalTimer = null;
-      progressPanel.hidden = true;
-      // 已登出时不要写成"重新检测"——那时按钮是禁用的，文案会误导
-      start.textContent = (api && api.isLoggedIn()) ? '重新检测' : '开始检测';
-      syncStart();
-    });
-  }
-
-  // 会话过期只显示错误提示，账号管理统一在个人中心。
-  refreshAuthUI = function (note) {
-    showError(note);
-    start.textContent = '开始检测';
-    syncStart();
+  cancel.onclick=()=>{stopCamera();error.textContent=''};
+  shoot.onclick=()=>{
+    if(!video.videoWidth||video.readyState<2)return;
+    const canvas=document.createElement('canvas');
+    canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+    canvas.getContext('2d').drawImage(video,0,0);
+    stopCamera();const seq=run;
+    canvas.toBlob(blob=>{
+      if(seq!==run||dead)return;
+      if(blob)select(new File([blob],'camera.jpg',{type:'image/jpeg'}));
+      else error.textContent='照片未保存，请重新拍摄。';
+    },'image/jpeg',.94);
   };
-
-  start.onclick = detect;
-  syncStart();
-  // 已登录但令牌可能已失效：立刻打一次历史列表验证，401 会触发 refreshAuthUI
-  if (api && api.isLoggedIn()) loadRecords(content, { silent: true });
-
-  districtDialog.querySelector('.district-close').textContent = '返回小岛';
-  if (!districtDialog.open) districtDialog.showModal();
-}
-
-/**
- * 我的记录：从后端拉真实历史（GET /api/assessments）。
- * 首页的"已有 N 次"读的就是这里更新过的 hospitalRecords。
- */
-function loadRecords(content, opts) {
-  opts = opts || {};
-  const api = detectApi();
-  const region = content.querySelector('.clinic-records');
-  if (!region || !api || !api.isLoggedIn()) {
-    if (region && !opts.silent) {
-      region.replaceChildren();
-      const p = document.createElement('p');
-      p.className = 'detect-empty';
-      p.textContent = '登录后可以查看你的检测记录。';
-      const link = document.createElement('a');
-      link.href = './account/?return=records';
-      link.className = 'clinic-account-link';
-      link.textContent = '前往个人中心 · 登录 / 注册 →';
-      region.append(p, link);
-    }
-    return Promise.resolve();
-  }
-  return api.history(1, 20).then(function (page) {
-    hospitalRecords = page.items || [];
-    content.querySelector('.record-count').textContent = String(page.total || 0);
-    if (!content.querySelector('.clinic-records').hidden || !opts.silent) {
-      renderClinicRecords(content);
-    }
-    // 首页的计数也跟着更新（交给 skin-home.js 的 updateSkinHome 统一处理）
-    root.dispatchEvent(new CustomEvent('skin-record-updated'));
-    return page;
-  }).catch(function (err) {
-    // 打开面板时的那次校验如果 401，说明存着的令牌已失效 → 更新登录提示
-    if (api && !api.isLoggedIn() && refreshAuthUI) {
-      refreshAuthUI('登录已过期，请重新登录。');
-    }
-    if (!opts.silent) {
-      region.replaceChildren();
-      const p = document.createElement('p');
-      p.className = 'detect-empty';
-      p.textContent = api.friendly(err);
-      region.appendChild(p);
-    }
-  });
-}
-
-function renderClinicRecords(content) {
-  const api = detectApi();
-  const region = content.querySelector('.clinic-records');
-  region.replaceChildren();
-
-  const title = document.createElement('h2');
-  title.textContent = '我的检测记录';
-  region.appendChild(title);
-
-  if (!hospitalRecords.length) {
-    const empty = document.createElement('p');
-    empty.className = 'detect-empty';
-    empty.textContent = '还没有记录，先去皮肤观察室做一次检测吧。';
-    region.appendChild(empty);
-    return;
-  }
-
-  hospitalRecords.forEach(function (record, index) {
-    const row = document.createElement('div');
-    row.className = 'detect-record-row';
-
-    const body = document.createElement('div');
-    body.className = 'detect-record-body';
-    const label = document.createElement('b');
-    label.textContent = '记录 #' + record.id;
-    const detail = document.createElement('p');
-    const bits = [];
-    if (record.create_time) bits.push(record.create_time);
-    if (record.algorithm_version) bits.push(record.algorithm_version);
-    if (record.frame_count) bits.push(record.frame_count + ' 帧');
-    if (record.capture_source) bits.push(record.capture_source);
-    detail.textContent = bits.join(' · ');
-    body.append(label, detail);
-    row.appendChild(body);
-
-    if (api && record.image_path && index < 10) {
-      const thumb = document.createElement('div');
-      thumb.className = 'detect-record-thumb';
-      const img = document.createElement('img');
-      img.alt = '记录 #' + record.id + ' 的原图缩略';
-      img.loading = 'lazy';
-      thumb.appendChild(img);
-      row.appendChild(thumb);
-      api.imageUrl(record.id).then(function (url) { img.src = url; }).catch(function () {
-        thumb.remove();
-      });
-    }
-
-    const report = document.createElement('a');
-    report.className = 'detect-report-open';
-    report.href = api.reportUrl(record.id);
-    report.textContent = '打开分析报告';
-    body.appendChild(report);
-    region.appendChild(row);
-  });
-
-  const note = document.createElement('p');
-  note.className = 'clinic-file-tip';
-  note.textContent = '报告和原图保存在服务端。删除记录时会一并清理原图。';
-  region.appendChild(note);
+  start.onclick=async()=>{
+    if(!picture||busy||!api.isLoggedIn())return;
+    const seq=++run,started=performance.now();
+    busy=true;error.textContent='';refresh();
+    function tick(){progress.textContent='正在上传并分析 · '+Math.floor((performance.now()-started)/1000)+' 秒'}
+    tick();timer=setInterval(tick,500);
+    try{
+      const {data}=await api.assess(picture,{source:'pc'});
+      if(dead||seq!==run||!current())return;
+      report.hidden=false;
+      report.innerHTML='<h3>检测完成</h3>'+clinicScores({...data,...data.metrics})+
+        '<a class="clinic-primary detect-report-open">打开分析报告 →</a><button class="clinic-link">再测一次</button>';
+      report.querySelector('a').href=api.reportUrl(data.id,true);
+      report.querySelector('button').onclick=()=>{report.hidden=true;refresh()};
+      onSaved();
+    }catch(err){if(!dead)error.textContent=api.friendly(err)}
+    finally{clearInterval(timer);busy=false;if(!dead)refresh()}
+  };
+  const visibility=()=>{if(document.hidden)stopCamera()};
+  window.addEventListener('pagehide',stopCamera);
+  document.addEventListener('visibilitychange',visibility);
+  return {panel,refresh,stopCamera,dispose(){
+    dead=true;run++;clearInterval(timer);stopCamera();
+    if(url)URL.revokeObjectURL(url);
+    window.removeEventListener('pagehide',stopCamera);
+    document.removeEventListener('visibilitychange',visibility);
+  }};
 }

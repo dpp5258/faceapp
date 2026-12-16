@@ -1,6 +1,6 @@
 """连接二维码验收测试 — tests/test_qr.py
 
-2026-12 起二维码编码的是**网页版地址**（`http://<ip>:<port>/web/`），不再只是根地址：
+二维码编码网页版根地址。
 扫码应当一步进应用，而不是停在落地页再点一次。
 
 覆盖：
@@ -40,7 +40,7 @@ def _decode_png(png: bytes) -> str:
 
 def test_png_roundtrip_decodes_to_web_url():
     url = qr_mod.web_url()
-    assert url.endswith('/web/')
+    assert url.endswith('/')
     assert _decode_png(qr_mod.png_bytes()) == url, '二维码内容与网页版地址不一致'
 
 

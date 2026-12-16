@@ -1,107 +1,236 @@
-#storybook-island { font-family: Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; }
-#storybook-island .scene-home {
-  position: absolute; left: 18px; top: 17px; z-index: 6; display: inline-flex; align-items: center; gap: 8px;
-  padding: 6px 11px 6px 6px; border-radius: 18px; color: inherit; text-decoration: none; font-size: 13px; font-weight: 600;
-  transition: border-color .15s;
+#storybook-island .skin-overview{width:205px;padding:20px;top:100px;left:28px;border-radius:26px;pointer-events:auto;color:#234451}
+#storybook-island .skin-overview-kicker{font-size:10px;letter-spacing:2px;color:#577987}
+#storybook-island .skin-overview h1{font-size:22px;font-weight:500;line-height:1.4;margin:8px 0 16px}
+#storybook-island .skin-overview dl{margin:0;display:grid;gap:12px}
+#storybook-island .skin-overview dl>div{display:grid;gap:4px}
+#storybook-island .skin-overview dt{font-size:11px;color:#496b76}
+#storybook-island .skin-overview dd{margin:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#storybook-island .skin-today{padding-top:12px;margin-top:15px;border-top:1px solid #fff9;font-size:12px;line-height:1.6}
+#storybook-island .skin-today span{display:block;color:#496b76;font-size:11px}
+#storybook-island button.skin-enter{width:100%;margin-top:14px;min-height:40px;border-radius:15px;background:#d7e5d7c9;border:1px solid #fff9;font-size:13px}
+#storybook-island .skin-overview-note{font-size:10px;color:#4e6d76;margin:10px 0 0}
+#storybook-island .skin-actions{width:min(590px,calc(100% - 48px));padding:10px;gap:5px}
+#storybook-island .skin-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:3px;min-width:0;min-height:74px;font-size:13px;border-radius:17px}
+#storybook-island .skin-actions button:first-child{background:#ffffff33}
+#storybook-island .skin-actions .skin-action-icon{font-size:24px;color:#3f6875;line-height:1.2}
+#storybook-island .skin-actions small{font-size:10px;color:#4c6e78;white-space:nowrap}
+@media(max-width:600px){#storybook-island .skin-overview{top:78px;left:18px;right:18px;width:auto;padding:14px 16px;border-radius:23px}#storybook-island .skin-overview-kicker,#storybook-island .skin-overview-note{display:none}#storybook-island .skin-overview h1{font-size:18px;margin:0 0 10px}#storybook-island .skin-overview dl{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#storybook-island .skin-overview dd{font-size:12px}#storybook-island .skin-overview dt{font-size:10px}#storybook-island .skin-today{display:none}#storybook-island button.skin-enter{position:absolute;right:12px;top:10px;width:auto;min-height:32px;margin:0;padding:5px 10px;font-size:11px}#storybook-island .skin-actions{padding:7px;gap:2px;width:calc(100% - 36px)}#storybook-island .skin-actions button{font-size:11px;min-height:70px;padding:5px 3px}#storybook-island .skin-actions .skin-action-icon{font-size:23px}#storybook-island .skin-actions small{font-size:9px}}
+
+/* The cabin belongs to the island. Only the panorama follows its weather. */
+#storybook-island .district-dialog.skin-form-mode {
+  --ink:#234d44; --text:#39584e; --sub:#64766b; --line:#e3e2d3; --pine:#216655;
+  width:min(1100px,94vw); max-height:94svh; padding:0; border-radius:24px;
+  text-align:left; background:#fffdf5; color:var(--text); scrollbar-width:thin;
+  font:15px/1.6 "Microsoft YaHei","PingFang SC",sans-serif;
+  &::backdrop { background:#193c4270; backdrop-filter:blur(7px) }
+  & .district-close {
+    position:sticky; float:right; z-index:4; margin:0 15px -36px 0; top:10px; padding:0; border-radius:50%;
+    min-width:36px; min-height:36px; background:#fffdf0e6; color:#534739;
+    font:24px/36px sans-serif; box-shadow:0 2px 7px #51290926
+  }
+  & .district-close:hover {background:#fff}
 }
-#storybook-island .scene-home:hover { border-color: #fff; }
-#storybook-island .scene-home img { display: block; filter: invert(1); mix-blend-mode: multiply; }
-#storybook-island .tools { z-index: 4; right: 19px; bottom: 19px; }
-#storybook-island :is(.scene-home, .interior-exit):focus-visible { outline: 2px solid #285663; outline-offset: 3px; }
-#storybook-island .status:not([hidden]) { top: 62px; }
-#storybook-island .interior-top { gap: 10px; }
-#storybook-island .interior-navigation { align-items: center; }
-:root[data-theme="light"] #storybook-island { color: var(--ink); }
-:root[data-theme="light"] #storybook-island :is(
-  .scene-home, .tools, .sea-motion, .district-marker, .district-dialog,
-  .interior-brand, .interior-caption, .interior-footnote, .interior-exit, .interior-spot, .interior-controls
-) {
-  color: var(--ink);
-  border-color: var(--surface-edge);
-  background: var(--material-raised);
-  box-shadow: var(--panel-shadow);
-  backdrop-filter: var(--panel-blur);
+#storybook-island .cabin-window {
+  --wall:#fff1cd; --plaster:#f3d39b; --sky:#63c0e1; --horizon:#fffae2;
+  --deep:#379696; --water:#89d7db; --ridge:#82b8b1; --shade:#eda55a; --tint:transparent;
+  --beam:0; --light:0; --clouds:.87; --stars:0; --sun:1; --wave:7s;
+  position:relative; isolation:isolate; aspect-ratio:1120/212; background:var(--wall);
+  & .cabin-view {position:absolute; inset:0; width:100%; height:100%; z-index:-1; overflow:hidden}
+  & > div {position:absolute; left:4%; top:16%; width:23%; color:#543f26}
+  & span {display:flex; gap:7px; align-items:center; font-size:14px; font-weight:600; color:#6c542f}
+  & h2 {margin:5px 0 2px; color:#294f43; font:700 clamp(28px,3.1vw,42px)/1.35 "STKaiti","KaiTi",serif; letter-spacing:3px}
+  & p {margin:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+  & .cabin-stars {opacity:var(--stars)}
+  & .cabin-rain {display:none}
+  & .cabin-light {opacity:var(--light)}
+  & .cabin-beam {opacity:var(--beam); transform-origin:821px 47px}
+  & .cabin-sun, & .cabin-gulls {opacity:var(--sun)}
+  & .cabin-clouds {opacity:var(--clouds)}
 }
-:root[data-theme="light"] #storybook-island :is(.district-marker, .interior-spot)::after { background: #ffffffae; }
-:root[data-theme="light"] #storybook-island :is(.district-note, .interior-brand small, .interior-caption p) { color: var(--muted); }
-:root[data-theme="light"] #storybook-island :is(.interior-brand > span, .district-close, .apple-target, .apple-restart) {
-  color: var(--ink); background: var(--material-raised); box-shadow: var(--control-shadow);
+#storybook-island[data-climate=rainy] .cabin-window {
+  & .cabin-rain {display:block}
+  --wall:#eee8d9; --plaster:#cdc9b5; --sky:#638394; --horizon:#d7e4df; --deep:#27556b;
+  --water:#749ca5; --ridge:#698c93; --beam:.82; --light:.45; --sun:0; --wave:3s; --tint:#37456014;
 }
-:root[data-theme="light"] #storybook-island .district-dialog::backdrop { background: var(--scrim); }
-:root[data-theme="light"] #storybook-island :is(.tools, .interior-controls) button { color: var(--ink); }
-:root[data-theme="light"] #storybook-island :is(.scene-home, .sea-motion, .district-marker, .interior-exit, .interior-spot):hover { background: var(--material-action); }
-@media (max-width:600px) {
-  #storybook-island .tools { right: 12px; bottom: 12px; }
-  #storybook-island .scene-home { left: 12px; top: 12px; }
-  #storybook-island .interior-navigation { flex-wrap: wrap; justify-content: flex-end; }
+#storybook-island[data-climate=sunset] .cabin-window {
+  --wall:#ffe4bb; --plaster:#eaa166; --sky:#bd85a1; --horizon:#ffcd7b; --deep:#725f88;
+  --water:#e6906c; --ridge:#af7480; --beam:.55; --light:.83; --clouds:.47; --tint:#ce3d1012; --shade:#ffd573;
+  & .cabin-sun {transform:translateY(44px)}
+}
+#storybook-island[data-climate=night] .cabin-window {
+  --wall:#ffe6c0; --plaster:#bc905e; --sky:#102142; --horizon:#48618b; --deep:#153254;
+  --water:#2d5676; --ridge:#243a5b; --beam:.95; --light:1; --stars:1; --sun:0;
+  --clouds:.08; --shade:#ffe88d; --tint:#10213f26;
+}
+@media(prefers-reduced-motion:no-preference){
+  .cabin-foam {animation:cabin-tide var(--wave) ease-in-out infinite alternate}
+  .cabin-clouds {animation:cabin-tide 24s ease-in-out infinite alternate}
+  .cabin-boat {animation:cabin-sail 13s ease-in-out infinite alternate}
+  .cabin-beam {animation:cabin-turn 5s ease-in-out infinite alternate}
+  .cabin-steam {animation:cabin-float 4s ease-out infinite}
+  @keyframes cabin-sail {from{transform:translateX(-38px)} 50%{transform:translateY(2px)} to{transform:translateX(38px)}}
+  @keyframes cabin-tide {from{transform:translateX(-13px)} to{transform:translateX(14px)}}
+  @keyframes cabin-turn {from{transform:rotate(-9deg)} to{transform:rotate(8deg)}}
+  @keyframes cabin-float {from{transform:translateY(3px);opacity:0} 30%{opacity:.85} to{transform:translateY(-9px);opacity:0}}
 }
 
-#storybook-island .district-dialog.skin-form-mode{width:min(430px,calc(100% - 28px));background:linear-gradient(145deg,#f3f0e5f5,#dce8e0f5);text-align:left}
-#storybook-island .skin-form-kicker{font-size:10px;letter-spacing:2px;color:#7a9185}
-#storybook-island .skin-form-mode h2{color:#355b51;margin:10px 0;font-size:23px}
-#storybook-island .skin-form-description{font-size:13px;color:#647c73}
-#storybook-island .skin-field{display:flex;flex-direction:column;gap:8px;margin:18px 0;font-size:14px}
-#storybook-island .skin-field select,#storybook-island .skin-field textarea{font:inherit;font-size:16px;color:#294a50;background:#ffffff8c;border:1px solid #afc8bd;border-radius:12px;padding:10px;width:100%;box-sizing:border-box}
-#storybook-island .skin-form-checks{border:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
-#storybook-island .skin-form-checks legend{font-size:14px;margin-bottom:10px}
-#storybook-island .skin-form-checks label{display:flex;align-items:center;gap:5px;padding:8px 10px;background:#fff8;border:1px solid #ccdad0;border-radius:12px;font-size:13px}
-#storybook-island .skin-form-checks input{accent-color:#7c9d8b}
-#storybook-island .skin-session-note{font-size:11px;line-height:1.6;color:#677e73}
-#storybook-island button.skin-save{display:block;width:100%;background:#7d9e8a;color:#fffaf0;margin-top:18px;min-height:44px;font-size:15px}
-#storybook-island .skin-diary-list{margin-top:22px;font-size:13px}
-#storybook-island .skin-diary-list h3{font-size:15px;font-weight:500}
-#storybook-island .skin-diary-list article{padding:10px 0;border-top:1px solid #c9d7cd}
-#storybook-island .skin-diary-list strong{font-size:12px;font-weight:500}
-#storybook-island .skin-diary-list article p{white-space:pre-wrap;overflow-wrap:anywhere}
-#storybook-island .skin-diary-error{font-size:12px;color:#a1544c}
-#storybook-island .district-dialog.skin-form-mode{width:min(740px,calc(100% - 32px))}
-#storybook-island .care-tabs{display:flex;gap:8px;padding-block:4px;border-bottom:1px solid #c9d7cd}
-#storybook-island .care-tabs button,#storybook-island .care-more{min-height:40px;padding:6px 14px;border-radius:10px;background:#fffaf0;color:#355b51}
-#storybook-island .care-tabs button[aria-pressed="true"]{background:#d4e6d8;font-weight:700}
-#storybook-island .care-cottage .skin-save{width:auto;padding-inline:18px;background:#285e50}
-#storybook-island .care-cottage .skin-save:disabled,#storybook-island .care-more:disabled{opacity:.65;cursor:wait}
-#storybook-island .care-cottage .skin-field input{font:inherit;border:1px solid #afc8bd;border-radius:12px;background:#ffffff8c;padding:9px 11px}
-#storybook-island .care-status{color:#415d50;font-size:14px}
-#storybook-island .care-status:empty{display:none}
-#storybook-island .care-cottage .care-login{max-width:400px}
-#storybook-island .care-diary-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
-#storybook-island .care-diary-layout .skin-diary-list{margin-top:18px;min-width:0}
-#storybook-island .skin-diary-list time{display:block;color:#52685e;font-size:12px}
-#storybook-island .skin-diary-list article p{margin:3px 0 0}
-#storybook-island .care-archive{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;margin-top:14px}
-#storybook-island .care-archive>section,#storybook-island .care-profile-extra{min-width:0;padding:13px;border:1px solid #c9d7cd;border-radius:13px;background:#fffaf099}
-#storybook-island .care-archive :is(h2,h3){font-size:16px;font-weight:700;margin:0 0 8px}
-#storybook-island .care-archive p{margin:5px 0;font-size:13px}
-#storybook-island .care-archive a,#storybook-island .skin-diary-list a{color:#285e50}
-#storybook-island .care-latest-scores{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:12px 0}
-#storybook-island .care-latest-scores dt{font-size:12px}
-#storybook-island .care-latest-scores dd{font-size:15px;font-weight:700;margin:0}
-#storybook-island .care-archive .care-timeline{grid-column:1/-1}
-#storybook-island .care-timeline [data-care-timeline]{max-height:160px;overflow:auto}
-#storybook-island .care-profile-extra{margin-top:12px}
-#storybook-island .care-profile-extra summary{cursor:pointer;font-weight:650}
-#storybook-island .care-photo-picker{margin:0;padding:10px 12px;border:1px solid #c9d7cd;border-radius:12px;min-width:0}
-#storybook-island .care-photo-picker .skin-field{margin:6px 0 10px}
-#storybook-island .care-diary-photo{display:block;width:auto;max-width:100%;max-height:210px;border-radius:9px;margin:8px 0}
-#storybook-island .care-plan-heading{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;margin-top:15px}
-#storybook-island .care-plan :is(h3,h4){margin:0;color:#355b51}
-#storybook-island .care-plan h3{font-size:18px}
-#storybook-island .care-plan h4{font-size:15px}
-#storybook-island .care-plan-heading p{margin:0;color:#4e6860;font-size:13px}
-#storybook-island .care-plan-heading button{margin-left:auto}
-#storybook-island .care-plan-layout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:14px;margin-top:12px;align-items:start}
-#storybook-island .care-plan-layout>form,#storybook-island .care-plan-layout>section{min-width:0;border:1px solid #c9d7cd;border-radius:13px;padding:13px;background:#fffaf099}
-#storybook-island .care-plan-item{margin-top:10px;padding-top:10px;border-top:1px solid #c9d7cd}
-#storybook-island .care-plan-item fieldset{margin:0;padding:0;border:0;min-width:0}
-#storybook-island .care-plan-check{display:flex;gap:9px;align-items:baseline;font-weight:650;overflow-wrap:anywhere}
-#storybook-island .care-plan-check input{accent-color:#285e50}
-#storybook-island .care-plan-item.is-completed .care-plan-check span{text-decoration:line-through;color:#4e6860}
-#storybook-island .care-plan-item .skin-field{margin:8px 0}
-#storybook-island .care-plan-item a{display:inline-block;margin-top:6px;color:#285e50;font-size:13px}
-#storybook-island .care-history-item{border-top:1px solid #c9d7cd;padding:10px 0}
-#storybook-island .care-history-item p{margin:4px 0 6px;color:#4e6860;font-size:14px;overflow-wrap:anywhere}
-#storybook-island .care-history-actions{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
-#storybook-island .care-history-actions a{color:#285e50;font-size:13px}
-@media(max-width:680px){#storybook-island .care-plan-layout{grid-template-columns:1fr}}
-@media(max-width:680px){#storybook-island .care-diary-layout{grid-template-columns:1fr;gap:10px}}
-@media(max-width:680px){#storybook-island .care-archive{grid-template-columns:1fr}}
+#storybook-island .care-cottage {
+  & button, & summary, & label:has(input[type=checkbox]) {cursor:pointer}
+  & button {font:inherit; font-size:14px; color:var(--pine); min-height:36px; padding:6px 12px; border-radius:10px}
+  & button:hover {background:#e9f1e7}
+  & button:disabled {opacity:.47; cursor:default}
+  & :focus-visible {outline:3px solid #cb8439; outline-offset:2px}
+  & p {margin:6px 0; overflow-wrap:anywhere}
+  & h3, & h4 {margin:0; color:var(--ink); font-size:19px; font-weight:700}
+  & h4 {font-size:16px}
+  & h3, & .skin-save, & .care-tabs button, & .care-welcome li {display:flex; align-items:center; gap:9px}
+  & small, & time, & .skin-form-description, & .skin-session-note {color:var(--sub); font-size:13px}
+  & a {color:var(--pine); text-underline-offset:3px; font-size:14px}
+  & .care-tabs {display:flex; justify-content:center; gap:5%; position:sticky; top:0; z-index:2;
+    background:#fffdf5; border-bottom:1px solid var(--line)}
+  & .care-tabs button {border-radius:0; border-bottom:3px solid transparent; padding:14px 12px 11px;
+    font-size:16px; color:#63756d; justify-content:center; white-space:nowrap}
+  & .care-tabs button[aria-pressed=true] {color:var(--pine); border-color:currentColor; font-weight:bold}
+  & [data-care-body] {padding:24px 36px 28px}
+  & .care-status {margin:10px 36px 0; color:#77522e; font-size:14px}
+  & .care-status:empty, & .care-memory p:empty {display:none}
+  & .care-row, & .care-week-label, & .care-plan-heading, & .care-today, & .care-history-actions {
+    display:flex; align-items:center; justify-content:space-between; gap:14px}
+  & .care-row button:not(.skin-save) {font-weight:600}
+  & .care-row h3 svg {color:#a66a33}
+  & .care-more, & .care-add summary {background:#e8efe5; font-weight:600; color:var(--pine)}
+  & .care-more:hover, & .care-add summary:hover {background:#dceadb}
+  & .skin-save {justify-content:center; font-weight:600; color:white; background:var(--pine); min-height:43px; padding-inline:20px}
+  & .skin-save:hover {background:#164f42}
+  & .skin-field {display:grid; gap:5px; font-size:14px; margin:12px 0; font-weight:500}
+  & input:not([type=checkbox]), & select, & textarea {
+    border:1px solid #c4d2c2; font:inherit; font-size:15px; padding:8px 11px; border-radius:9px;
+    color:var(--ink); background:#fffffb; max-width:100%; min-width:0}
+  & textarea {resize:vertical; width:100%}
+  & fieldset {border:0; margin:0; padding:0; min-width:0}
+  & .skin-form-checks {display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px}
+  & legend {font-size:14px; margin-bottom:7px}
+  & .skin-form-checks label {display:flex; gap:6px; align-items:center; padding:5px 9px; border-radius:9px; background:#f3f1e4; font-size:14px}
+  & input[type=checkbox] {width:17px; height:17px; margin:0; accent-color:var(--pine); cursor:pointer; flex-shrink:0}
+  & .skin-form-checks label:has(:checked) {background:#d9e9dc; color:#164f42}
+  & .care-feelings label {position:relative; border:1px solid transparent; padding:6px 11px}
+  & .care-feelings label:has(:checked) {border-color:var(--pine)}
+  & .care-feelings label:has(:focus-visible) {outline:2px solid #cb8439}
+  & .care-feelings input {position:absolute; opacity:0}
+  & .care-welcome, & .care-daily, & .care-archive, & .care-diary-layout {display:grid; grid-template-columns:1fr 1fr; gap:24px}
+  & .care-welcome {padding:8px 6%; align-items:center; gap:8%}
+  & .care-welcome h3 {font-size:21px}
+  & .care-welcome li {margin:12px 0; color:var(--pine)}
+  & .care-welcome ul {padding:0; margin:22px 0 0}
+  & .care-login {border-left:1px solid var(--line); padding-left:12%}
+  & .care-login button {width:100%; margin-top:22px}
+  & .care-daily {grid-template-columns:1.1fr 1fr}
+  & .care-daily section {min-width:0; padding:15px 22px 19px; border-radius:16px}
+  & .care-checklist {background:#faf1d9; position:relative}
+  & .care-checklist:before {content:""; position:absolute; width:83px; height:19px; background:#e6c79899; left:43%; top:-8px; transform:rotate(-4deg)}
+  & .care-recent {background:#eaf1e7}
+  & .care-week-label {margin:10px 0 6px; font-size:14px}
+  & progress {display:block; border:0; width:100%; height:8px; margin:7px 0 12px; accent-color:var(--pine); border-radius:5px; overflow:hidden}
+  & progress::-webkit-progress-bar {background:#dedfca}
+  & progress::-webkit-progress-value {background:#5a987d; border-radius:6px}
+  & .care-plan-check {display:flex; align-items:center; gap:11px; color:var(--ink); min-height:33px; overflow-wrap:anywhere}
+  & [data-week-preview] .care-plan-check span {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  & [data-recent] {display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:10px; min-height:115px}
+  & .care-number {font:bold 48px/1.25 Georgia,serif; font-variant-numeric:tabular-nums; color:var(--pine)}
+  & .care-delta {color:#446f60; font-size:14px; display:block}
+  & .care-spark {width:43%; text-align:center}
+  & .care-spark svg {display:block; width:100%; max-height:92px}
+  & .care-memories {margin-top:20px}
+  & .care-strips {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; padding:12px 0 18px}
+  & .care-today {border-top:1px solid var(--line); padding-top:15px; margin-top:6px}
+  & .care-memory {display:flex; align-items:center; gap:17px; min-width:0; overflow-wrap:anywhere}
+  & .care-memory div:last-child {min-width:0}
+  & .care-memory time, & .care-memory strong {display:block}
+  & .care-memory p {margin:2px 0 0; white-space:pre-wrap; font-size:14px}
+  & .care-strips .care-memory p {white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  & .care-print {width:90px; aspect-ratio:1; flex:none; background:#e3ecda; color:#47785b; border:5px solid white;
+    box-shadow:0 2px 7px #523a2224; transform:rotate(-3deg); display:grid; place-items:center; font-size:12px}
+  & .care-print svg {width:45%; height:45%}
+  & .care-movement .care-print {background:#ffe1ac; color:#995927; transform:rotate(3deg)}
+  & .care-print img, & .care-print button {width:100%; height:100%; display:block; padding:0; border-radius:0; min-height:0; object-fit:cover}
+  & .care-print.has-photo {overflow:hidden; grid-template:100% / 100%}
+  & .care-print.has-photo button {cursor:zoom-in}
+  & .care-strips .care-print {width:72px}
+  & .is-enlarged {flex-direction:column; align-items:start}
+  & .is-enlarged .care-print {width:100%; aspect-ratio:auto; transform:none}
+  & .is-enlarged .care-print button {cursor:zoom-out}
+  & .is-enlarged img {object-fit:contain; max-height:45vh}
+  & .care-diary-layout {grid-template-columns:34% minmax(0,1fr); gap:36px}
+  & [data-calendar] {align-self:start; background:#f5efde; border-radius:15px; padding:15px 18px; text-align:center}
+  & [data-calendar] .care-row button {font:24px Georgia}
+  & [data-calendar] p {font-size:14px; margin:12px 0}
+  & .care-days {display:grid; grid-template-columns:repeat(7,1fr); gap:4px; margin-top:10px; align-items:center}
+  & .care-days button {position:relative; min-width:0; border-radius:50%; padding:0; min-height:0; aspect-ratio:1}
+  & .care-days button:hover {background:#ebe1cc}
+  & .care-days .has-entry:after {content:""; width:5px; height:5px; position:absolute; bottom:2px; background:#be7537; border-radius:50%; left:calc(50% - 2.5px)}
+  & .care-days [aria-current] {box-shadow:inset 0 0 0 1.5px var(--pine)}
+  & .care-days [aria-pressed=true] {color:white; background:var(--pine)}
+  & .skin-diary-list {margin-top:16px}
+  & .skin-diary-list article {padding:18px 5px; border-top:1px solid var(--line)}
+  & .care-diary-layout form {margin-top:14px; padding:14px 0; border-top:1px solid var(--line)}
+  & .care-photo-picker {margin:12px 0}
+  & .care-photo-tools, & .care-photo-tools button {display:flex; gap:9px; align-items:center}
+  & .care-photo-tools {flex-wrap:wrap}
+  & .care-photo-picker .skin-field {margin:0 0 8px}
+  & .care-diary-photo {display:block; max-height:150px; max-width:100%; border:4px solid white; margin:10px 0}
+  & .care-identity {display:flex; gap:13px; align-items:center; margin-bottom:19px}
+  & .care-identity h3 {overflow-wrap:anywhere}
+  & .care-identity > span {background:#e2ecdb; border-radius:50%; width:50px; height:50px; flex:none; display:grid; place-items:center; font-size:22px; font-weight:700}
+  & .care-identity button, & .care-plan-heading button {margin-left:auto; flex-shrink:0}
+  & .care-profile-extra {margin-bottom:12px}
+  & .care-profile-extra:not([open]), & .care-profile-extra summary {display:none}
+  & .care-profile-extra form {background:#f5f2e5; padding:6px 18px 15px; border-radius:12px}
+  & .care-archive {grid-template-columns:1fr 1fr; gap:20px 36px}
+  & .care-archive > * {min-width:0}
+  & .care-archive h2 {font-size:19px; font-weight:700; margin:0 0 9px}
+  & .care-archive p {font-size:14px; margin:6px 0}
+  & .care-latest-scores {display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:13px 0; background:#edf2e7; padding:14px; border-radius:12px}
+  & .care-latest-scores dt {font-size:14px}
+  & .care-latest-scores dd {font:700 23px/1.4 Georgia; margin:0; color:var(--pine)}
+  & .care-observation {margin-top:16px; padding:14px 19px; background:#faf1d9; border-radius:12px}
+  & .care-observation h3 {font-size:16px}
+  & .care-timeline {grid-column:1/-1; padding-top:14px; border-top:1px solid var(--line)}
+  & .care-timeline [data-care-timeline] {display:grid; grid-template-columns:repeat(3,1fr); gap:4px 15px}
+  & .care-timeline a {display:block; padding:5px 10px; background:#f3f3e9; text-decoration:none; border-radius:7px}
+  & .care-timeline a:hover {text-decoration:underline}
+  & .care-protocol {margin:8px 0; color:var(--sub); font-size:13px}
+  & .detect-trend-controls {align-items:center}
+  & .detect-trend-chart svg {max-height:180px}
+  & .care-plan {max-width:850px; margin:auto}
+  & .care-plan-heading {justify-content:flex-start; margin-bottom:15px}
+  & .care-plan-heading h3 {font-size:21px}
+  & .care-plan-layout {padding:22px 30px; background:#faf2dc; border-radius:15px; position:relative}
+  & .care-plan-layout progress {margin:11px 0 17px}
+  & .care-plan-item, & .care-history-item {border-top:1px solid #d6ceba; padding:11px 0}
+  & .care-plan-item fieldset {display:grid; grid-template-columns:1.2fr 1fr; gap:16px; align-items:start}
+  & .care-plan-item summary {padding:5px 0; font-size:14px; color:#6b654c; overflow-wrap:anywhere}
+  & .care-plan-item a {font-size:13px; margin-left:28px}
+  & .is-completed .care-plan-check span {text-decoration:line-through; opacity:.65}
+  & .care-add {margin-top:7px}
+  & .care-add summary {width:fit-content; padding:8px 16px; border-radius:10px; list-style:none; background:#e3ebdb}
+  & .care-add[open] summary {background:transparent; padding-left:0}
+  & .care-history-item {overflow-wrap:anywhere}
+  & .care-history-actions {justify-content:flex-start}
+}
+@media(max-height:800px) and (min-width:1000px) {
+  #storybook-island .care-cottage [data-care-body] {padding-block:16px}
+  #storybook-island .care-cottage .care-memories {margin-top:12px}
+  #storybook-island .care-cottage .care-strips {padding-block:8px}
+  #storybook-island .care-cottage .care-daily section {padding-block:10px}
+}
+@media(max-width:900px) {
+  #storybook-island .care-cottage {
+    & [data-care-body] {padding:16px}
+    & .care-tabs {gap:0; overflow-x:auto; justify-content:flex-start}
+    & .care-daily, & .care-diary-layout, & .care-archive, & .care-strips, & .care-welcome, & .care-timeline [data-care-timeline] {grid-template-columns:1fr}
+    & .care-row, & .care-plan-heading, & .care-today {flex-wrap:wrap}
+    & .care-login {padding:0; border:none}
+    & .cabin-window {min-height:142px}
+    & .cabin-window > div {width:auto; background:#ffeecce8; padding:5px 10px; border-radius:10px; top:10%}
+  }
+}

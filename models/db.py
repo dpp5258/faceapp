@@ -143,6 +143,11 @@ CARE_ENTRY_DDL = '''CREATE TABLE IF NOT EXISTS care_entries (
 CARE_ENTRY_INDEX = 'CREATE INDEX IF NOT EXISTS idx_care_entries_user ON care_entries(user_id, id DESC)'
 
 
+OFFICE_DDL = '''CREATE TABLE IF NOT EXISTS office_cards (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    nickname TEXT NOT NULL, avatar TEXT NOT NULL, signature TEXT NOT NULL
+)'''
+
 LIGHTHOUSE_DDL = '''CREATE TABLE IF NOT EXISTS lighthouse_preferences (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     preferences TEXT NOT NULL

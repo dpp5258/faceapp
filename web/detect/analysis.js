@@ -343,6 +343,11 @@
     ].filter(Boolean).join(' · ');
 
     $('[data-advice-plan]').href = '../island.html?care=plan&record=' + encodeURIComponent(record.id);
+    const chatLink = $('[data-advice-chat]');
+    if (chatLink) {
+      chatLink.href = '../island.html?clinic=rest&record=' + encodeURIComponent(record.id);
+      chatLink.hidden = false;
+    }
     const focus = $('[data-advice-focus]');
     if (visuals.native) {
       const full = visuals.native.regions.all || {};

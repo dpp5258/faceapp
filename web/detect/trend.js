@@ -68,7 +68,7 @@
     container.replaceChildren(svg, dates, details);
   }
 
-  function render(panel, api, onExpired) {
+  function render(panel, api, onExpired, options = {}) {
     panel.innerHTML = `<h2>皮肤趋势</h2>
       <div class="detect-trend-controls" hidden>
         <label>算法版本 <select data-trend-version aria-label="算法版本"></select></label>
@@ -81,6 +81,19 @@
     const version = panel.querySelector('[data-trend-version]');
     const metric = panel.querySelector('[data-trend-metric]');
     const metricLabel = panel.querySelector('[data-trend-metric-label]');
+    let period;
+    if (options.cottage || options.clinic) {
+      const details = document.createElement('details');
+      details.className = 'care-protocol';
+      details.innerHTML = '<summary>检测条件</summary>';
+      details.append(version.parentElement, panel.querySelector('.detect-trend-protocol'));
+      controls.after(details);
+      controls.insertAdjacentHTML('afterbegin', '<select aria-label="趋势时间范围"><option value="7">近 7 天</option><option value="30" selected>近 30 天</option><option value="">全部时间</option></select>');
+      period = controls.firstElementChild;
+      period.dataset.period='';
+      if(['7','30',''].includes(options.state?.get('days')))period.value=options.state.get('days');
+      period.onchange = load;
+    }
     const protocol = panel.querySelector('.detect-trend-protocol');
     const status = panel.querySelector('.detect-trend-status');
     const chart = panel.querySelector('.detect-trend-chart');
@@ -88,11 +101,28 @@
     let requestId = 0;
 
     for (const [key, label] of Object.entries(metrics)) metric.add(new Option(label, key));
-    metric.onchange = () => drawChart(chart, points, metric.value, api);
+    const preset=options.state?.get('metric');
+    if(Object.hasOwn(metrics,preset))metric.value=preset;
+    let selectedVersion=options.state?.get('version')||'';
+    const summary=document.createElement('div');
+    if(options.clinic){
+      summary.className='trend-snapshot';
+      chart.before(summary);
+    }
+    function renderSeries(){
+      if(options.clinic){
+        const key=metric.value,latest=points.at(-1),previous=points.at(-2);
+        summary.textContent=metrics[key]+'　'+latest[key].toFixed(1)+' 分　 ·　较上次 '+
+          clinicDiff(latest[key],previous[key])+'　 ·　'+points.length+' 次同条件检测';
+      }
+      drawChart(chart, points, metric.value, api);
+    }
+    metric.onchange = renderSeries;
 
     async function load() {
       const current = ++requestId;
-      const selection = version.value;
+      const selection = selectedVersion || version.value;
+      selectedVersion='';summary.textContent='';
       chart.replaceChildren();
       metricLabel.hidden = true;
       protocol.textContent = '';
@@ -103,18 +133,19 @@
       }
       status.textContent = '正在加载检测趋势…';
       try {
-        const report = await api.trend(selection);
+        const report = await api.trend(selection, period?.value);
         if (current !== requestId || !status.isConnected) return;
         version.replaceChildren(new Option('最新可用版本', ''));
         for (const name of report.available_versions) version.add(new Option(name, name));
         version.value = report.available_versions.includes(selection) ? selection : '';
         controls.hidden = report.available_versions.length === 0;
+        if (period) version.closest('details').hidden = controls.hidden;
         protocol.textContent = report.protocol_label || '';
         status.textContent = report.reason;
         points = report.points;
         if (report.status === 'ok') {
           metricLabel.hidden = false;
-          drawChart(chart, points, metric.value, api);
+          renderSeries();
         }
       } catch (error) {
         if (current !== requestId || !status.isConnected) return;

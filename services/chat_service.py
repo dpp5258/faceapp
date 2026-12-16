@@ -2,9 +2,7 @@
 
 服务端负责「柯基医生能看到什么」：
 
-* **只读当前用户自己的记录** —— 记录由 `user_id` 限定，**不接受客户端传记录 id**，
-  所以越权在结构上就不可能发生（不是靠一次 if 挡住）；
-* 只取**最近 5 条**，每条压成一行（综合分 + 四项 + 算法版本 + 质量标记 + 已有建议摘要）；
+* 只读当前用户自己的记录。默认取最近 5 条，指定报告时只使用核对归属后的单条记录；
 * 上下文总长有上限（`CONTEXT_CHAR_BUDGET`），超了就从最旧的开始丢；
 * `legacy_bad` / 超长建议**一律不进上下文** —— 库里那批建议文本最长 26 万字符，
   塞一条就把 prompt 撑爆（历史事故，见 `agent.MAX_OUTPUT_CHARS` 的注释）。
@@ -105,9 +103,15 @@ def _clean_history(history) -> list:
     return out
 
 
-def build_messages(user_id: int, message: str, history=None) -> tuple:
+def build_messages(user_id: int, message: str, history=None, *, focused=None) -> tuple:
     """拼出最终的 messages 列表，返回 (messages, 记录条数)。"""
-    context, count = build_context(user_id)
+    if focused is not None:
+        if focused.get('user_id') != user_id or focused.get('is_demo'):
+            raise ChatError('NOT_FOUND', '检测记录不存在。')
+        context = '用户正在询问下面这份指定的报告。仅解读这一份，不能推断变化趋势。\n' + _record_line(focused, focused)
+        count = 1
+    else:
+        context, count = build_context(user_id)
     messages = [
         {'role': 'system', 'content': CHAT_SYSTEM_PROMPT},
         {'role': 'system', 'content': context},
@@ -118,6 +122,7 @@ def build_messages(user_id: int, message: str, history=None) -> tuple:
 
 
 def ask(user_id: int, message: str, history=None, *,
+        focused=None,
         api_key: Optional[str] = None, provider: Optional[str] = None,
         base_url: Optional[str] = None, model: Optional[str] = None,
         on_chunk: Optional[Callable[[str], None]] = None) -> dict:
@@ -131,7 +136,7 @@ def ask(user_id: int, message: str, history=None, *,
         raise ChatError('EMPTY_MESSAGE', '请输入你想问的问题。')
     text = text[:MAX_MESSAGE_CHARS]
 
-    messages, count = build_messages(user_id, text, history)
+    messages, count = build_messages(user_id, text, history, focused=focused)
 
     if not api_key:
         return {'source': 'none', 'reply': '', 'records': count,

@@ -69,6 +69,7 @@ def save_profile(user_id: int, skin_type: str, concerns: list[str]) -> dict:
                   ON CONFLICT(user_id) DO UPDATE SET skin_type = excluded.skin_type,
                                                      concerns = excluded.concerns''',
                (user_id, skin_type, json.dumps(concerns, ensure_ascii=False)))
+    db.execute("INSERT INTO security_logs(user_id,log_type) VALUES (?, 'skin_profile')", (user_id,))
     return {'type': skin_type, 'concerns': concerns}
 
 
@@ -138,6 +139,8 @@ def add_plan_task(user_id: int, week_start: str, text: str, request_id: str,
                            )
                           ON CONFLICT(user_id, request_id) DO NOTHING''',
                        (user_id, week_start, text, request_id, assessment_id, assessment_id, assessment_id, user_id))
+        if cursor.rowcount:
+            cursor.execute("INSERT INTO security_logs(user_id,log_type) VALUES (?, 'plan_add')", (user_id,))
         row = cursor.execute(f'''SELECT {PLAN_COLUMNS} FROM care_plan_tasks
                                 WHERE user_id = ? AND request_id = ?''', (user_id, request_id)).fetchone()
         if row is None:
@@ -154,6 +157,7 @@ def update_plan_task(user_id: int, task_id: int, completed: bool, note: str) -> 
                        (int(completed), note, user_id, task_id))
         if not cursor.rowcount:
             return None
+        cursor.execute("INSERT INTO security_logs(user_id,log_type) VALUES (?, 'plan_edit')", (user_id,))
         row = cursor.execute(f'SELECT {PLAN_COLUMNS} FROM care_plan_tasks WHERE id = ? AND user_id = ?',
                              (task_id, user_id)).fetchone()
         return _plan_task(row)
@@ -177,6 +181,8 @@ def copy_plan_task(user_id: int, task_id: int, week_start: str) -> dict | None:
                           ON CONFLICT(user_id, request_id) DO NOTHING''',
                        (week_start, request_id, task_id, user_id, week_start))
         created = cursor.rowcount == 1
+        if created:
+            cursor.execute("INSERT INTO security_logs(user_id,log_type) VALUES (?, 'plan_copy')", (user_id,))
         copied = cursor.execute(f'''SELECT {PLAN_COLUMNS} FROM care_plan_tasks
                                     WHERE user_id = ? AND request_id = ?''',
                                 (user_id, request_id)).fetchone()

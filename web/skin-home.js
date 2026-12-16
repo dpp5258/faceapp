@@ -2,26 +2,64 @@ const SKIN_TYPES = ['未填写', '不确定', '干性', '油性', '混合性', '
 const SKIN_CONCERNS = ['干燥紧绷', '出油', '泛红', '痘痘印记', '毛孔纹理'];
 const CARE_FEELINGS = ['无明显不适', '干燥', '紧绷', '出油', '泛红'];
 
+let careSnapshot = null;
+let careLoad = 0;
+
+function updateSkinHome() {
+  const set = (key, value) => {
+    const node = root.querySelector('[data-skin-value="' + key + '"]');
+    if (node) node.textContent = value;
+  };
+  const profile = careSnapshot?.profile;
+  const latest = careSnapshot?.entries[0];
+  const today = latest && new Date(latest.created_at).toDateString() === new Date().toDateString();
+  set('type', profile?.type || '未填写');
+  set('concerns', profile?.concerns.join('、') || '待选择');
+  const count = careSnapshot?.reports ?? hospitalRecords.length;
+  set('last', count ? '已有 ' + count + ' 次检测记录' : '暂无检测记录');
+  set('diary', careSnapshot ? careSnapshot.count + ' 条' : '—');
+  set('today', today ? (latest.feelings.join('、') || '已记录') : '今天还没有记录');
+}
+
+async function refreshSkinHome() {
+  if (!root.querySelector('[data-skin-value]')) return;
+  const api = detectApi();
+  const load = ++careLoad;
+  careSnapshot = null;
+  updateSkinHome();
+  if (!api?.isLoggedIn()) return;
+  try {
+    const [data, history] = await Promise.all([api.careOverview(1), api.history(1,1).catch(() => null)]);
+    if (history) data.reports = history.total;
+    if (load === careLoad) {
+      careSnapshot = data;
+      updateSkinHome();
+    }
+  } catch {
+    // Opening either form will display the specific load error.
+  }
+}
+
 function careChecks(name, options) {
   return options.map(value =>
     `<label><input type="checkbox" name="${name}" value="${value}">${value}</label>`
   ).join('');
 }
 
-function openCareCottage(initialTab = 'profile', sourceRecord = null) {
-  const api = window.SkinIsland.detectApi;
+function openCareCottage(initialTab = 'home', sourceRecord = null) {
+  const api = detectApi();
+  stopHospitalScan();
   districtDialog.classList.remove('hospital-mode', 'in-clinic');
   districtDialog.classList.add('skin-form-mode');
   districtDialog.setAttribute('aria-label', CARE_COTTAGE_NAME);
-  districtDialog.querySelector('.district-close').textContent = '关闭';
+  districtDialog.querySelector('.district-close').textContent = '×';
   const content = districtDialog.querySelector('.district-content');
   content.innerHTML = `<section class="care-cottage">
-    <h2>${CARE_COTTAGE_NAME}</h2>
-    <div class="care-tabs" role="group" aria-label="肌肤护理功能">
-      <button type="button" data-care-tab="profile">肌肤档案</button>
-      <button type="button" data-care-tab="diary">护理日记</button>
-      <button type="button" data-care-tab="plan">本周护理计划</button>
-    </div>
+    ${cottageHeader()}
+    <nav class="care-tabs" aria-label="肌肤护理功能">
+      ${[['home','木屋日常'],['profile','肌肤档案'],['diary','护理日记'],['plan','本周护理计划']]
+        .map(([id, title]) => `<button type="button" data-care-tab="${id}">${careIcon(id)}${title}</button>`).join('')}
+    </nav>
     <p class="care-status" data-care-status role="status"></p>
     <div data-care-body></div>
   </section>`;
@@ -34,7 +72,10 @@ function openCareCottage(initialTab = 'profile', sourceRecord = null) {
   const isOpen = () => shell.isConnected && districtDialog.open;
   let renderVersion = 0;
 
-  async function choose(tab, feedback = '') {
+  async function choose(tab, feedback = '', compose = false) {
+    districtDialog.scrollTop = 0;
+    shell.querySelector('[data-welcome]').textContent = cottageGreeting(api);
+    const expired = () => { if (active()) choose(tab, '登录已过期，请重新登录。', compose); };
     const version = ++renderVersion;
     const active = () => isOpen() && version === renderVersion;
     for (const button of tabs) button.setAttribute('aria-pressed', String(button.dataset.careTab === tab));
@@ -42,12 +83,18 @@ function openCareCottage(initialTab = 'profile', sourceRecord = null) {
     status.textContent = '';
 
     if (!api?.isLoggedIn()) {
-      status.textContent = feedback || '用小岛医院的账号登录后，即可查看你的档案、日记和护理计划。';
-      body.innerHTML = `<form class="care-login">
+      status.textContent = feedback;
+      body.innerHTML = `<div class="care-welcome"><section>
+        <h3>把每天的护理写进手账</h3>
+        <p>在这里回看检测变化，收好照片，安排一周的护理。</p>
+        <ul><li>${careIcon('profile')}从医院同步你的检测报告</li>
+        <li>${careIcon('diary')}记录今天的感受和照片</li>
+        <li>${careIcon('plan')}把报告中的建议加入计划</li></ul>
+        </section><form class="care-login"><h3>用小岛医院账号登录</h3>
         <label class="skin-field">用户名<input name="username" required autocomplete="username"></label>
         <label class="skin-field">密码<input name="password" type="password" required autocomplete="current-password"></label>
         <button class="skin-save" type="submit">登录</button>
-      </form>`;
+      </form></div>`;
       const form = body.querySelector('form');
       form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -56,7 +103,7 @@ function openCareCottage(initialTab = 'profile', sourceRecord = null) {
         status.textContent = '正在登录…';
         try {
           await api.login(form.elements.username.value.trim(), form.elements.password.value);
-          if (active()) choose(tab);
+          if (active()) choose(tab, '', compose);
         } catch (error) {
           if (active()) status.textContent = api.friendly(error);
         } finally {
@@ -67,23 +114,24 @@ function openCareCottage(initialTab = 'profile', sourceRecord = null) {
     }
 
     if (tab === 'plan') {
-      renderCarePlan(body, status, api, active, sourceRecord, () => choose(tab, '登录已过期，请重新登录。'));
+      renderCarePlan(body, status, api, active, sourceRecord, expired);
       return;
     }
 
     status.textContent = '正在读取账号数据…';
     let data;
     try {
-      data = await api.careOverview(tab === 'diary' ? 20 : 1);
+      data = await api.careOverview(tab === 'home' ? 3 : 50);
+      if (tab === 'profile') await careEntriesThrough(data, api, active, careStart(30));
     } catch (error) {
       if (!active()) return;
-      if (!api.isLoggedIn()) choose(tab, '登录已过期，请重新登录。');
+      if (!api.isLoggedIn()) expired();
       else {
         status.textContent = api.friendly(error);
         const retry = document.createElement('button');
         retry.type = 'button';
         retry.textContent = '重新读取';
-        retry.addEventListener('click', () => choose(tab));
+        retry.addEventListener('click', () => choose(tab, '', compose));
         body.append(retry);
       }
       return;
@@ -96,7 +144,10 @@ function openCareCottage(initialTab = 'profile', sourceRecord = null) {
       status.textContent = '正在保存…';
       try {
         await write();
-        if (active()) afterSave();
+        if (active()) {
+          refreshSkinHome();
+          afterSave();
+        }
       } catch (error) {
         if (!active()) return;
         status.textContent = api.isLoggedIn() ? api.friendly(error) : '登录已过期，请重新登录。';
@@ -112,9 +163,17 @@ function openCareCottage(initialTab = 'profile', sourceRecord = null) {
       }
     }
 
+    if (tab === 'home') {
+      renderCareHome(body, data, api, active, choose, expired);
+      return;
+    }
+
     if (tab === 'profile') {
-      body.innerHTML = `<div class="care-archive">
-        <section data-care-latest aria-label="最近一次检测"></section>
+      body.innerHTML = `<div class="care-identity"><span aria-hidden="true"></span><div><h3></h3><small></small><small data-care-first></small></div>
+        <button type="button" class="care-more">编辑自述</button></div>
+      <div class="care-archive">
+        <div><section data-care-latest aria-label="最近一次检测"></section>
+          <section class="care-observation"><h3>近 30 天的日记</h3><p></p></section></div>
         <section data-care-trend aria-label="可比较的检测趋势"></section>
         <section class="care-timeline">
           <h3>检测时间线</h3><div data-care-timeline></div>
@@ -127,32 +186,51 @@ function openCareCottage(initialTab = 'profile', sourceRecord = null) {
         <fieldset class="skin-form-checks"><legend>关注方向</legend>${careChecks('concern', SKIN_CONCERNS)}</fieldset>
         <button class="skin-save" type="submit">保存档案</button>
       </form></details>`;
-      renderCareArchive(body, api, active, () => choose(tab, '登录已过期，请重新登录。'));
+      const identity = body.querySelector('.care-identity');
+      const username = api.getUser()?.username || '岛民';
+      identity.querySelector('span').textContent = Array.from(username)[0];
+      identity.querySelector('h3').textContent = username + '的肌肤档案';
+      const describe = profile => {
+        identity.querySelector('small').textContent = '自述肤质 · ' + profile.type +
+          '　关注 · ' + (profile.concerns.join('、') || '未选择') + '　累计日记 ' + data.count + ' 篇';
+      };
+      describe(data.profile);
+      const details = body.querySelector('.care-profile-extra');
+      identity.after(details);
+      identity.querySelector('button').onclick = () => {
+        details.open = !details.open;
+        if (details.open) details.querySelector('select').focus();
+      };
+      body.querySelector('.care-observation p').textContent = careSummary(data.entries);
+      renderCareArchive(body, api, active, expired);
       const form = body.querySelector('form');
       form.elements.type.value = data.profile.type;
       for (const input of form.querySelectorAll('[name="concern"]')) input.checked = data.profile.concerns.includes(input.value);
       form.addEventListener('submit', event => {
         event.preventDefault();
         const concerns = [...form.querySelectorAll('[name="concern"]:checked')].map(input => input.value);
-        save(form.querySelector('button'), () => api.saveSkinProfile({type: form.elements.type.value, concerns}),
-          () => { status.textContent = '档案已保存。'; });
+        const profile = {type: form.elements.type.value, concerns};
+        save(form.querySelector('[type=submit]'), () => api.saveSkinProfile(profile),
+          () => {
+            describe(profile);
+            details.open = false;
+            status.textContent = '档案已保存。';
+          });
       });
       return;
     }
 
-    renderDiary(body, status, data, api, active, save, () => choose('diary', '日记已保存。'));
+    renderDiary(body, status, data, api, active, save, () => choose('diary', '日记已保存。'), compose);
   }
 
-  tabs.forEach(button => button.addEventListener('click', () => choose(button.dataset.careTab)));
+  tabs.forEach(button => button.addEventListener('click', () => button.getAttribute('aria-pressed') !== 'true' && choose(button.dataset.careTab)));
   choose(initialTab);
 }
 
 function careWeek() {
   const monday = new Date();
   monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
-  const dayKey = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
-    String(date.getDate()).padStart(2, '0')].join('-');
-  return { key: dayKey(monday), label: careWeekLabel(monday) };
+  return { key: careDay(monday), label: careWeekLabel(monday) };
 }
 
 function careWeekLabel(monday, showYear = false) {
@@ -172,8 +250,10 @@ function renderCarePlan(body, status, api, active, sourceRecord, onExpired) {
       <button type="button" class="care-more" data-plan-history>查看往周</button>
     </header>
     <div class="care-plan-layout">
+      <section><h4 data-plan-count>本周事项</h4><progress aria-label="本周护理进度" max="1" value="0"></progress>
+        <div data-plan-items></div></section>
+      <details class="care-add" ${sourceRecord ? 'open' : ''}><summary>＋ 添加护理事项</summary>
       <form class="care-plan-create">
-        <h4>添加事项</h4>
         <label class="skin-field" data-plan-source hidden>从本次报告选一条建议
           <select name="suggestion"><option value="">自己填写</option></select>
         </label>
@@ -181,8 +261,7 @@ function renderCarePlan(body, status, api, active, sourceRecord, onExpired) {
         <label class="skin-field">护理事项<textarea name="task" rows="3" maxlength="200" required
           placeholder="例如：晚间护理后记录脸颊的感受"></textarea></label>
         <button type="submit" class="skin-save" disabled>添加到本周</button>
-      </form>
-      <section><h4 data-plan-count>本周事项</h4><div data-plan-items></div></section>
+      </form></details>
     </div>
     </div>
     <section class="care-plan-history" data-plan-past hidden>
@@ -211,7 +290,11 @@ function renderCarePlan(body, status, api, active, sourceRecord, onExpired) {
 
   function updateCount() {
     const done = [...tasks.values()].filter(task => task.completed).length;
-    count.textContent = '本周事项 · ' + done + '/' + tasks.size + ' 已完成';
+    count.textContent = tasks.size ? '本周事项 · ' + done + '/' + tasks.size + ' 已完成' : '本周事项';
+    const progress = body.querySelector('progress');
+    progress.hidden = !tasks.size;
+    progress.max = tasks.size || 1;
+    progress.value = done;
     if (!tasks.size) list.textContent = '这周还没有护理事项。';
   }
 
@@ -223,13 +306,15 @@ function renderCarePlan(body, status, api, active, sourceRecord, onExpired) {
     editor.className = 'care-plan-item';
     editor.innerHTML = `<fieldset>
       <label class="care-plan-check"><input type="checkbox" name="completed"><span></span></label>
-      <label class="skin-field">执行备注<input name="note" maxlength="300" placeholder="例如：已完成，感觉还好"></label>
-      <button class="care-more" type="submit">保存备注</button>
+      <details><summary></summary><label class="skin-field">执行备注<input name="note" maxlength="300" placeholder="例如：已完成，感觉还好"></label>
+      <button class="care-more" type="submit">保存备注</button></details>
     </fieldset>`;
     const completed = editor.elements.completed;
     const note = editor.elements.note;
     completed.checked = task.completed;
+    const summary = editor.querySelector('summary');
     note.value = task.note;
+    summary.textContent = task.note || '添加备注';
     editor.querySelector('.care-plan-check span').textContent = task.text;
     editor.classList.toggle('is-completed', task.completed);
     if (task.assessment_id) {
@@ -247,6 +332,8 @@ function renderCarePlan(body, status, api, active, sourceRecord, onExpired) {
         const updated = await api.updateCareTask(task.id, {completed: completed.checked, note: note.value.trim()});
         if (!active()) return;
         tasks.set(task.id, updated);
+        summary.textContent = updated.note || '添加备注';
+        editor.querySelector('details').open = false;
         editor.classList.toggle('is-completed', updated.completed);
         status.textContent = '护理事项已更新。';
         updateCount();
@@ -321,6 +408,7 @@ function renderCarePlan(body, status, api, active, sourceRecord, onExpired) {
       addRow(task);
       updateCount();
       form.reset();
+      form.closest('details').open = false;
       retry = null;
       status.textContent = '已添加到本周护理计划。';
     } catch (error) {
@@ -445,7 +533,20 @@ function renderCareArchive(body, api, active, onExpired) {
   let page = 0;
 
   latest.innerHTML = '<h3>最近一次检测</h3><p>正在读取检测记录…</p>';
-  window.SkinIsland.trend.render(body.querySelector('[data-care-trend]'), reportApi, onExpired);
+  window.SkinIsland.trend.render(body.querySelector('[data-care-trend]'), reportApi, onExpired, {cottage:true});
+
+  async function firstRecord(result) {
+    let first = result.items.at(-1);
+    if (result.total > result.items.length) {
+      try {
+        first = (await api.history(result.total, 1)).items[0];
+      } catch (error) {
+        if (active() && !api.isLoggedIn()) onExpired();
+        return;
+      }
+    }
+    if (first && active()) body.querySelector('[data-care-first]').textContent = '　首次检测 · ' + first.create_time.slice(0,10);
+  }
 
   function reportLink(record, label) {
     const link = document.createElement('a');
@@ -464,6 +565,7 @@ function renderCareArchive(body, api, active, onExpired) {
         const line = latest.querySelector('p');
         line.textContent = record ? record.create_time : '完成一次皮肤检测后，报告会显示在这里。';
         if (record) {
+          firstRecord(result);
           const scores = document.createElement('dl');
           scores.className = 'care-latest-scores';
           for (const [key, label] of metrics) {
@@ -475,7 +577,10 @@ function renderCareArchive(body, api, active, onExpired) {
             cell.append(term, score);
             scores.append(cell);
           }
-          latest.append(scores, reportLink(record, '打开最近的报告'));
+          const delta = document.createElement('span');
+          delta.className = 'care-delta';
+          latest.append(scores, delta, reportLink(record, '打开最近的报告'));
+          careComparison(api, record, delta, active, onExpired);
         }
       }
       for (const record of result.items) {
@@ -504,16 +609,22 @@ function renderCareArchive(body, api, active, onExpired) {
   load();
 }
 
-function renderDiary(body, status, data, api, active, save, saved) {
+function renderDiary(body, status, data, api, active, save, saved, compose) {
   body.innerHTML = `<div class="care-diary-layout">
-    <form>
-      <fieldset class="skin-form-checks"><legend>今天的感受</legend>${careChecks('feeling', CARE_FEELINGS)}</fieldset>
-      <label class="skin-field">护理备注<textarea name="note" rows="4" maxlength="300" placeholder="例如：今天换了保湿产品"></textarea></label>
+    <aside data-calendar></aside>
+    <div><header class="care-row"><h3 data-diary-heading>护理手账</h3>
+      <button type="button" class="skin-save" data-write>${careIcon('diary')}写今天的日记</button></header>
+    <form hidden>
+      <fieldset class="skin-form-checks care-feelings"><legend>今天的感受</legend>
+        ${CARE_FEELINGS.map(value => `<label><input type="checkbox" name="feeling" value="${value}">${careFeeling(value)}${value}</label>`).join('')}
+      </fieldset>
+      <label class="skin-field">护理备注<textarea name="note" rows="3" maxlength="300" placeholder="例如，晚间护理后，两颊感觉怎么样？"></textarea></label>
       <fieldset class="care-photo-picker">
         <legend>日记图片</legend>
-        <label class="skin-field">从电脑选择<input type="file" name="photo" accept="image/jpeg,image/png"></label>
+        <div class="care-photo-tools"><button type="button" class="care-more" data-local-photo>${careIcon('photo')}从电脑选择</button>
+          <input type="file" name="photo" accept="image/jpeg,image/png" hidden>
+          <button class="care-more" data-pick-record type="button">${careIcon('profile')}从检测记录选图</button></div>
         <p class="skin-session-note">每条日记可加一张图。本地图片支持 JPG、PNG，最大 8 MB。</p>
-        <button class="care-more" data-pick-record type="button">从检测记录选图</button>
         <label class="skin-field" data-record-select hidden>检测照片<select name="assessment"><option value="">选择一条记录</option></select></label>
         <img class="care-diary-photo" data-photo-preview alt="选中的日记图片" hidden>
         <button class="care-more" data-clear-photo type="button" hidden>取消图片</button>
@@ -521,18 +632,24 @@ function renderDiary(body, status, data, api, active, save, saved) {
       <button class="skin-save" type="submit">保存日记</button>
     </form>
     <section class="skin-diary-list" aria-label="历史日记">
-      <h3>历史日记</h3>
       <div data-care-entries></div>
-      <button class="care-more" type="button" hidden>查看更多</button>
-    </section>
+      <button class="care-more" data-diary-more type="button" hidden>查看更多</button>
+    </section></div>
   </div>`;
-  let before = data.next_before;
-  const list = body.querySelector('[data-care-entries]');
-  const more = body.querySelector('.care-more');
   const form = body.querySelector('form');
-  const formatter = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
+  const write = body.querySelector('[data-write]');
+  const setOpen = open => {
+    form.hidden = !open;
+    write.setAttribute('aria-expanded', String(open));
+    write.innerHTML = open ? '收起编辑' : careIcon('diary') + '写今天的日记';
+    if (open) form.elements.note.focus({preventScroll:true});
+  };
+  write.onclick = () => setOpen(form.hidden);
+  setOpen(compose);
+  setupCareCalendar(body, data, api, active, status);
   let draft = null;
   const photo = form.elements.photo;
+  form.querySelector('[data-local-photo]').onclick = () => photo.click();
   const assessment = form.elements.assessment;
   const preview = form.querySelector('[data-photo-preview]');
   const picker = form.querySelector('[data-pick-record]');
@@ -610,73 +727,6 @@ function renderDiary(body, status, data, api, active, save, saved) {
     resetPreview();
   });
 
-  function appendEntries(entries) {
-    for (const entry of entries) {
-      const article = document.createElement('article');
-      const date = document.createElement('time');
-      date.dateTime = entry.created_at.replace(' ', 'T');
-      date.textContent = formatter.format(new Date(date.dateTime));
-      const feelings = document.createElement('strong');
-      feelings.textContent = entry.feelings.join('、') || (entry.note ? '护理备注' : '');
-      article.append(date, feelings);
-      if (entry.note) {
-        const note = document.createElement('p');
-        note.textContent = entry.note;
-        article.append(note);
-      }
-      if (entry.image) {
-        const item = document.createElement('p');
-        const id = entry.image.assessment_id;
-        const linked = entry.image.source === 'assessment';
-        item.textContent = linked ? (id ? '检测照片' : '关联的检测照片已不可用。') : '日记图片';
-        article.append(item);
-        if (linked && id) {
-          const report = document.createElement('a');
-          report.href = api.reportUrl(id, 'care');
-          report.textContent = '打开原报告';
-          article.append(report);
-        }
-        if (!linked || id) {
-          const image = document.createElement('img');
-          image.className = 'care-diary-photo';
-          image.alt = linked ? '关联的检测照片' : '日记图片';
-          image.loading = 'lazy';
-          const load = linked ? api.imageUrl(id) : api.careImageUrl(entry.id);
-          load.then(url => {
-            if (active()) {
-              image.src = url;
-              article.append(image);
-            }
-          }).catch(() => {
-            if (active()) item.textContent = '图片暂时无法查看。';
-          });
-        }
-      }
-      list.append(article);
-    }
-    more.hidden = before === null;
-  }
-
-  if (!data.entries.length) {
-    const empty = document.createElement('p');
-    empty.textContent = '还没有护理日记。';
-    list.append(empty);
-  }
-  appendEntries(data.entries);
-  more.addEventListener('click', async () => {
-    more.disabled = true;
-    try {
-      const page = await api.careOverview(20, before);
-      if (!active()) return;
-      before = page.next_before;
-      appendEntries(page.entries);
-      status.textContent = '';
-    } catch (error) {
-      if (active()) status.textContent = api.friendly(error);
-    } finally {
-      more.disabled = false;
-    }
-  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     const feelings = [...form.querySelectorAll('[name="feeling"]:checked')].map(input => input.value);
@@ -689,23 +739,47 @@ function renderDiary(body, status, data, api, active, save, saved) {
     }
     const key = JSON.stringify([feelings, note, selection]);
     if (draft?.key !== key) draft = {key, requestId: api.uuid()};
-    save(form.querySelector('button'),
+    save(form.querySelector('[type=submit]'),
       () => api.addCottageEntry({feelings, note, assessment_id: assessmentId, request_id: draft.requestId}, file), saved);
   });
 }
 
 function setupSkinHome() {
+  const shortcuts = [
+    ['profile', () => openCareCottage('profile')],
+    ['diary', () => openCareCottage('diary')],
+    ['observe', openClinicInterior],
+    ['records', () => {
+      openClinicInterior();
+      openHospital({initialTab: 'records'});
+      districtDialog.querySelector('.district-close').textContent = '返回诊室';
+    }],
+  ];
+  for (const [action, handler] of shortcuts) {
+    for (const button of root.querySelectorAll('[data-skin-action="' + action + '"]')) {
+      button.onclick = () => {
+        lastDistrictButton = button;
+        handler();
+      };
+    }
+  }
+  root.addEventListener('skin-record-updated', refreshSkinHome);
+  window.addEventListener('faceapp-session-change', () => {
+    hospitalRecords = [];
+    refreshSkinHome();
+  });
   districtDialog.addEventListener('close', () => districtDialog.classList.remove('skin-form-mode'));
+  refreshSkinHome();
   const params = new URLSearchParams(location.search);
-  if (params.get('scene') === 'clinic' || params.get('clinic') === 'records') openClinicInterior();
-  if (params.get('clinic') === 'records') location.replace('./records/?from=clinic');
-  const legacy = params.get('view');
-  if (legacy === 'detect' || legacy === 'records') location.replace('./' + legacy + '/?from=island');
+  const legacy = params.get('feature') || params.get('open');
+  if (legacy === 'detect' || legacy === 'records') {
+    location.replace('./' + legacy + '/?from=island');
+    return;
+  }
   const entry = params.get('care');
-  if (['profile', 'plan', 'diary'].includes(entry)) {
+  if (entry === 'home' || entry === 'profile' || entry === 'plan' || entry === 'diary') {
     lastDistrictButton = root.querySelector('.district-marker.care');
     const id = Number(params.get('record'));
     openCareCottage(entry, entry === 'plan' && Number.isSafeInteger(id) && id > 0 ? id : null);
   }
-  if (params.get('game') === 'apple') openAppleGame();
 }

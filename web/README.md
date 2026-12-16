@@ -31,6 +31,11 @@ python web/build.py
 
 账号令牌保存在 `sessionStorage`。关闭标签页后需要重新登录，服务器记录按账号隔离。使用 `from=clinic` 或 `from=island` 保留场景返回入口。
 
+
+### 小岛新增互动
+
+岛民码头提供登岛动画、登录、注册和切换账号。风车事务所管理身份卡、会话、活动、浏览器环境设置和数据，系统信息可打开 `/connect` 设备连接页。雷雨和观景模式在岛上切换。护理木屋保留同一账号的日记和护理计划，医院的完整影像对比使用独立对比工作台。普通首页仍在 `/web/`，小岛深链接使用 `/web/island.html`，例如 `/web/island.html?office=1`。
+
 ## 接口与数据约定
 
 - `POST /api/user/register`、`/api/user/login`：账号入口。

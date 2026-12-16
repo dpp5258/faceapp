@@ -2,14 +2,20 @@
   'use strict';
 
   const base = '/web/';
-  const islandPath = 'island.html?v=20261216-island';
+  const islandPath = 'island.html?v=20261216-dpp';
   const api = window.SkinIsland && window.SkinIsland.detectApi;
   const page = document.body.dataset.page;
   const current = ['report', 'compare'].includes(page) ? 'records' : page;
   const source = new URLSearchParams(location.search).get('from');
+  const state = new URLSearchParams(location.search);
+  const clinicTrend = new URLSearchParams({clinic:'trend'});
+  for (const key of ['metric', 'days', 'version']) {
+    if (state.has(key)) clinicTrend.set(key, state.get(key));
+  }
   const scene = {
     clinic: islandPath + '&scene=clinic', island: islandPath,
-    care: islandPath + '&care=diary', plan: islandPath + '&care=plan'
+    care: islandPath + '&care=diary', plan: islandPath + '&care=plan',
+    'clinic-records': islandPath + '&clinic=records', 'clinic-trend': islandPath + '&' + clinicTrend
   }[source] || '';
   const navigation = [
     { page: 'home', path: '', label: '首页', icon: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-6H10v6H4a1 1 0 0 1-1-1z"/>' },
@@ -73,7 +79,7 @@
     const link = document.createElement('a');
     link.className = 'text-link scene-return no-print';
     link.href = base + scene;
-    link.textContent = ({clinic:'← 返回小岛医院', island:'← 返回小岛', care:'← 返回护理日记', plan:'← 返回护理计划'})[source];
+    link.textContent = ({clinic:'← 返回小岛医院', island:'← 返回小岛', care:'← 返回护理日记', plan:'← 返回护理计划','clinic-records':'← 返回小岛医院记录','clinic-trend':'← 返回小岛医院趋势'})[source];
     document.querySelector('main')?.prepend(link);
   }
 

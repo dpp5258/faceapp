@@ -17,6 +17,7 @@
   background:#fff9eb; box-shadow:0 2px 7px #1d43641c;
 }
 #storybook-island [data-climate="sunny"] svg {color:#b36a17}
+#storybook-island [data-climate="rainy"] svg {color:#276eac}
 #storybook-island [data-climate="sunset"] svg {color:#b74a35}
 #storybook-island [data-climate="night"] svg {color:#485392}
 #storybook-island .climate-footer {
@@ -33,7 +34,7 @@
 }
 #storybook-island .climate-auto[aria-checked="true"] i {background:#267564}
 #storybook-island .climate-auto[aria-checked="true"] i::before {transform:translateX(10px)}
-#storybook-island:is([data-climate="night"],[data-climate="cloudy"],[data-climate="sunset"])
+#storybook-island:is([data-climate="night"],[data-climate="rainy"],[data-climate="sunset"])
   :is(.skin-overview,.brand,.status,.skin-actions,.tools) {
   background:linear-gradient(135deg,#f3f9f6d9,#dfefefb8);
 }

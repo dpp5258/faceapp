@@ -52,7 +52,7 @@ export function offerDiary(container, rates, seconds, difficulty) {
     try {
       await api.addCottageEntry(entry);
       save.hidden = true;
-      status.innerHTML = '已保存 · <a href="../../?care=diary">查看护理日记 →</a>';
+      status.innerHTML = '已保存 · <a href="../../island.html?care=diary">查看护理日记 →</a>';
     } catch (error) {
       save.disabled = false;
       showAccount();

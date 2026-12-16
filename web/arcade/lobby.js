@@ -14,7 +14,8 @@ export function mountLobby({ view, status, markers, tools, reset, games, onSelec
   renderer.outputEncoding = T.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.IsleSettings.pixelRatio(), 1.5));
+  renderer.shadowMap.enabled = window.IsleSettings.settings.quality !== 'low';
 
   const scene = new T.Scene();
   scene.background = new T.Color(0x94cbc1).convertSRGBToLinear();
@@ -44,17 +45,19 @@ export function mountLobby({ view, status, markers, tools, reset, games, onSelec
   scene.add(sea);
   const ocean = window.createIslandOcean(T, sea, 1.75, 1.95);
   const skies = window.createIslandSky(T, ocean);
+  const storm = window.createIslandStorm(T, scene, ocean);
   let current = 0;
   let automatic = true;
   try {
-    const setting = localStorage.getItem('faceapp.island.climate.v1');
+    const setting = window.islandClimateId(localStorage.getItem('faceapp.island.climate.v1'));
     automatic = !skies.some(p => p.id === setting);
     const name = automatic ? sessionStorage.getItem('faceapp.climate.current') : setting;
-    current = Math.max(0, skies.findIndex(p => p.id === name));
+    current = Math.max(0, skies.findIndex(p => p.id === window.islandClimateId(name)));
   } catch {}
   function applyWeather(index) {
     const sky = skies[index];
     ocean.uMix.value.set(0,0,0,0).setComponent(index,1);
+    storm.update(0,ocean.uMix.value.y,false);
     ocean.uDeep.value.copy(sky.deep);
     ocean.uShallow.value.copy(sky.shallow);
     ocean.uReflection.value.copy(sky.waterLight);
@@ -214,13 +217,17 @@ export function mountLobby({ view, status, markers, tools, reset, games, onSelec
     const dt = Math.min(.15, (now-last)/1000);
     last = now;
     weatherTime += dt;
-    if (automatic && weatherTime >= 90) {
+    if (automatic && weatherTime >= window.IsleSettings.settings.interval) {
       current = (current + 1 + Math.floor(Math.random() * (skies.length-1))) % skies.length;
       applyWeather(current);
       weatherTime = 0;
       render();
     }
-    if (reduced.matches) return;
+    const moving=!reduced.matches && window.IsleSettings.settings.motion;
+    const flash=storm.update(dt,ocean.uMix.value.y,moving);
+    sunlight.intensity=skies[current].sunPower+flash*.48;
+    fill.intensity=skies[current].fill+flash*.29;
+    if (!moving) return;
     time += dt;
     ocean.uTime.value += dt * skies[current].speed;
     animate(time,beat());
