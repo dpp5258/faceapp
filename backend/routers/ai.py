@@ -42,7 +42,7 @@ from fastapi.responses import StreamingResponse
 from backend import config
 from backend.auth import current_user
 from services import assessment_service as svc
-from services import history_service
+from services import care_service, history_service, spatial_comparison
 from services import recommendation_service
 
 router = APIRouter(prefix="/api/assessments", tags=["ai"])
@@ -132,6 +132,27 @@ def generate_ai(
     regions = rec.get('region_metrics') or {}
     if not isinstance(regions, dict):
         regions = {}
+    evidence = None
+    native = visuals.get('native')
+    if native and not cached:
+        care = care_service.read(user['id'], size=3)
+        feelings = list(dict.fromkeys(feeling for entry in care['entries'] for feeling in entry['feelings']))
+        prior_records = history_service.list_assessments(user['id'], size=8)['items']
+        prior = next((r for r in prior_records if (r['create_time'] or '', r['id']) < (rec['create_time'] or '', record_id)), None)
+        history = None
+        if prior and native['quality']['comparison']['ok']:
+            comparison = spatial_comparison.compare(user['id'], prior['id'], record_id)
+            history = ((comparison or {}).get('measurements') or {}).get('regions', {}).get('all')
+        photo = native['regions'].get('all', {})
+        evidence = {'photo': photo, 'profile': care['profile'], 'feelings': feelings, 'history': history}
+        skin_data = {
+            '报告证据': {name: {k: v for k, v in value.items() if k not in ('histogram', 'diameter_histogram')}
+                         for name, value in photo.items() if isinstance(value, dict)},
+            '检测依据': native['acne']['method'].split(':', 1)[0],
+            '用户自述': care['profile'], '近期日记中的自述感受': feelings,
+            '同条件配准历史': history,
+            '解释限制': '相对影像特征，不能推断炎症、含水量、油脂分泌量或屏障功能。建议逐项对应实际证据或自述。',
+        }
 
     key = config.api_key()
     ai_cfg = config.ai_settings()
@@ -167,11 +188,13 @@ def generate_ai(
 
         def worker():
             try:
+                evidence_arg = {'evidence': evidence} if evidence is not None else {}
                 res = recommendation_service.ai_suggest(
                     skin_data, api_key=key or None,
                     metrics=metrics, regions=regions, model=model,
                     provider=ai_cfg['provider'], base_url=ai_cfg['base_url'],
                     on_chunk=lambda c: q.put((CHUNK, c)),
+                    **evidence_arg,
                 )
                 q.put((DONE, res))
             except BaseException as e:            # noqa: BLE001
@@ -204,7 +227,8 @@ def generate_ai(
             # 工作线程整体崩掉且没拿到任何内容时，退回规则模式
             if not (result.get('detail') or result.get('core_summary')
                     or result.get('skin_type')):
-                fallback = recommendation_service.rule_based(metrics, regions)
+                fallback = recommendation_service.evidence_rule(evidence) if evidence is not None \
+                    else recommendation_service.rule_based(metrics, regions)
                 fallback['ai_error'] = result.get('ai_error') or 'AI 未返回内容'
                 fallback['truncated'] = False
                 result = fallback

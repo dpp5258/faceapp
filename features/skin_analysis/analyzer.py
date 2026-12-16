@@ -31,7 +31,7 @@ def _safe_print(msg):
         pass
 
 from .config import (
-    WEIGHTS, REGION_WEIGHTS,
+    WEIGHTS, REGION_WEIGHTS, REGION_NAMES_BY_MASK_LABEL,
     MIN_REGION_PIXELS, TEXTURE_ERODE_KERNEL,
 )
 from .schemas import AnalysisReport, RegionResult
@@ -141,7 +141,7 @@ def _has_crossing_edges(polygon):
 
 
 def create_face_region_masks(pts, h, w):
-    """生成五区标签掩膜。1–4 为评分区域，5 为独立鼻区。"""
+    """生成评分与图像观察共用的五区标签掩膜。"""
     try:
         mask = np.zeros((h, w), dtype=np.uint8)
         for label, ids in REGION_LANDMARKS.items():
@@ -360,18 +360,12 @@ def analyze_skin(img, region_mask, gender='female', anchors=None):
     分性别的人群样本后，由 `scripts/calibrate.py` 分别标定锚点再接回来。
     """
     try:
-        regions = {
-            "forehead": (region_mask == 1),
-            "right_cheek": (region_mask == 2),
-            "left_cheek": (region_mask == 3),
-            "chin": (region_mask == 4),
-        }
         result = {}
         img = white_balance(img)
         ANCHORS = anchors if anchors is not None else _anchors()
 
-        for name, mask_bool in regions.items():
-            mask = mask_bool.astype(np.uint8)
+        for label, name in REGION_NAMES_BY_MASK_LABEL.items():
+            mask = (region_mask == label).astype(np.uint8)
             pixel_count = int(np.sum(mask))
             if pixel_count < MIN_REGION_PIXELS:
                 _safe_print(f"[CV引擎] {name} 区域像素不足 ({pixel_count} < {MIN_REGION_PIXELS})，跳过")
@@ -482,7 +476,7 @@ def build_analysis_report(img, region_mask, gender='female', region_weights=None
     weight_used = 0.0
     detected_regions = 0
 
-    for name in ('forehead', 'right_cheek', 'left_cheek', 'chin'):
+    for name in REGION_WEIGHTS:
         data = raw.get(name)
         if not data or '无效' in data:
             setattr(report, name, None)
@@ -518,7 +512,7 @@ def build_analysis_report(img, region_mask, gender='female', region_weights=None
         weight_used += w
 
     if detected_regions == 0:
-        report.error = 'analysis_failed: 四个区域均未得到有效结果'
+        report.error = 'analysis_failed: 所有区域均未得到有效结果'
         _safe_print(f"[CV引擎] {report.error}")
         return report
 

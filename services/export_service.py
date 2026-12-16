@@ -160,8 +160,9 @@ def export_user(user_id: int, include_demo: bool = True,
     assessments = [_shape_assessment(r) for r in rows]
     demo_count = sum(1 for a in assessments if a.get('is_demo'))
 
-    from services import history_service
+    from services import care_service, history_service
 
+    care = care_service.read(user_id, size=None)
     payload = {
         'schema': SCHEMA,
         'schema_version': SCHEMA_VERSION,
@@ -180,6 +181,8 @@ def export_user(user_id: int, include_demo: bool = True,
         },
         'trend': history_service.trend_report(user_id),
         'assessments': assessments,
+        'skin_profile': care['profile'],
+        'care_entries': care['entries'],
         'security_logs': logs,
         'notes': {
             'version_isolation':

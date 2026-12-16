@@ -79,7 +79,7 @@
     };
   }
 
-  function render(box, visual, imageUrl, onSelect) {
+  function render(box, visual, imageUrl, onSelect, inspector) {
     if (!hasGeometry(visual)) {
       const empty = document.createElement('p');
       empty.className = 'detect-empty';
@@ -90,19 +90,10 @@
 
     const [width, height] = visual.size;
     const areas = visual.regions;
-    const activeButtons = new Map();
+    const names = new Map(REGIONS);
+    let region;
     const controls = document.createElement('div');
-    controls.className = 'detect-acne-controls';
-    controls.setAttribute('role', 'group');
-    controls.setAttribute('aria-label', '面部分区');
-    for (const [key, name] of REGIONS) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = name;
-      button.addEventListener('click', () => select(key));
-      activeButtons.set(key, button);
-      controls.append(button);
-    }
+    controls.className = 'viewer-controls';
 
     const toggleLabel = document.createElement('label');
     toggleLabel.className = 'detect-acne-toggle';
@@ -110,7 +101,8 @@
     toggle.type = 'checkbox';
     toggle.checked = Boolean(imageUrl);
     toggle.disabled = !imageUrl;
-    toggleLabel.append(toggle, '显示人脸照片');
+    toggleLabel.append(toggle, '显示原始照片');
+    controls.append(toggleLabel);
 
     const viewport = svgNode('svg', { class: 'detect-acne-viewport', role: 'img' });
     const clipId = 'detect-acne-clip-' + (++nextClipId);
@@ -130,15 +122,33 @@
     const status = document.createElement('p');
     status.className = 'detect-acne-status';
     status.setAttribute('role', 'status');
+    const detail = document.createElement('div');
+    detail.className = 'acne-point-detail';
+    detail.hidden = true;
 
-    function select(key) {
-      for (const [buttonKey, button] of activeButtons) {
-        button.setAttribute('aria-pressed', String(buttonKey === key));
-      }
+    function showPoint([x, y], regionName) {
+      const size = Math.min(width, height, Math.max(46, (visual.face_bounds?.[2] || width) * .17));
+      const cropX = Math.max(0, Math.min(width - size, x - size / 2));
+      const cropY = Math.max(0, Math.min(height - size, y - size / 2));
+      const crop = svgNode('svg', { viewBox: [cropX, cropY, size, size].join(' '), role: 'img',
+        'aria-label': regionName + '的疑似点位原图局部' });
+      crop.append(svgNode('image', { x: 0, y: 0, width, height, href: imageUrl, preserveAspectRatio: 'none' }));
+      crop.append(svgNode('circle', { cx: x, cy: y, r: size * .07, fill: 'none',
+        stroke: '#df365b', 'stroke-width': '1.5', 'vector-effect': 'non-scaling-stroke' }));
+      const caption = document.createElement('p');
+      caption.textContent = regionName + ' · 疑似点位局部';
+      detail.replaceChildren(crop, caption);
+      detail.hidden = false;
+    }
+
+    const fit = window.SkinIsland.reportRaster.mountZoom(viewport, controls);
+    function select(key, notify = true) {
+      region = key;
+      detail.hidden = true;
       const current = areas[key];
       const all = key === 'all';
       const bounds = current ? current.bounds : visual.face_bounds || [0, 0, width, height];
-      viewport.setAttribute('viewBox', bounds.join(' '));
+      fit(bounds);
       ['x', 'y', 'width', 'height'].forEach((name, index) => clipRect.setAttribute(name, bounds[index]));
 
       const paths = [svgNode('path', {
@@ -146,7 +156,7 @@
         d: outlinePaths([visual.face_outline]),
         'vector-effect': 'non-scaling-stroke'
       })];
-      let spots = [];
+      const spots = [];
       for (const [name, area] of Object.entries(areas)) {
         if (current && name !== key) continue;
         const shape = svgNode('path', {
@@ -160,33 +170,45 @@
           shape.addEventListener('click', () => select(name));
         }
         paths.push(shape);
-        if (all || current) spots = spots.concat(area.spots);
+        if (all || current) for (const point of area.spots) spots.push({ point, name });
       }
 
       if (spots.length) {
-        const d = spots.map(([x, y]) => 'M' + x + ',' + y + 'h0.01').join(' ');
+        const d = spots.map(({point: [x, y]}) => 'M' + x + ',' + y + 'h0.01').join(' ');
         for (const name of ['detect-acne-dot-halo', 'detect-acne-dot']) {
           paths.push(svgNode('path', {
             class: name, d, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke'
           }));
         }
+        if (imageUrl) for (const [index, {point, name}] of spots.entries()) {
+          const [cx, cy] = point;
+          const regionName = new Map(REGIONS).get(name);
+          const target = svgNode('circle', { class: 'acne-point-target', cx, cy, r: Math.max(5, bounds[2] * .012),
+            role: 'button', tabindex: 0, 'aria-label': regionName + '疑似点位 ' + (index + 1) });
+          target.addEventListener('click', () => showPoint(point, regionName));
+          target.addEventListener('keydown', event => {
+            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); showPoint(point, regionName); }
+          });
+          paths.push(target);
+        }
       }
       geometry.replaceChildren(...paths);
-      const label = activeButtons.get(key).textContent;
+      const label = names.get(key);
       status.textContent = all || current
         ? label + ' · ' + spots.length + ' 处疑似痘痘点位'
         : label + '未取得有效图像';
       if (!imageUrl) status.textContent += ' · 原照片不可用';
       viewport.setAttribute('aria-label', status.textContent);
-      if (onSelect) onSelect(key);
+      if (notify && onSelect) onSelect(key);
     }
 
     toggle.addEventListener('change', () => {
       photo.setAttribute('visibility', toggle.checked ? 'visible' : 'hidden');
     });
-    box.replaceChildren(controls, toggleLabel, viewport, status);
-    select('all');
-    return { select };
+    box.replaceChildren(viewport, controls);
+    inspector.append(status, detail);
+    select('all', false);
+    return { select, get region() { return region; } };
   }
 
   window.SkinIsland = window.SkinIsland || {};

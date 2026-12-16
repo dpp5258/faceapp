@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#dedede">
+  <title>SkinScope · 肌肤影像检测与记录</title>
+  <script src="./platform/theme.js?v=20261216-light"></script>
+  <link rel="stylesheet" href="./platform/platform.css?v=20261216-glass">
+  <link rel="stylesheet" href="./platform/landing.css?v=20261216-glass">
+  <script defer src="./detect/api.js"></script>
+  <script defer src="./platform/platform.js?v=20261216-glass"></script>
+  <script defer src="./platform/series.js?v=20261215-2"></script>
+  <script defer src="./platform/landing.js?v=20261216-entry"></script>
+</head>
+<body data-page="home">
+  <header data-platform-header></header>
+  <main class="page-shell home">
+    <section class="home-hero" aria-labelledby="home-title">
+      <div class="home-hero-copy">
+        <h1 id="home-title">SkinScope</h1>
+        <p class="home-hero-line">看见肌肤的变化</p>
+        <p class="home-hero-description">从面部影像检测开始，持续记录肌肤状态。</p>
+        <a class="button primary" href="./detect/">开始皮肤检测 <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="home-hero-portrait">
+        <img src="./assets/hero-skincare-cutout.webp" width="979" height="1400" alt="闭眼轻触脸颊的护肤模特" fetchpriority="high">
+      </div>
+    </section>
+
+    <section class="home-personal surface" aria-labelledby="home-personal-title">
+      <header class="home-personal-head">
+        <div>
+          <h2 id="home-personal-title">我的肌肤</h2>
+          <p class="note" id="home-guest-note">登录后可查看检测摘要和肌肤变化。</p>
+        </div>
+        <a class="button small" id="home-login" href="./account/">登录 / 注册</a>
+      </header>
+
+      <div class="home-insights" id="home-insights" hidden>
+        <section class="home-insight home-result" aria-labelledby="latest-title">
+          <h3 id="latest-title">最近一次检测</h3>
+          <p class="note" id="latest-status" role="status"></p>
+          <a class="home-latest" id="latest-link" hidden>
+            <div>
+              <p class="home-score"><strong id="latest-score"></strong><span id="latest-unit">/ 100</span></p>
+              <time id="latest-time"></time>
+              <span class="home-report-link">查看报告 <span aria-hidden="true">↗</span></span>
+            </div>
+            <img id="latest-image" width="65" height="73" alt="最近检测缩略图" hidden>
+          </a>
+        </section>
+        <section class="home-insight home-trend" aria-labelledby="home-trend-title">
+          <header><h3 id="home-trend-title">肌肤变化</h3><a class="text-link" href="./records/">全部记录 <span aria-hidden="true">↗</span></a></header>
+          <p class="note" id="latest-trend" role="status"></p>
+          <div class="series-chart" id="home-chart" hidden></div>
+        </section>
+      </div>
+
+      <div class="home-routine">
+        <a class="home-routine-entry" href="./records/?view=diary">
+          <span><strong>护理日记</strong><small id="home-diary">记录今天的肌肤感受</small></span><span aria-hidden="true">↗</span>
+        </a>
+        <a class="home-routine-entry" href="./account/?view=profile">
+          <span><strong>肌肤档案</strong><small id="home-profile">管理肤质和关注方向</small></span><span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+  </main>
+  <footer data-platform-footer></footer>
+</body>
+</html>

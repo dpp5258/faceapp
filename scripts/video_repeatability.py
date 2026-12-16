@@ -45,7 +45,7 @@ def score_from_raw(key: str, raw: float, anchors: dict) -> float:
 
 
 def frame_raws(img, detector) -> dict | None:
-    """单帧 → 四项全脸加权 raw；四区域不完整则返回 None。"""
+    """单帧 → 四项全脸加权 raw，缺区时返回有效区域数。"""
     img, _edge = svc.prepare_image(img)
     pts, h, w = A.get_landmarks(img, detector)
     if pts is None:
@@ -56,7 +56,7 @@ def frame_raws(img, detector) -> dict | None:
     res = A.analyze_skin(img, mask, 'female')
     valid = sum(1 for r in REGION_WEIGHTS
                 if isinstance(res.get(r), dict) and '无效' not in res.get(r, {}))
-    if valid < 4:
+    if valid < len(REGION_WEIGHTS):
         return {'__invalid__': valid}
     out = {}
     for key, raw_name in RAW_KEY.items():
@@ -129,7 +129,7 @@ def main():
     cap.release()
 
     n = len(per_frame)
-    print(f'\n抽样 {len(idxs)} 帧 → 四区域完整 {n} 帧'
+    print(f'\n抽样 {len(idxs)} 帧 → 评分区域完整 {n} 帧'
           f'（无人脸 {no_face}，区域不全 {invalid}）')
     if n < 3:
         raise SystemExit('❌ 有效帧太少，无法统计')
@@ -145,7 +145,7 @@ def main():
         print(f'  {key:<6}{s["mean"]:>10.3f}{s["std"]:>10.3f}{cv_pct:>9.1f}%{s["range"]:>10.3f}')
 
     # ── 2. 折成分数看抖动 ──
-    print('\n──── 2. 折算成分数（当前人群锚点 cv-1.3.0）────')
+    print(f'\n──── 2. 折算成分数（{calibration.effective_algorithm_version()}）────')
     score_series = {k: [score_from_raw(k, f[k], anchors) for f in per_frame if f.get(k) is not None]
                     for k in RAW_KEY}
     for key, vals in score_series.items():

@@ -55,13 +55,21 @@ _TREND_SELECT = (
 
 
 def list_assessments(user_id: int, page: int = 1, size: int = 20,
-                     include_demo: bool = False) -> dict:
+                     include_demo: bool = False, days: int | None = None,
+                     date: str | None = None) -> dict:
     """分页列表（摘要字段，不含大文本）。"""
     offset = max(0, (page - 1) * size)
     where = 'user_id = ?' + ('' if include_demo else ' AND is_demo = 0')
+    params = (user_id,)
+    if date is not None:
+        where += " AND create_time >= ? AND create_time < date(?, '+1 day')"
+        params += (date, date)
+    elif days is not None:
+        where += " AND create_time >= datetime('now', 'localtime', ?)"
+        params += (f'-{days} days',)
     with db.read() as conn:
         total = conn.execute(
-            f'SELECT COUNT(*) FROM assessments WHERE {where}', (user_id,)
+            f'SELECT COUNT(*) FROM assessments WHERE {where}', params
         ).fetchone()[0]
         rows = conn.execute(f'''
             SELECT id, user_id, skin_score, acne_score, pore_score,
@@ -72,7 +80,7 @@ def list_assessments(user_id: int, page: int = 1, size: int = 20,
              WHERE {where}
              ORDER BY create_time DESC, id DESC
              LIMIT ? OFFSET ?
-        ''', (user_id, size, offset)).fetchall()
+        ''', (*params, size, offset)).fetchall()
     return {'total': total, 'page': page, 'size': size,
             'items': [dict(r) for r in rows]}
 
@@ -100,6 +108,22 @@ def get_assessment_owned(record_id: int, user_id: int, *, include_visuals: bool 
         if visuals is not None:
             row['visuals'] = visuals
     return row
+
+
+def compare_assessments(user_id: int, first: int, second: int) -> dict | None:
+    records = [get_assessment_owned(record_id, user_id) for record_id in (first, second)]
+    if any(record is None for record in records):
+        return None
+    matches = db.query_one(
+        f'''SELECT COUNT(*) AS count FROM assessments WHERE user_id = ?
+            AND id IN (?, ?) AND {BASE_ELIGIBLE}''', (user_id, first, second)
+    )['count']
+    comparable = matches == 2 and all(records[0][field] == records[1][field]
+                                      for field in TREND_PROTOCOL_FIELDS)
+    fields = ('id', 'create_time', 'skin_score', 'acne_score', 'pore_score', 'redness_score',
+              'uniform_score', 'region_metrics', 'image_path')
+    return {'comparable': comparable,
+            'records': [{field: record[field] for field in fields} for record in records]}
 
 
 def visual_asset_owned(record_id: int, user_id: int, kind: str) -> bytes | None:
@@ -236,7 +260,7 @@ def trend_report(user_id: int, days: int | None = None,
     if not eligible:
         return _report(
             'no_eligible',
-            f'这 {total} 条记录都不满足趋势条件：需要四区域完整、'
+            f'这 {total} 条记录都不满足趋势条件：需要评分区域完整、'
             f'非演示数据、四项指标齐全（旧记录可能缺指标，或拍摄质量不达标）。',
             [], None, counts, need, days, versions)
 

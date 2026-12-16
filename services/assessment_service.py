@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import math
 import os
 import sqlite3
@@ -39,20 +40,18 @@ from features.skin_analysis.analyzer import (          # noqa: E402
     detect_faces, get_landmarks,
 )
 from features.skin_analysis.config import (            # noqa: E402
-    DETECT_NUM_FACES, NORMALIZE_LONG_EDGE, REGION_WEIGHTS, WEIGHTS,
+    DETECT_NUM_FACES, NORMALIZE_LONG_EDGE, REGION_NAMES_CN, REGION_WEIGHTS, WEIGHTS,
 )
 from features.skin_analysis.schemas import AnalysisReport, RegionResult   # noqa: E402
-from features.skin_analysis import acne_visual, report_visuals         # noqa: E402
+from features.skin_analysis import acne_visual, native_features, native_skin, report_visuals  # noqa: E402
 from features.skin_analysis import calibration as _calibration   # noqa: E402
 from models import db as _db                                     # noqa: E402
 # 路径一律取自 models.paths（最底层），**不再 import backend** ——
 # 原来这里是 `from backend.config import UPLOAD_DIR`，让 services 反向依赖了宿主层。
 from models.paths import BASE_DIR, UPLOAD_DIR, FACE_LANDMARKER_PATH   # noqa: E402
-from services import quality_service                             # noqa: E402
+from services import history_service, quality_service            # noqa: E402
 
 MODEL_PATH = FACE_LANDMARKER_PATH
-REGION_NAMES_CN = {'forehead': '额头', 'right_cheek': '右脸颊',
-                   'left_cheek': '左脸颊', 'chin': '下巴'}
 
 DB_PATH = _db.DB_PATH          # 兼容旧引用（测试会 monkeypatch 本变量）
 
@@ -71,7 +70,7 @@ class NoFaceError(AssessmentError):
 class MultipleFacesError(AssessmentError):
     """画面里不止一张脸 —— 必须**拒绝**，不能挑一张打分。
 
-    皮肤检测的四区域是按"第一张脸"的关键点划分的。画面里有别人时，
+    皮肤检测的面部分区是按"第一张脸"的关键点划分的。画面里有别人时，
     第一张脸可能是路人、也可能是侧脸更小的那个人，分出来的区域对不上
     用户自己的脸；更关键的是，库里这条记录会被当成"这个人的一次测量"，
     从而污染他的趋势曲线。所以这里一律拒绝，不做"取最大脸"之类的猜测。
@@ -86,6 +85,10 @@ class RegionTooSmallError(AssessmentError):
 
 class DecodeError(AssessmentError):
     code = 'DECODE_FAILED'
+
+
+class SavedPhotoUnavailableError(AssessmentError):
+    code = 'SAVED_PHOTO_UNAVAILABLE'
 
 
 def _multiple_faces_msg(face_count: int) -> str:
@@ -155,7 +158,10 @@ def load_image(path: str) -> np.ndarray:
 
 
 def decode_image(image_bytes: bytes) -> np.ndarray:
-    img = cv2.imdecode(np.frombuffer(image_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
+    try:
+        img = cv2.imdecode(np.frombuffer(image_bytes, dtype=np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error as error:
+        raise DecodeError('无法解码图片，请确认是有效的 JPEG、PNG 或 WebP 原照') from error
     if img is None:
         raise DecodeError('无法解码图片，请确认是有效的 jpg/png 文件')
     return img
@@ -213,21 +219,7 @@ def _effective_scores(report):
       · 某个区域里**失败的指标**不参与该指标的全脸平均（分母同步扣除）
       · 综合分按**有效区域**的权重归一化
 
-    ⚠️ 关于第三条，这里必须说清楚（原注释写反了）：
-
-        按有效区域权重重归一化的效果是「缺了低分区域 → 总分升高」，不是压低。
-        实测：四区域 60/90/30/50 时综合 58.5；缺掉最低分的左脸颊（权重 0.30）
-        后综合变成 70.7，**+12.2**。
-
-        这不是 bug，而是这个口径回答的问题本来就不同：
-        「测到的这些区域平均有多好」≠「这张脸这次有多好」。
-
-        因此 `partial` 记录：
-          · `quality_flag='partial'` 如实标注，客户端必须显示"区域不全"提示
-          · **不进趋势**（`BASE_ELIGIBLE` 要求 `quality_flag='ok'`），
-            否则"拍糊了导致某区域没分出来"会画成"皮肤变好了"
-
-        等 P5-2 定下"缺失按 0 计"的口径后再决定是否让它进趋势。
+    缺区会改变参与加权的区域，因此标记为 `partial` 并排除出同口径趋势。
     """
     region_metrics = {}
     metric_sum = {'acne': 0.0, 'pore': 0.0, 'red': 0.0, 'even': 0.0}
@@ -270,16 +262,15 @@ def _effective_scores(report):
         }
 
     if weight_sum == 0:
-        raise RegionTooSmallError('四个区域均无效，无法评分（人脸过小或被遮挡）')
+        raise RegionTooSmallError('所有区域均无效，无法评分（人脸过小或被遮挡）')
 
     skin = _r1(math.fsum(s * w for s, w in zip(total_terms, term_weights)) / weight_sum)
 
     def face_metric(key):
         return _r1(metric_sum[key] / metric_w[key]) if metric_w[key] > 0 else None
 
-    quality = 'ok' if (valid_count == 4 and not failed_metrics_all) else (
-        'partial' if valid_count >= 1 and not failed_metrics_all else 'low_quality')
-    if getattr(report, 'failed_regions', ()):
+    quality = 'ok' if valid_count == len(REGION_WEIGHTS) else 'partial'
+    if failed_metrics_all or getattr(report, 'failed_regions', ()):
         quality = 'low_quality'
 
     return {
@@ -338,6 +329,23 @@ def score(img: np.ndarray, gender: str = 'female', normalize: bool = True,
             'landmarks': pts, 'region_mask': region_mask, 'quality': quality, 'report': report}
 
 
+def preview_quality(raw):
+    """Inspect a photo without creating an assessment or storing the image."""
+    native = decode_image(raw)
+    image, _ = prepare_image(native)
+    detector = get_detector()
+    with _infer_lock:
+        landmarks, _, _, face_count = detect_faces(image, detector)
+    report = quality_service.check(image, landmarks=landmarks if face_count == 1 else None,
+                                   face_count=face_count)
+    if face_count == 1 and landmarks is not None:
+        labels = create_face_region_masks(landmarks, *image.shape[:2])
+        prepared = native_skin.prepare(native, image, labels, landmarks) if labels is not None else None
+        if prepared is not None:
+            report['native'] = prepared[2]['quality']
+    return report
+
+
 # ══════════════════════════════════════════════════════════
 # 多帧中位数（连拍合成）
 #
@@ -390,7 +398,7 @@ def _frame_raws_and_edge(img: np.ndarray, gender: str = 'female'):
 def frame_raws(img: np.ndarray, gender: str = 'female') -> dict | None:
     """单帧 → {区域: {指标: raw}}。
 
-    四区域不全 / 无人脸 / 整体失败都返回 None（这一帧被跳过，不参与中位数）。
+    评分区域不全 / 无人脸 / 整体失败都返回 None（这一帧被跳过，不参与中位数）。
 
     **多脸是例外：直接抛 `MultipleFacesError`，不返回 None。**
     因为返回 None 会被 `analyze_burst` 当成"这帧质量不行"静默跳过，
@@ -479,7 +487,7 @@ def analyze_burst(images: list, user_id: int, gender: str = 'female',
         raise NoFaceError('所有帧都没能检测出完整人脸，请正对镜头重拍')
     if n_valid < need:
         raise RegionTooSmallError(
-            f'有效帧不足：{n_in} 帧里只有 {n_valid} 帧四区域完整（至少需要 {need} 帧）')
+            f'有效帧不足：{n_in} 帧里只有 {n_valid} 帧评分区域完整（至少需要 {need} 帧）')
 
     # 分析长边：取有效帧里的众数（同一次连拍本就该同尺寸）。
     # 若各帧不一致，说明中位数混合了不同分辨率的分析结果 —— 这正是
@@ -514,6 +522,10 @@ def analyze_burst(images: list, user_id: int, gender: str = 'female',
         print(f'[service] 注意：代表帧尺寸 {rep_w}x{rep_h} 与首帧 {sizes[0][0]}x{sizes[0][1]} '
               f'不同（连拍帧尺寸不一致）', flush=True)
 
+    representative = decode_image(images[rep_src])
+    result = score(representative, gender=gender)
+    visuals, assets = _report_assets(representative, result)
+
     committed = commit_record(
         user_id, scores, images[rep_src],
         (filenames or [None] * n_in)[rep_src] if filenames else None,
@@ -528,6 +540,8 @@ def analyze_burst(images: list, user_id: int, gender: str = 'female',
         analysis_edge=analysis_edge,
         idempotency_key=idempotency_key,
         frame_count=n_valid,
+        visuals=visuals,
+        visual_assets=assets,
     )
 
     return {
@@ -598,7 +612,8 @@ def commit_record(user_id: int, scores: dict, image_bytes: bytes, filename: str 
                   idempotency_key: str | None = None,
                   frame_count: int = 1,
                   visuals: dict | None = None,
-                  visual_assets: dict[str, bytes] | None = None) -> dict:
+                  visual_assets: dict[str, bytes] | None = None,
+                  captured_at: str | None = None) -> dict:
     """落盘 + 落库，返回 {'record_id', 'image_path', 'duplicate'}。
 
     `idempotency_key` 会一并写入并受**唯一索引**保护：
@@ -632,7 +647,7 @@ def commit_record(user_id: int, scores: dict, image_bytes: bytes, filename: str 
         source, _calibration.effective_algorithm_version(), scores['quality_flag'],
         'ok', analysis_edge, 1 if source == 'demo' else 0,
         width, height, image_path, skin_type, suggestion,
-        datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        captured_at or datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
         idempotency_key, int(frame_count or 1),
     )
     try:
@@ -710,7 +725,9 @@ def ai_input_from_record(record: dict) -> dict:
         region_metrics = {}
 
     out = {}
-    for name in ('forehead', 'right_cheek', 'left_cheek', 'chin'):
+    for name in REGION_WEIGHTS:
+        if name == 'nose' and name not in region_metrics:
+            continue  # 早期报告没有鼻部评分。
         cell = region_metrics.get(name)
         if not isinstance(cell, dict) or not cell.get('valid'):
             out[name] = {'无效': '区域像素不足'}
@@ -722,37 +739,75 @@ def ai_input_from_record(record: dict) -> dict:
 # ══════════════════════════════════════════════════════════
 # 组合入口（API 用）
 # ══════════════════════════════════════════════════════════
-def analyze(image_bytes: bytes, user_id: int, gender: str = 'female',
-            source: str = 'mobile', save_image: bool = True,
-            filename: str | None = None,
-            idempotency_key: str | None = None) -> dict:
-    """执行一次完整检测：解码 → 归一化 → 评分 → 落盘 → 落库 → 返回结构化结果。"""
-    img = decode_image(image_bytes)
-    orig_h, orig_w = img.shape[:2]
-
-    result = score(img, gender=gender)
-    scores = result['scores']
-
-    acne = acne_visual.build(result['image'], result['region_mask'], result['landmarks'])
+def _report_assets(img, result, save_image=True, enhanced=False):
     visuals = {}
     assets = {}
+    evidence = skin = None
+    if enhanced:
+        evidence, assets = native_features.measure(
+            img, result['image'], result['region_mask'], result['landmarks'], save=save_image)
+    acne = acne_visual.build(result['image'], result['region_mask'], result['landmarks'],
+                             include_candidates=evidence is None)
+    if evidence is not None:
+        visuals['native'] = evidence
+        if save_image:
+            mask = cv2.imdecode(np.frombuffer(assets['native_labels'], dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
+            x, y, w, h = evidence['bounds']
+            scale = np.asarray(result['image'].shape[1::-1]) / img.shape[1::-1]
+            transform = np.array([[w*scale[0]/mask.shape[1], 0, x*scale[0]],
+                                  [0, h*scale[1]/mask.shape[0], y*scale[1]]])
+            skin = cv2.warpAffine(mask, transform, result['image'].shape[1::-1], flags=cv2.INTER_NEAREST)
     if acne is not None:
+        if evidence is not None:
+            scale = np.asarray(acne['size']) / img.shape[1::-1]
+            for candidate in evidence['acne']['candidates']:
+                zone = acne['regions'].get(candidate['region'])
+                if zone is not None:
+                    zone['spots'].append((np.asarray(candidate['xy']) * scale).round(2).tolist())
         visuals['acne'] = acne
         if save_image:
-            pictures, assets = report_visuals.build(img, result['image'], result['region_mask'], acne)
+            pictures, display_assets = report_visuals.build(
+                img, result['image'], result['region_mask'], acne, result['landmarks'], skin_mask=skin
+            )
             visuals.update(pictures)
+            if evidence is not None and 'redness' in assets:
+                x, y, w, h = evidence['bounds']
+                sx, sy = np.asarray(acne['size']) / img.shape[1::-1]
+                for kind in ('redness', 'redness_overlay'):
+                    visuals[kind] = {'version': 2, 'bounds': [x*sx,y*sy,w*sx,h*sy],
+                                     'size': evidence['map_size'], 'relative_local': True}
+                    display_assets.pop(kind, None)
+            assets.update(display_assets)
     face_quality = quality_service.score_face(result['image'], result['region_mask'])
     if face_quality is not None:
         visuals['photo_quality'] = face_quality
     if result['quality'] is not None:
         visuals['capture_quality'] = result['quality']
+    return visuals, assets
+
+
+def analyze(image_bytes: bytes, user_id: int, gender: str = 'female',
+            source: str = 'mobile', save_image: bool = True,
+            filename: str | None = None,
+            idempotency_key: str | None = None,
+            captured_at: str | None = None) -> dict:
+    """执行一次完整检测：解码 → 归一化 → 评分 → 落盘 → 落库 → 返回结构化结果。"""
+    img = decode_image(image_bytes)
+    orig_h, orig_w = img.shape[:2]
+    result = score(img, gender=gender)
+    scores = result['scores']
+    visuals, assets = _report_assets(img, result, save_image, enhanced=source != 'demo')
+    if 'native' in visuals:
+        visuals['native']['image_sha256'] = hashlib.sha256(image_bytes).hexdigest()
+    captured_at = captured_at or datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     committed = commit_record(user_id, scores, image_bytes, filename,
                               orig_w, orig_h, source,
                               analysis_edge=result['analysis_edge'],
                               save_image=save_image,
                               idempotency_key=idempotency_key,
                               visuals=visuals,
-                              visual_assets=assets)
+                              visual_assets=assets,
+                              captured_at=captured_at)
     if committed['duplicate']:
         visuals = _db.load_assessment_visuals(committed['record_id'], DB_PATH)
 
@@ -779,5 +834,51 @@ def analyze(image_bytes: bytes, user_id: int, gender: str = 'female',
         'visuals': visuals,
         'image_url': (f'/api/assessments/{committed["record_id"]}/image'
                       if committed['image_path'] else None),
-        'create_time': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+        'create_time': captured_at,
     }
+
+
+def _saved_photo(record: dict) -> Path | None:
+    # 连拍只保存代表帧，单张重算无法复现该记录的多帧评分口径。
+    if record.get('frame_count') != 1 or record.get('is_demo') or not record.get('image_path'):
+        return None
+    path = (Path(BASE_DIR) / record['image_path']).resolve()
+    return path if path.is_relative_to(Path(UPLOAD_DIR).resolve()) and path.is_file() else None
+
+
+def _reanalysis_key(record_id: int) -> str:
+    return f'saved-photo:{record_id}:{_calibration.effective_algorithm_version()}:{native_skin.VERSION}'
+
+
+def saved_photo_reanalysis(record: dict) -> dict | None:
+    """Keep legacy measurements and link to a separately saved original-photo run."""
+    if (record.get('visuals') or {}).get('native'):
+        return None
+    existing = _db.query_one(
+        'SELECT id FROM assessments WHERE user_id = ? AND idempotency_key = ?',
+        (record['user_id'], _reanalysis_key(record['id'])),
+    )
+    if existing:
+        return {'report_id': existing['id']}
+    return {'report_id': None} if _saved_photo(record) else None
+
+
+def reanalyze_saved_photo(record_id: int, user_id: int) -> dict | None:
+    """按新版口径重算本人旧报告的单张原图，沿用原拍摄时间。"""
+    record = history_service.get_assessment_owned(record_id, user_id, include_visuals=True)
+    if record is None:
+        return None
+    option = saved_photo_reanalysis(record)
+    if option and option['report_id'] is not None:
+        return {'id': option['report_id']}
+    photo = _saved_photo(record) if option else None
+    if photo is None:
+        raise SavedPhotoUnavailableError('仅支持有原图的旧版单张检测报告。')
+    try:
+        raw = photo.read_bytes()
+    except OSError as error:
+        raise SavedPhotoUnavailableError('原图暂时无法读取。') from error
+    result = analyze(raw, user_id=user_id, source=record.get('capture_source') or 'legacy',
+                     filename=photo.name, idempotency_key=_reanalysis_key(record_id),
+                     captured_at=record.get('create_time'))
+    return {'id': result['id']}

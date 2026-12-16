@@ -126,6 +126,22 @@ ASSESSMENT_VISUAL_ASSETS_DDL = '''CREATE TABLE IF NOT EXISTS assessment_visual_a
     PRIMARY KEY (assessment_id, kind)
 )'''
 
+SKIN_PROFILE_DDL = '''CREATE TABLE IF NOT EXISTS skin_profiles (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    skin_type TEXT NOT NULL,
+    concerns TEXT NOT NULL
+)'''
+
+CARE_ENTRY_DDL = '''CREATE TABLE IF NOT EXISTS care_entries (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    feelings TEXT NOT NULL,
+    note TEXT NOT NULL
+)'''
+
+CARE_ENTRY_INDEX = 'CREATE INDEX IF NOT EXISTS idx_care_entries_user ON care_entries(user_id, id DESC)'
+
 
 def save_assessment_visuals(cur: sqlite3.Cursor, assessment_id: int, visuals: dict,
                             assets: dict[str, bytes] | None = None) -> None:

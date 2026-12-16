@@ -1,5 +1,5 @@
 #storybook-island{height:100svh;min-height:600px;color:#193e4b;font-size:16px}
-#storybook-island .brand,#storybook-island .weather,#storybook-island .status,#storybook-island .forecast,#storybook-island .tools{
+#storybook-island :is(.brand,.weather,.status,.forecast,.tools,.scene-home,.interior-caption,.interior-footnote){
   --glass-x:25%;--glass-y:10%;
   background:radial-gradient(ellipse at var(--glass-x) var(--glass-y),#ffffff66,transparent 65%),linear-gradient(135deg,#ffffff4a,#e7fcff14 48%,#ffffff30);
   border:1px solid #ffffff85;
@@ -32,7 +32,7 @@
 #storybook-island button:hover{background:#ffffff55}
 #storybook-island button:active{transform:scale(.94);background:#ffffff80}
 #storybook-island button[data-action="in"],#storybook-island button[data-action="out"]{font-size:22px;padding:3px 8px}
-@supports not (backdrop-filter:blur(1px)){#storybook-island .weather,#storybook-island .forecast,#storybook-island .tools,#storybook-island .status,#storybook-island .brand{background:#dff0f0e8}}
+@supports not (backdrop-filter:blur(1px)){#storybook-island :is(.brand,.weather,.status,.forecast,.tools,.scene-home,.interior-caption,.interior-footnote){background:#dff0f0e8}}
 @media(max-width:700px){#storybook-island .status{display:none}}
 @media(max-width:600px){
   #storybook-island{min-height:600px}

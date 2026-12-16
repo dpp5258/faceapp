@@ -218,19 +218,11 @@ def test_brightness_robustness(detector, fixture_files):
 # ══════════════════════════════════════════════════════════
 # 回归：与已冻结的 v1 基线逐张比对
 # ══════════════════════════════════════════════════════════
-def test_matches_frozen_baseline(detector, fixture_files):
-    """与**最新**冻结基线逐张比对：任何算法/锚点改动都必须有意识地为结果负责。"""
-    import glob
+def test_matches_frozen_baseline(frozen_baseline, detector, fixture_files):
+    """与同评分版本的冻结基线逐张比对。"""
     import os
-    from conftest import BASE_DIR
 
-    cands = sorted(glob.glob(os.path.join(BASE_DIR, 'tests', 'fixtures', 'baselines',
-                                          'baseline_*.json')))
-    if not cands:
-        pytest.skip('缺少基线快照')
-    path = cands[-1]                                     # 按文件名排序取最新
-    baseline = json.load(open(path, encoding='utf-8'))
-    expect = {i['file']: i['skin_score'] for i in baseline['items'] if 'skin_score' in i}
+    expect = {i['file']: i['skin_score'] for i in frozen_baseline['items'] if 'skin_score' in i}
 
     for f in fixture_files:
         name = os.path.basename(f)
@@ -238,7 +230,28 @@ def test_matches_frozen_baseline(detector, fixture_files):
             continue
         got = score_image(load(f), detector)['skin_score']
         assert abs(got - expect[name]) <= 0.5, (
-            f'{name} 分数漂移：{os.path.basename(path)} 记录 {expect[name]} → 当前 {got}')
+            f'{name} 分数漂移：{frozen_baseline["tag"]} 记录 {expect[name]} → 当前 {got}')
+
+
+def test_nose_contributes_ten_percent_and_absence_marks_partial():
+    from features.skin_analysis.config import REGION_WEIGHTS, WEIGHTS
+    from services import assessment_service as svc
+
+    anchors = {metric: {'good': 0.0, 'bad': 10.0} for metric in WEIGHTS}
+    raws = {region: dict.fromkeys(WEIGHTS, 2.0) for region in REGION_WEIGHTS}
+    raws['nose'] = dict.fromkeys(WEIGHTS, 8.0)
+    full = svc.scores_from_region_raws(raws, anchors)
+    assert full['region_metrics']['nose']['total_score'] == 20.0
+    assert full['skin_score'] == full['pore_score'] == 74.0
+    assert full['valid_regions'] == 5
+    assert full['quality_flag'] == 'ok'
+
+    del raws['nose']
+    partial = svc.scores_from_region_raws(raws, anchors)
+    assert partial['region_metrics']['nose'] == {'valid': False, 'name_cn': '鼻部'}
+    assert partial['skin_score'] == partial['pore_score'] == 80.0
+    assert partial['valid_regions'] == 4
+    assert partial['quality_flag'] == 'partial'
 
 
 # ══════════════════════════════════════════════════════════

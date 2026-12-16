@@ -1,7 +1,9 @@
 """pytest 公共装置 — tests/conftest.py"""
 
+import json
 import os
 import sys
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -37,6 +39,19 @@ def fixture_files():
     否则 `os.listdir` 会抛 FileNotFoundError，把 setup 阶段变成 ERROR。
     """
     return sample_images()
+
+
+@pytest.fixture(scope='session')
+def frozen_baseline():
+    from features.skin_analysis.calibration import effective_algorithm_version
+
+    version = effective_algorithm_version()
+    baselines = Path(__file__).parent / 'fixtures' / 'baselines'
+    for path in sorted(baselines.glob('baseline_*.json'), reverse=True):
+        baseline = json.loads(path.read_text(encoding='utf-8'))
+        if baseline['algorithm_version'] == version:
+            return baseline
+    pytest.skip(f'缺少 {version} 的冻结基线')
 
 
 def sample_images(n=None):

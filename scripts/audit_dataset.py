@@ -2,11 +2,11 @@
 
 用途：拿到一个外部人脸/护肤数据集后，**先判断能不能喂进我们这条管线**，
 再决定要不要用它做标定。不要一上来就训练/标定 —— 大部分护肤数据集是
-"局部特写"，过不了我们的四区域分割。
+"局部特写"，过不了我们的面部分区。
 
 审计输出四件事：
   1. 检出率      —— 有多少张能检出 478 关键点（正脸要求）
-  2. 四区域完整率 —— 有多少张四个区域都有效（额头/下巴可见）
+  2. 分区完整率 —— 有多少张照片的评分区域均有效
   3. raw 分布    —— 四项指标的 p10/p50/p90（决定能不能用来标定锚点）
   4. 失败原因分布 —— NO_FACE / REGION_TOO_SMALL 等
 
@@ -87,7 +87,7 @@ def audit_one(path: str, detector) -> dict:
 
     n_valid = sum(1 for r in REGION_WEIGHTS
                   if isinstance(res.get(r), dict) and '无效' not in res.get(r, {}))
-    status = 'ok' if n_valid == 4 else ('partial' if n_valid else 'no_region')
+    status = 'ok' if n_valid == len(REGION_WEIGHTS) else ('partial' if n_valid else 'no_region')
     return {'status': status, 'raws': raws, 'valid_regions': n_valid}
 
 
@@ -132,9 +132,9 @@ def main():
             print(f'  {status:<12} {n:>5} 张  ({n/total*100:5.1f}%)')
 
     ok_rate = status_counter.get('ok', 0) / total * 100
-    print(f'\n  四区域完整率: {ok_rate:.1f}%   ← 标定锚点的最低要求是 ≥60%')
+    print(f'\n  分区完整率: {ok_rate:.1f}%   ← 标定锚点的最低要求是 ≥60%')
 
-    print('\n──── 2. raw 指标分布（仅四区域完整的样本）────')
+    print('\n──── 2. raw 指标分布（评分区域完整的样本）────')
     calib_ready = True
     for k in RAW_KEYS:
         v = np.array(raw_series[k], dtype=float)
@@ -148,7 +148,7 @@ def main():
 
     print('\n──── 3. 结论 ────')
     if ok_rate < 30:
-        print('  ❌ 不适合：四区域完整率过低，说明多为局部特写/非正脸，无法喂入本管线')
+        print('  ❌ 不适合：分区完整率过低，说明多为局部特写/非正脸，无法喂入本管线')
     elif not calib_ready:
         print('  ⚠️ 勉强可用：能检出，但有效样本不足以做人群锚点标定')
     else:

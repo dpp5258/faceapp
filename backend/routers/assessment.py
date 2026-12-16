@@ -21,6 +21,7 @@ import functools
 import os
 import threading
 import time
+from datetime import date as calendar_date
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
@@ -30,13 +31,14 @@ from starlette.concurrency import run_in_threadpool
 from backend import config
 from backend.auth import current_user
 from services import assessment_service as svc
-from services import history_service
+from services import history_service, spatial_comparison
 
 router = APIRouter(prefix="/api/assessments", tags=["assessment"])
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 MAX_IMAGE_EDGE = 8000          # 解码/像素上限
+MAX_IMAGE_PIXELS = 40_000_000
 IDEMPOTENCY_TTL = 600          # 幂等结果缓存时长（秒）
 IDEMPOTENCY_WAIT = 30          # 同键并发时后来者最多等待多久（秒）
 
@@ -105,6 +107,21 @@ def probe_dimensions(raw: bytes):
     try:
         if raw[:8] == b'\x89PNG\r\n\x1a\n' and len(raw) >= 24:
             return (int.from_bytes(raw[16:20], 'big'), int.from_bytes(raw[20:24], 'big'))
+        if raw[:2] == b'BM' and len(raw) >= 26:
+            if int.from_bytes(raw[14:18], 'little') == 12:
+                return (int.from_bytes(raw[18:20], 'little'), int.from_bytes(raw[20:22], 'little'))
+            return (int.from_bytes(raw[18:22], 'little', signed=True),
+                    abs(int.from_bytes(raw[22:26], 'little', signed=True)))
+        if raw[:4] == b'RIFF' and raw[8:12] == b'WEBP' and len(raw) >= 30:
+            kind = raw[12:16]
+            if kind == b'VP8X':
+                return (int.from_bytes(raw[24:27], 'little') + 1, int.from_bytes(raw[27:30], 'little') + 1)
+            if kind == b'VP8L' and raw[20] == 0x2f:
+                size = int.from_bytes(raw[21:25], 'little')
+                return ((size & 0x3fff) + 1, ((size >> 14) & 0x3fff) + 1)
+            if kind == b'VP8 ' and raw[23:26] == b'\x9d\x01\x2a':
+                return (int.from_bytes(raw[26:28], 'little') & 0x3fff,
+                        int.from_bytes(raw[28:30], 'little') & 0x3fff)
         if raw[:2] == b'\xff\xd8':                      # JPEG
             i = 2
             while i + 9 < len(raw):
@@ -128,12 +145,21 @@ def probe_dimensions(raw: bytes):
     return None
 
 
+def validate_dimensions(raw):
+    dims = probe_dimensions(raw)
+    if not dims or min(dims) <= 0:
+        raise _err(400, 'DECODE_FAILED', '无法读取图片尺寸，请上传 JPEG、PNG、WebP 或 BMP 原照')
+    if max(dims) > MAX_IMAGE_EDGE or dims[0] * dims[1] > MAX_IMAGE_PIXELS:
+        raise _err(413, 'IMAGE_TOO_LARGE_DIM',
+                   f'图片像素过大（{dims[0]}×{dims[1]}，长边最多 {MAX_IMAGE_EDGE}，总像素最多 4000 万）')
+
+
 # ══════════════════════════════════════════════════════════
 # 检测
 # ══════════════════════════════════════════════════════════
 @router.post("", summary="上传图片并执行皮肤检测（需登录）")
 async def create_assessment(
-    image: UploadFile = File(..., description="人脸照片（jpg/png，建议长边 1080~1200）"),
+    image: UploadFile = File(..., description="手机拍摄的高清原照（JPEG、PNG 或 WebP）"),
     gender: str = Form("female", description="male | female"),
     source: str = Form("mobile", description="pc | mobile"),
     idempotency_key: Optional[str] = Header(default=None, alias="Idempotency-Key"),
@@ -165,27 +191,14 @@ async def create_assessment(
         if ext and ext not in config.ALLOWED_EXT:
             raise _err(400, 'BAD_EXT', f'不支持的图片格式: {ext}')
 
-        raw = await image.read()
+        raw = await image.read(config.MAX_UPLOAD_BYTES + 1)
         if not raw:
             raise _err(400, 'EMPTY_FILE', '文件为空')
         if len(raw) > config.MAX_UPLOAD_BYTES:
             raise _err(413, 'IMAGE_TOO_LARGE',
                        f'图片超过 {config.MAX_UPLOAD_BYTES // 1024 // 1024} MB')
 
-        dims = probe_dimensions(raw)
-        if dims:
-            w, h = dims
-            if max(w, h) > MAX_IMAGE_EDGE:
-                raise _err(413, 'IMAGE_TOO_LARGE_DIM',
-                           f'图片像素过大（{w}×{h}，长边上限 {MAX_IMAGE_EDGE}）')
-
-        # ── 4) 解码：异常统一成 400，而不是 500 ──
-        try:
-            svc.decode_image(raw)
-        except svc.DecodeError as e:
-            raise _err(400, 'DECODE_FAILED', str(e))
-        except Exception as e:                                # noqa: BLE001
-            raise _err(400, 'DECODE_FAILED', f'图片解码失败: {e}')
+        validate_dimensions(raw)
 
         # ── 5) 检测放进线程池：同步 CV 不能阻塞事件循环 ──
         func = functools.partial(svc.analyze, raw, user_id=uid, gender=gender,
@@ -259,16 +272,13 @@ async def create_assessment_burst(
             ext = os.path.splitext(img.filename or '')[1].lower()
             if ext and ext not in config.ALLOWED_EXT:
                 raise _err(400, 'BAD_EXT', f'不支持的图片格式: {ext}')
-            data = await img.read()
+            data = await img.read(config.MAX_BURST_FRAME_BYTES + 1)
             if not data:
                 raise _err(400, 'EMPTY_FILE', f'{img.filename} 为空')
             total_bytes += len(data)
-            if total_bytes > config.MAX_UPLOAD_BYTES * 3:
+            if len(data) > config.MAX_BURST_FRAME_BYTES or total_bytes > config.MAX_BURST_FRAME_BYTES * 3:
                 raise _err(413, 'IMAGE_TOO_LARGE', '多帧总大小超限')
-            dims = probe_dimensions(data)
-            if dims and max(dims) > MAX_IMAGE_EDGE:
-                raise _err(413, 'IMAGE_TOO_LARGE_DIM',
-                           f'{img.filename} 像素过大（{dims[0]}×{dims[1]}）')
+            validate_dimensions(data)
             payloads.append(data)
             filenames.append(img.filename)
 
@@ -299,15 +309,53 @@ async def create_assessment_burst(
         raise
 
 
+@router.post("/quality", summary="检查拍摄质量")
+async def check_photo_quality(image: UploadFile = File(...), user: dict = Depends(current_user)):
+    ext = os.path.splitext(image.filename or '')[1].lower()
+    if ext and ext not in config.ALLOWED_EXT:
+        raise _err(400, 'BAD_EXT', '不支持的图片格式')
+    raw = await image.read(config.MAX_UPLOAD_BYTES + 1)
+    if not raw:
+        raise _err(400, 'EMPTY_FILE', '文件为空')
+    if len(raw) > config.MAX_UPLOAD_BYTES:
+        raise _err(413, 'IMAGE_TOO_LARGE', '图片体积过大')
+    validate_dimensions(raw)
+    try:
+        return await run_in_threadpool(svc.preview_quality, raw)
+    except svc.DecodeError as e:
+        raise _err(400, 'DECODE_FAILED', str(e))
+
+
 @router.get("", summary="我的历史记录（需登录）")
 def list_assessments(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     include_demo: bool = Query(False),
+    days: Optional[int] = Query(None, ge=1, le=3650),
+    date: Optional[calendar_date] = Query(None),
     user: dict = Depends(current_user),
 ):
     return history_service.list_assessments(user['id'], page=page, size=size,
-                                            include_demo=include_demo)
+                                            include_demo=include_demo, days=days,
+                                            date=date.isoformat() if date else None)
+
+
+@router.get("/compare", summary="比较两条本人检测记录")
+def compare_assessments(first: int = Query(ge=1), second: int = Query(ge=1), user: dict = Depends(current_user)):
+    result = history_service.compare_assessments(user['id'], first, second)
+    if result is None:
+        raise _err(404, 'NOT_FOUND', '记录不存在')
+    return result
+
+
+@router.get("/spatial-compare", summary="配准两张本人历史影像并检查可比性")
+def compare_spatial(first: int = Query(ge=1), second: int = Query(ge=1), user: dict = Depends(current_user)):
+    if first == second:
+        raise _err(400, 'SAME_RECORD', '请选择两条不同的历史记录')
+    result = spatial_comparison.compare(user['id'], first, second)
+    if result is None:
+        raise _err(404, 'NOT_FOUND', '记录不存在')
+    return result
 
 
 @router.get("/{record_id}", summary="单条详情（归属校验）")
@@ -316,7 +364,23 @@ def get_assessment(record_id: int, user: dict = Depends(current_user)):
     if data is None:
         # 不区分"不存在"与"不是你的"，避免泄露记录是否存在
         raise _err(404, 'NOT_FOUND', '记录不存在')
+    reanalysis = svc.saved_photo_reanalysis(data)
+    if reanalysis is not None:
+        data['reanalysis'] = reanalysis
     return data
+
+
+@router.post("/{record_id}/reanalyze", summary="用本人旧版单张报告的原图生成新版评分")
+def reanalyze_assessment(record_id: int, user: dict = Depends(current_user)):
+    try:
+        result = svc.reanalyze_saved_photo(record_id, user['id'])
+    except svc.SavedPhotoUnavailableError as error:
+        raise _err(409, error.code, str(error)) from error
+    except (svc.DecodeError, svc.NoFaceError, svc.MultipleFacesError, svc.RegionTooSmallError) as error:
+        raise _err(422, error.code, str(error)) from error
+    if result is None:
+        raise _err(404, 'NOT_FOUND', '记录不存在')
+    return result
 
 
 @router.get("/{record_id}/image", summary="原始图片（归属校验）")

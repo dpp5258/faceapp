@@ -64,10 +64,16 @@
   function isLoggedIn() { return !!state.token; }
 
   function setSession(token, user) {
+    // 切换账号后不能继续复用上一账号的照片缓存。
+    if (state.token !== token && imageCache) {
+      Object.keys(imageCache).forEach(function (id) { URL.revokeObjectURL(imageCache[id]); });
+      imageCache = {};
+    }
     state.token = token || '';
     state.user = user || null;
     safeSet(sessionStorage, TOKEN_KEY, state.token || null);
     safeSet(sessionStorage, USER_KEY, state.user ? JSON.stringify(state.user) : null);
+    window.dispatchEvent(new Event('account-changed'));
   }
 
   function clearSession() { setSession('', null); }
@@ -89,13 +95,14 @@
       headers: headers,
       body: options.body
     }).then(function (res) {
-      if (res.status === 401) clearSession();
+      if (res.status === 401 && path !== '/api/user/login' && path !== '/api/user/password') clearSession();
       if (!res.ok) {
         return res.text().then(function (text) {
           var detail = null;
           try { detail = JSON.parse(text).detail; } catch (e) { detail = null; }
           if (typeof detail === 'string') detail = { code: 'ERROR', message: detail };
           var code = (detail && detail.code) || ('HTTP_' + res.status);
+          if (res.status === 401 && code === 'UNAUTHORIZED') clearSession();
           var msg = (detail && detail.message) || ('请求失败（HTTP ' + res.status + '）');
           throw new ApiError(res.status, code, msg);
         });
@@ -124,10 +131,38 @@
 
   function logout() {
     var token = state.token;
+    // 先发出带原令牌的请求，再清本地会话，否则服务端无法注销。
+    var pending = token ? request('/api/user/logout', { method: 'POST' }) : Promise.resolve({ ok: true });
     clearSession();
-    if (!token) return Promise.resolve({ ok: true });
-    // 尽力通知后端撤销；失败也不影响本地已登出
-    return request('/api/user/logout', { method: 'POST' }).catch(function () { return { ok: false }; });
+    return pending.catch(function () { return { ok: false }; });
+  }
+
+  function register(username, password) {
+    return request('/api/user/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username, password: password })
+    }).then(function (r) { setSession(r.data.token, r.data.user); return r.data; });
+  }
+
+  function profile() {
+    return request('/api/user/profile').then(function (r) {
+      setSession(state.token, r.data.user);
+      return r.data;
+    });
+  }
+
+  function updateUsername(username) {
+    return request('/api/user/profile', {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: username })
+    }).then(function (r) { setSession(state.token, r.data.user); return r.data; });
+  }
+
+  function changePassword(oldPassword, newPassword) {
+    return request('/api/user/password', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ old_password: oldPassword, new_password: newPassword })
+    }).then(function (r) { setSession(r.data.token, state.user); return r.data; });
   }
 
   /**
@@ -140,30 +175,43 @@
     opts = opts || {};
     var fd = new FormData();
     fd.append('image', file, file.name || 'photo.jpg');
-    fd.append('gender', opts.gender === 'male' ? 'male' : 'female');
+    if (opts.gender) fd.append('gender', opts.gender);
     fd.append('source', opts.source === 'mobile' ? 'mobile' : 'pc');
     return request('/api/assessments', {
       method: 'POST',
       body: fd,
-      headers: { 'Idempotency-Key': uuid() }
+      headers: { 'Idempotency-Key': opts.key || uuid() }
     }).then(function (r) {
       return { data: r.data, processTime: r.headers.get('X-Process-Time') || '' };
     });
   }
 
-  /** 我的历史记录（分页）。 */
-  function history(page, size) {
-    var q = '/api/assessments?page=' + (page || 1) + '&size=' + (size || 20);
-    return request(q).then(function (r) { return r.data; });
+  function burst(files, opts) {
+    var fd = new FormData();
+    files.forEach(function (file) { fd.append('images', file, file.name); });
+    fd.append('source', opts.source);
+    return request('/api/assessments/burst', {
+      method: 'POST', body: fd, headers: { 'Idempotency-Key': opts.key || uuid() }
+    }).then(function (r) { return { data: r.data }; });
   }
 
-  function trend(version) {
-    var query = version ? '?algorithm_version=' + encodeURIComponent(version) : '';
-    return request('/api/trend' + query).then(function (r) { return r.data; });
+  /** 我的历史记录（分页）。 */
+  function history(page, size, days, date) {
+    var query = new URLSearchParams({page: page || 1, size: size || 20});
+    if (days) query.set('days', days);
+    if (date) query.set('date', date);
+    return request('/api/assessments?' + query).then(function (r) { return r.data; });
+  }
+
+  function trend(version, days) {
+    var query = new URLSearchParams();
+    if (version) query.set('algorithm_version', version);
+    if (days) query.set('days', days);
+    return request('/api/trend?' + query).then(function (r) { return r.data; });
   }
 
   function assessment(recordId) {
-    return request('/api/assessments/' + recordId).then(function (r) { return r.data; });
+    return request('/api/assessments/' + encodeURIComponent(recordId)).then(function (r) { return r.data; });
   }
 
   /** 解析一个 SSE 事件块 → {event, data}；心跳注释行（`: ping`）返回 null。 */
@@ -245,7 +293,7 @@
   }
 
   function reportUrl(recordId) {
-    return '/web/analysis.html?record=' + encodeURIComponent(recordId);
+    return '/web/report/?id=' + encodeURIComponent(recordId);
   }
 
   /**
@@ -257,14 +305,18 @@
     var path = '/api/assessments/' + recordId + (kind ? '/visuals/' + kind : '/image');
     if (imageCache[path]) return Promise.resolve(imageCache[path]);
     if (!state.base) return Promise.reject(new ApiError(0, 'NO_BASE', '没有可用的后端地址'));
-    var headers = state.token ? { Authorization: 'Bearer ' + state.token } : {};
+    var token = state.token;
+    var headers = token ? { Authorization: 'Bearer ' + token } : {};
     return fetch(state.base + path, { headers: headers })
       .then(function (res) {
+        if (res.status === 401 && state.token === token) clearSession();
         if (!res.ok) throw new ApiError(res.status, 'IMAGE_FAIL',
           '报告图片加载失败（HTTP ' + res.status + '）');
         return res.blob();
       })
       .then(function (blob) {
+        if (state.token !== token) throw new ApiError(401, 'UNAUTHORIZED', '请重新登录。');
+        if (imageCache[path]) return imageCache[path];
         var url = URL.createObjectURL(blob);
         imageCache[path] = url;
         return url;
@@ -276,7 +328,7 @@
     // 鉴权（auth_service.AuthError + auth 路由）
     UNAUTHORIZED: '登录已过期，请重新登录。',
     MISSING_CREDENTIALS: '请输入用户名和密码。',
-    USER_NOT_FOUND: '账号不存在。',
+    USER_NOT_FOUND: '账号不存在，请先注册，或检查用户名是否正确。',
     BAD_PASSWORD: '密码错误。',
     ACCOUNT_DISABLED: '账号已被禁用，请联系管理员。',
     ACCOUNT_NOT_APPROVED: '账号尚未通过审核。',
@@ -293,7 +345,7 @@
     // 上传校验（assessment 路由）
     BAD_EXT: '只支持 JPG / PNG / WebP。',
     EMPTY_FILE: '文件是空的。',
-    IMAGE_TOO_LARGE: '图片体积超过上限（8 MB）。',
+    IMAGE_TOO_LARGE: '图片体积超过上传上限。',
     IMAGE_TOO_LARGE_DIM: '图片像素过大（长边上限 8000）。',
     NO_IMAGES: '至少需要一张图片。',
     TOO_MANY_IMAGES: '一次最多 8 帧。',
@@ -322,13 +374,44 @@
     getUser: getUser,
     isLoggedIn: isLoggedIn,
     login: login,
+    register: register,
+    profile: profile,
+    updateUsername: updateUsername,
+    changePassword: changePassword,
     logout: logout,
     assess: assess,
+    burst: burst,
+    photoQuality: function (file) {
+      var form = new FormData();
+      form.append('image', file, file.name);
+      return request('/api/assessments/quality', { method: 'POST', body: form }).then(function (r) { return r.data; });
+    },
     history: history,
     trend: trend,
     assessment: assessment,
+    reanalyze: function (id) {
+      return request('/api/assessments/' + encodeURIComponent(id) + '/reanalyze', { method: 'POST' })
+        .then(function (r) { return r.data; });
+    },
     generateAdvice: generateAdvice,
     reportUrl: reportUrl,
+    removeAssessment: function (id) { return request('/api/assessments/' + encodeURIComponent(id), { method: 'DELETE' }); },
+    compare: function (first, second) { return request('/api/assessments/compare?' + new URLSearchParams({
+      first: first, second: second
+    })).then(function (r) { return r.data; }); },
+    spatialCompare: function (first, second) { return request('/api/assessments/spatial-compare?' + new URLSearchParams({
+      first: first, second: second
+    })).then(function (r) { return r.data; }); },
+    exportData: function () { return request('/api/export').then(function (r) { return r.data; }); },
+    care: function (page, size) { return request('/api/user/care?' + new URLSearchParams({
+      page: page || 1, size: size || 20
+    })).then(function (r) { return r.data; }); },
+    saveSkin: function (data) { return request('/api/user/care/profile', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+    }).then(function (r) { return r.data; }); },
+    addCareEntry: function (data) { return request('/api/user/care/diary', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+    }).then(function (r) { return r.data; }); },
     imageUrl: imageUrl,
     friendly: friendly,
     uuid: uuid

@@ -125,17 +125,28 @@ def client():
     return TestClient(app)
 
 
+@pytest.mark.parametrize('path', ['/web/report/?id=5', '/web/platform/platform.css?v=20261215-1'])
+def test_platform_files_revalidate_before_reuse(client, path):
+    response = client.get(path)
+    assert response.status_code == 200
+    assert response.headers['cache-control'] == 'no-cache'
+
+    cached = client.get(path, headers={'If-None-Match': response.headers['etag']})
+    assert cached.status_code == 304
+    assert cached.headers['cache-control'] == 'no-cache'
+
+
 def test_landing_page_links_to_web(client, monkeypatch):
     from backend import qr
     monkeypatch.setattr(qr, 'current_host', lambda: '192.168.1.5')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['192.168.1.5'])
 
-    r = client.get('/')
+    r = client.get('/connect/')
     assert r.status_code == 200
     assert r.headers['content-type'].startswith('text/html')
     body = r.text
     assert 'href="/web/"' in body
-    assert '打开肌肤小岛（网页版）' in body
+    assert '打开 SkinScope' in body
     # 地址仍然显示，手输也能用
     assert '192.168.1.5:8000' in body
     assert 'http://192.168.1.5:8000/web/' in body
@@ -147,7 +158,7 @@ def test_landing_page_has_no_dead_deep_link(client, monkeypatch):
     monkeypatch.setattr(qr, 'current_host', lambda: '192.168.1.5')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['192.168.1.5'])
 
-    body = client.get('/').text
+    body = client.get('/connect/').text
     assert 'faceapp://' not in body
     assert '在 App 中打开' not in body
 
@@ -157,24 +168,20 @@ def test_landing_page_warns_for_public_host(client, monkeypatch):
     monkeypatch.setattr(qr, 'current_host', lambda: '8.8.8.8')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['8.8.8.8'])
 
-    body = client.get('/').text
+    body = client.get('/connect/').text
     assert '可能连不上' in body
     # 连不上也不能把按钮藏掉：手动地址照样给
     assert '8.8.8.8:8000' in body
 
 
-def test_root_is_html_not_json(client):
-    """`backend/main.py` 里曾同时定义了两个 `@app.get("/")`，
-    后注册的那个（返回 JSON）按 FastAPI 的匹配顺序永远不可达。
-    这里守住「/ 是给人看的落地页」这件事，防止有人再把 JSON 版加回来。
-    """
-    r = client.get('/')
-    assert r.headers['content-type'].startswith('text/html')
-    assert '<!doctype html' in r.text.lower()
-    # 机器可读的连接信息应该去 /api/connection
-    r2 = client.get('/api/connection')
-    assert r2.status_code == 200
-    assert 'web_url' in r2.json()
+def test_root_opens_platform_home(client):
+    entry = client.get('/', follow_redirects=False)
+    assert entry.status_code == 307
+    assert entry.headers['location'] == '/web/'
+    home = client.get('/')
+    assert home.headers['content-type'].startswith('text/html')
+    assert 'data-page="home"' in home.text
+    assert 'data-page="detect"' in client.get('/web/detect/').text
 
 
 # ══════════════════════════════════════════════════════════

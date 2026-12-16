@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#dedede">
+  <title>个人中心 · SkinScope</title>
+  <script src="../platform/theme.js?v=20261216-light"></script>
+  <link rel="stylesheet" href="../platform/platform.css?v=20261216-glass">
+  <link rel="stylesheet" href="./account.css?v=20261216-glass">
+  <script defer src="../detect/api.js"></script>
+  <script defer src="../platform/platform.js?v=20261216-glass"></script>
+  <script defer src="./account.js?v=20261215-2"></script>
+</head>
+<body data-page="account">
+  <header data-platform-header></header>
+  <main class="page-shell account-page">
+    <h1 class="settings-page-title">个人中心</h1>
+    <section class="card glass" aria-label="账号管理">
+      <p id="loading" role="status">正在读取账号…</p>
+      <div id="auth" hidden>
+        <div class="auth-brand"><img src="../assets/brand/skinscope-monochrome.svg" width="42" height="42" alt=""><div><strong>SkinScope</strong><p>智能肌肤分析与管理平台</p></div></div>
+        <nav class="tabs segmented" aria-label="登录或注册">
+          <button type="button" id="login-tab" aria-pressed="true">登录</button>
+          <button type="button" id="register-tab" aria-pressed="false">注册新账号</button>
+        </nav>
+        <h2 id="auth-title">登录 SkinScope</h2>
+        <p class="muted" id="auth-description">使用已注册的用户名和密码登录。</p>
+        <form id="auth-form">
+          <fieldset>
+            <label for="username">用户名</label>
+            <input class="field" id="username" name="username" autocomplete="username" maxlength="32" required>
+            <p class="hint" id="username-hint">请输入你的账号名。</p>
+            <label for="password">密码</label>
+            <input class="field" id="password" name="password" type="password" autocomplete="current-password" maxlength="64" required>
+            <div id="confirm-field" hidden>
+              <label for="confirm">确认密码</label>
+              <input class="field" id="confirm" name="confirm" type="password" autocomplete="new-password" maxlength="20">
+            </div>
+            <p class="message" id="auth-message" role="status"></p>
+            <button class="button primary full-width" type="submit" id="auth-submit">登录</button>
+          </fieldset>
+        </form>
+        <button type="button" class="text-button" id="switch-mode">没有账号？注册一个</button>
+      </div>
+      <div id="member" hidden>
+        <header class="member-heading"><span class="account-avatar" aria-hidden="true" id="account-avatar"></span><div><h2 id="member-name"></h2><p class="muted">账户设置</p></div></header>
+        <p class="message" id="member-message" role="status"></p>
+        <div class="settings-layout">
+          <nav class="segmented settings-nav" aria-label="个人设置">
+            <button type="button" data-setting="account" aria-pressed="true">账户信息</button><button type="button" data-setting="profile" aria-pressed="false">肌肤档案</button><button type="button" data-setting="security" aria-pressed="false">账号安全</button><button type="button" data-setting="privacy" aria-pressed="false">隐私与数据</button>
+          </nav>
+          <section class="settings-panel" data-setting-panel="account" aria-label="账户信息">
+            <h3>账户信息</h3>
+            <form id="name-form"><fieldset>
+              <label for="new-username">新用户名</label>
+              <input class="field" id="new-username" name="username" minlength="2" maxlength="20" autocomplete="username" required>
+              <p class="hint">2–20 个字符；修改后用新用户名登录。</p>
+              <p class="message" id="name-message" role="status"></p>
+              <button class="button small" type="submit">保存用户名</button>
+            </fieldset></form>
+          </section>
+          <section class="settings-panel" data-setting-panel="profile" aria-label="肌肤档案" hidden>
+            <h3>肌肤档案</h3><form id="skin-profile"><fieldset>
+              <label for="skin-type">自述肤质</label>
+              <select class="field" id="skin-type"><option value="">未填写</option><option>不确定</option><option>干性</option><option>油性</option><option>混合性</option><option>中性</option></select>
+              <fieldset class="profile-concerns"><legend>关注方向</legend><div id="profile-concerns"></div></fieldset>
+              <p class="message" id="profile-message" role="status"></p>
+              <button class="button primary" type="submit">保存肌肤档案</button>
+            </fieldset></form>
+          </section>
+          <section class="settings-panel" data-setting-panel="privacy" aria-label="隐私与个人数据" hidden>
+            <h3>隐私与数据</h3>
+            <p>检测报告、原图、肌肤档案和护理日记按账号保存。你可以在肌肤记录中删除检测报告及原图。</p>
+            <div class="account-data"><a class="button small" href="../records/">管理检测记录</a><button class="button small" id="export-data" type="button">导出个人数据</button></div>
+            <p class="message" id="export-message" role="status"></p>
+          </section>
+          <section class="settings-panel" data-setting-panel="security" aria-label="账号安全" hidden>
+            <h3>账号安全</h3>
+            <form id="password-form"><fieldset>
+              <input id="password-username" name="username" autocomplete="username" hidden>
+              <label for="old-password">当前密码</label>
+              <input class="field" id="old-password" type="password" autocomplete="current-password" required maxlength="64">
+              <label for="new-password">新密码</label>
+              <input class="field" id="new-password" type="password" autocomplete="new-password" minlength="6" maxlength="20" required>
+              <label for="new-confirm">确认新密码</label>
+              <input class="field" id="new-confirm" type="password" autocomplete="new-password" minlength="6" maxlength="20" required>
+              <p class="hint">6–20 位。修改后其他设备需要重新登录。</p>
+              <p class="message" id="password-message" role="status"></p>
+              <button class="button small" type="submit">保存新密码</button>
+            </fieldset></form>
+          </section>
+        </div>
+        <button class="text-button logout" type="button" id="logout">退出登录</button>
+      </div>
+      <p class="footnote">本设备在当前标签页保留登录状态。</p>
+    </section>
+  </main>
+
+</body>
+</html>
+

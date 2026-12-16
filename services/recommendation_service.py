@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+from features.skin_analysis.config import REGION_NAMES_CN
+
 # 分档：按 0~100 分数切三档（与锚点映射后的分布匹配）
 LEVELS = (
     (70, 'good', '状态良好'),
@@ -38,9 +40,9 @@ ADVICE = {
         'poor': '毛孔粗大明显：注意控油与屏障修护并重，避免频繁使用磨砂类产品。',
     },
     'redness_score': {
-        'good': '泛红不明显，屏障状态较好。',
-        'fair': '有轻度泛红：减少热水洗脸与刺激性护肤品，加强保湿与屏障修护。',
-        'poor': '泛红显著：优先修护屏障（神经酰胺、泛醇），暂停酸类/高浓度活性成分，必要时就医。',
+        'good': '照片的相对红度统计未提示明显差异，可结合日常感受观察。',
+        'fair': '照片有相对红度差异，可记录可见泛红并避免明显不适的清洁方式。',
+        'poor': '照片的相对红度差异较明显。建议用均匀光照复查，持续不适时可咨询专业人员。',
     },
     'uniform_score': {
         'good': '肤色均匀度良好。',
@@ -48,11 +50,6 @@ ADVICE = {
         'poor': '肤色不均较明显：严格防晒 + 逐步引入提亮成分（VC/烟酰胺），避免同时叠加多种活性。',
     },
 }
-
-# 区域差异提示
-REGION_CN = {'forehead': '额头', 'right_cheek': '右脸颊',
-             'left_cheek': '左脸颊', 'chin': '下巴'}
-
 
 def _level(score) -> str:
     if score is None:
@@ -105,7 +102,7 @@ def rule_based(metrics: dict, regions: dict | None = None) -> dict:
                 continue
             if total < 50:
                 region_notes.append(
-                    f'{REGION_CN.get(name, name)}区域综合偏低（{total}），该区域可单独加强护理。')
+                    f'{REGION_NAMES_CN.get(name, name)}区域综合偏低（{total}），该区域可单独加强护理。')
 
     # 皮肤类型粗判（基于区域差异，不是医学结论）
     skin_type = '状态均匀'
@@ -116,7 +113,9 @@ def rule_based(metrics: dict, regions: dict | None = None) -> dict:
             hi = max(valid, key=valid.get)
             lo = min(valid, key=valid.get)
             if valid[hi] - valid[lo] >= 10:
-                skin_type = f'分区差异较明显（{REGION_CN.get(hi, hi)}优于{REGION_CN.get(lo, lo)}）'
+                high = REGION_NAMES_CN.get(hi, hi)
+                low = REGION_NAMES_CN.get(lo, lo)
+                skin_type = f'分区差异较明显（{high}优于{low}）'
 
     return {
         'source': 'rule',
@@ -149,10 +148,38 @@ def _render_detail(suggestions: list, region_notes: list) -> str:
     return '\n'.join(lines)
 
 
+def evidence_rule(context):
+    """Recommendations tied to measurements and user reports, with no inferred physiology."""
+    photo = context['photo']
+    profile = context['profile']
+    lines = ['### 观察依据']
+    if 'acne' in photo:
+        lines.append(f"- 照片检出 {photo['acne']['count']} 处疑似候选，建议避免抠挤并用同条件照片复查。")
+    if 'redness' in photo:
+        lines.append(f"- 相对高红度占有效皮肤的 {photo['redness']['area_percent']}%。可记录何时出现可见泛红和肌肤感受。")
+    if not any(key in photo for key in ('acne', 'redness')):
+        lines.append('- 这张照片的候选点或红度依据不足。建议摘下眼镜并在均匀光照下重拍。')
+    if profile.get('skin_type'):
+        lines.append(f"- 你自述为{profile['skin_type']}肤质。护理选择可结合实际使用感。")
+    if profile.get('concerns'):
+        lines.append('- 你关注：' + '、'.join(profile['concerns']) + '。建议逐项记录产品与感受。')
+    feelings = context.get('feelings') or []
+    if feelings:
+        lines.append('- 最近护理日记记录：' + '、'.join(feelings) + '。')
+    history = context.get('history') or {}
+    if history.get('high_redness_pct'):
+        before, after = history['high_redness_pct']
+        lines.append(f'- 与前次配准后的共同有效区域相对高红度面积为 {before}% → {after}%。可在一致拍摄条件下复查。')
+    lines.extend(['### 日常护理', '- 以温和清洁、保湿和日间防晒为基础。一次只调整一项护理习惯，便于观察。',
+                  '- 若持续出现不适或可见表现加重，建议咨询皮肤科专业人员。'])
+    return {'source': 'rule', 'core_summary': '结合高清影像和自述信息的护理参考',
+            'skin_type': '', 'detail': '\n'.join(lines), 'truncated': False}
+
+
 def ai_suggest(skin_data: dict, api_key: str | None = None,
                metrics: dict | None = None, regions: dict | None = None,
                model: str | None = None, provider: str | None = None,
-               base_url: str | None = None, on_chunk=None) -> dict:
+               base_url: str | None = None, on_chunk=None, evidence=None) -> dict:
     """在线 AI 建议；任何失败都自动回退规则模式（绝不返回空建议）。
 
     Args:
@@ -207,10 +234,10 @@ def ai_suggest(skin_data: dict, api_key: str | None = None,
             }
         except Exception as e:                        # noqa: BLE001
             print(f'[recommendation] AI 建议失败，回退规则模式: {e}', flush=True)
-            fallback = rule_based(metrics or {}, regions)
+            fallback = evidence_rule(evidence) if evidence is not None else rule_based(metrics or {}, regions)
             fallback['ai_error'] = str(e)
             fallback['truncated'] = False
             return fallback
-    fallback = rule_based(metrics or {}, regions)
+    fallback = evidence_rule(evidence) if evidence is not None else rule_based(metrics or {}, regions)
     fallback['truncated'] = False
     return fallback

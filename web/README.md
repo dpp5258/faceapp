@@ -1,66 +1,50 @@
-# 肌肤小岛 · Web 前端
+# SkinScope · 智能肌肤分析与管理平台
 
-低多边形童话小岛、可探索的 3D 医院与肌肤观察界面。使用 HTML、CSS、原生 JavaScript 和 Three.js r128；第三方渲染组件已随项目保存，可以离线使用。
+皮肤检测与长期护理记录平台，包含 Three.js 小岛、医院、小游戏和动画工作室。业务页面使用原生 HTML、CSS、JavaScript 和系统字体，无需 npm 或外部 CDN。
 
-**皮肤检测已接上真实后端**（FastAPI + MediaPipe），不是演示假数据。
-
-## 打开方式
-
-### 推荐：由后端托管（同源，手机也能用）
+## 启动与构建
 
 ```bash
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
-```
-
-然后浏览器打开：
-
-```
-http://127.0.0.1:8000/web/           # 本机
-http://<电脑局域网IP>:8000/web/       # 手机/其他设备
-```
-
-后端在 `backend/main.py` 里把本目录挂到了 `/web`。**必须这样访问**：页面里的
-`fetch('/api/...')` 是同源请求，而本服务没有 CORS 中间件——用
-`python -m http.server` 另起端口打开会被浏览器拦下。
-
-### 修改后重新构建
-
-```bash
 python web/build.py
 ```
 
-构建只用 Python 标准库，不需要 npm，不联网。`index.html` 随代码提交，
-`scene.html` 是中间产物（已 gitignore）。刷新浏览器即可看到改动，后端不用重启。
+打开 `http://127.0.0.1:8000/` 进入首页，`/web/` 也可直接打开。手机使用同一局域网的电脑 IP，连接诊断信息在 `/connect/`。页面由 FastAPI 同源托管，不能通过另一端口的静态服务器直接调用 API。修改独立 CSS/JS 后刷新即可；修改首页 HTML 或小岛源文件后运行构建。
 
-## 当前功能
+构建将 `landing.html` 复制为 `index.html`，将 Three.js 场景与岛屿模块组装为 `island.html`。两个成品均随代码提交，`scene.html` 是忽略的中间产物。不需要重启后端。
 
-| 区域 | 状态 |
+## 页面与流程
+
+| 地址 | 用途 |
 |---|---|
-| 小岛 | 拖动旋转、滚轮缩放、双指缩放、海浪、阳光、气球、动物动画 |
-| 首页 | 自述肤质、关注方向、护理日记、肌肤档案、最近检测计数 |
-| **医院（检测）** | 登录 → 选照片 → 上传 → 分析报告 → 我的记录与皮肤趋势 |
-| 岛民动画工作室 | 摄像头驱动 3D 岛民，支持换角色回放和导出 3 秒循环 GIF |
-| 摊位 | 吃苹果小游戏（仍是原型，见下） |
+| `/web/` | 最近检测、肌肤趋势提示和日常护理入口 |
+| `/web/account/` | 登录、肌肤档案、账户安全和个人数据导出 |
+| `/web/detect/` | 上传照片、摄像头连拍、质量检查和检测 |
+| `/web/report/?id=编号` | 原图、分区评分、疑似点位、泛红、纹理、亮度差异和护理建议 |
+| `/web/analysis.html?record=编号` | 旧报告链接，自动转到统一报告 |
+| `/web/records/` | 时间筛选、同口径趋势、双报告对比和按日期组织的护理日记 |
+| `/web/care/?view=diary`、`/web/care/?view=profile` | 旧地址，跳转到肌肤记录或个人中心 |
+| `/web/island.html` | 3D 小岛和医院，提供检测与记录的场景入口 |
+| `/web/studio/` | 摄像头驱动岛民动画、角色切换与 GIF 导出 |
 
-### 检测流程（已接后端）
+首页 → 检测 → 未登录时进入个人中心 → 检测 → 独立报告 → 历史记录。小岛的检测按钮和医院检测台也进入完整检测页。旧的 `/web/?view=detect` 打开首页，`/web/?view=records` 仍可打开肌肤记录。
 
-1. **登录**：`POST /api/user/login` → 令牌存 `sessionStorage`（关标签页即失效）
-2. **上传**：`POST /api/assessments`（JPG / PNG / WebP，最大 8 MB，带 `Idempotency-Key`）。原图保存在服务端，可从历史查看，删除记录时一并清理。
-3. **报告**：综合分、四项指标条、四个区域、拍摄质量检查、算法版本与耗时
-4. **原图**：`GET /api/assessments/{id}/image` —— 需 Bearer 头，所以是 fetch 成 blob 再显示，不能直接 `<img src>`
-5. **记录**：`GET /api/assessments` 分页列表，带缩略图和报告入口。
-6. **趋势**：`GET /api/trend` 默认使用最新合格记录的口径，可按算法版本切换；每张图只使用同口径记录，至少三条才显示折线。
+账号令牌保存在 `sessionStorage`。关闭标签页后需要重新登录，服务器记录按账号隔离。使用 `from=clinic` 或 `from=island` 保留场景返回入口。
 
-`gender` 与 `source`（`pc` / `mobile`）都会写进记录，其中 `capture_source` 是趋势曲线的分组口径之一。
+## 接口与数据约定
 
-## 岛民动画工作室
+- `POST /api/user/register`、`/api/user/login`：账号入口。
+- `POST /api/assessments` 与 `/api/assessments/burst` 分别接受单张照片和连拍帧。连拍的可视化及质量提示来自代表帧，评分来自有效帧汇总。
+- `POST /api/assessments/quality` 返回清晰度、曝光及可用的姿态检查，不存储原图或创建报告。
+- `GET /api/assessments/{id}`：完整报告。全脸字段为 `redness_score` / `uniform_score`，分区字段为 `red_score` / `even_score`。
+- `GET /api/assessments/{id}/image`：受保护原图，以带 Bearer 的 fetch 获取 blob。
+- `GET /api/assessments` 支持分页和时间筛选。`GET /api/assessments/compare` 校验两条记录归属及检测口径。
+- `GET /api/trend` 默认使用最新合格记录的口径，支持通过 `algorithm_version` 选择版本。至少有三条同口径记录才显示折线。
+- 详细分析从 `POST /api/assessments/{id}/ai` 流式读取护肤建议。
 
-从岛上的工作室入口进入。用本机 localhost / 127.0.0.1 或 HTTPS 打开后，允许摄像头访问，正对镜头完成校准。眨眼、挑眉、张嘴、歪头和转头会驱动 Three.js 里的 3D 岛民。录制只保留当前页面里的动作数据，相机画面在浏览器内处理。MediaPipe Tasks Vision 0.10.32 随页面提供，模型由 FastAPI 从已有的模型文件提供。
+- `/api/user/care` 提供护理日记和肌肤档案。新环境由建表脚本初始化，旧环境在首次写入时增量建表。
 
-在舞台下方选择布丁熊、橘猫、垂耳兔、海獭、雪鸮、阿澈或小岚。同一段录制可以换角色反复回放。工作室会按录下的挑眉、张嘴、微笑和单眼眨动来推荐台词，台词可以手动编辑或清空。选择「生成 GIF」预览方形动图，再下载到本机。导出在浏览器完成，GIF 使用随项目提供的 gifenc 1.0.3 编码。
-
-## 仍是原型的部分
-- **吃苹果小游戏**：弹窗里点 5 下过关，没有计时/难度/真实分数。
+旧记录里缺失的图像分析和质量检查会在报告中标明。`quality_flag=ok` 表示该评分版本的分区指标完整。报告详情及图像接口校验记录归属。
 
 > 原先的「面相分析小摊」入口已在 2026-12 改建为「岛民动画工作室」。
 > 面相解读本身仍未实现，需求见课程文档 `01 需求分析` 的 FR-06。
@@ -69,31 +53,28 @@ python web/build.py
 
 | 文件 | 用途 |
 |---|---|
-| `base-scene.html`、`enhance.py`、`build.py` | 场景模板与组装（`enhance.py` 用字符串注入拼装） |
-| `skin-home.js` / `.css` | 首页、肌肤档案、护理日记 |
-| `districts.js` / `.css` | 岛上建筑、摊位与苹果小游戏 |
-| `studio/` | 独立的动画工作室、岛民绘制与相机追踪 |
-| `nature.js`、`atmosphere.js`、`ocean.js` | 花园、动物、天空与海水 |
+| `landing.html`、`platform/landing.css`、`platform/landing.js` | 网站介绍首页、护肤主题人像 |
+| `platform/platform.css`、`platform/platform.js` | 共享字体、配色、控件、可折叠导航和页脚 |
+| `account/` | 账号管理和登录注册 |
+| `detect/index.html`、`workspace.css`、`workspace.js` | 完整检测工作台 |
+| `detect/api.js` | 共享接口与会话管理 |
+| `report/`、`detect/analysis.js`、`detect/report-raster.js` | 三栏报告工作区、分区交互和影像缩放 |
+| `records/`、`account/` | 检测历史、护理日记、账号设置和肌肤档案 |
+| `base-scene.html`、`enhance.py`、`build.py` | 动画小岛场景与组装 |
+| `skin-home.js` / `.css` | 岛屿界面和业务页面跳转 |
+| `districts.js` / `.css` | 建筑入口和苹果小游戏 |
 | `interior.js` / `.css`、`staff.js` | 三维诊室与动物医护 |
-| `hospital.js` / `.css` | 医院面板与检测流程编排 |
-| **`detect/api.js`** | **后端接口层**（登录/检测/历史/原图/错误码中文映射） |
-| **`detect/report.js`** | **报告渲染**（分数、指标条、区域卡、质量检查） |
-| **`detect/detect.css`** | **报告与登录区样式** |
-| `glass.css` | 玻璃材质及公共界面样式 |
-| `three.min.js` | Three.js r128，本地依赖，保留原始 MIT 许可声明 |
+| `nature.js`、`atmosphere.js`、`ocean.js` | 花园、动物、天空和海水 |
+| `studio/` | 岛民绘制、相机追踪、GIF 导出 |
+| `three.min.js` | 本地 Three.js r128，保留 MIT 许可 |
 
-### 为什么新模块用 IIFE
+小岛模块由 `enhance.py` 拼入共享脚本作用域；新增独立模块应使用 IIFE，避免全局变量冲突。修改小岛请改源文件后构建，不要直接修改生成的 `island.html`。
 
-`enhance.py` 把所有模块拼进同一个 `<script>`，**它们共享一个全局作用域**
-（`root`、`districtDialog`、`mesh()` 等被 4~6 个文件共用）。`detect/` 下的两个文件
-用 IIFE 包住，只往 `window.SkinIsland` 挂一个入口，避免和别人的变量互相踩。
+## 动画工作室
 
-加新模块请在 `enhance.py` 末尾按同样方式注入，岛上各建筑的入口在 `districts.js`。
+在 localhost、127.0.0.1 或 HTTPS 下允许摄像头，完成正脸校准后，眨眼、挑眉、张嘴和转头会驱动 3D 岛民。录制仅保留页面内动作数据，相机画面在浏览器内处理。支持角色切换、台词编辑、3 秒循环 GIF 导出。MediaPipe Tasks Vision 和 gifenc 均使用项目内依赖。
 
-## 已知限制
+## 当前边界
 
-- `index.html` 是 700 KB 单文件（Three.js 内联），改一行都会产生整文件 diff。
-  要改这个行为得把 `three.min.js` 改成外链，需要同步改 `enhance.py`。
-- 没有做 AI 护肤建议（后端有 SSE 接口，但 `EventSource` 不能带 Bearer 头，要改成 fetch 流式读取）。
-
-后续接口对接应遵循仓库 `CONTRIBUTING.md`，检测算法与业务仍由现有后端负责。
+- 摄像头需要 localhost、127.0.0.1 或 HTTPS。质量检查由用户主动发起，使用现有清晰度、曝光和姿态算法。遮挡由用户参照拍摄提示检查。
+- `cv-1.7.0` 起，鼻部同时显示在报告分区评分和记录对比中，占全脸评分的 10%。旧版报告的鼻部评分显示为「—」。趋势按评分版本和拍摄口径分组。泛红图会排除唇眼区域，眼镜和头发仍可能干扰观察。

@@ -5,9 +5,7 @@ import numpy as np
 
 from .analyzer import white_balance
 from .config import MIN_REGION_PIXELS
-
-
-REGIONS = {1: 'forehead', 2: 'right_cheek', 3: 'left_cheek', 4: 'chin', 5: 'nose'}
+from .config import REGION_NAMES_BY_MASK_LABEL as REGIONS
 
 
 def candidate_points(image, mask, face_width):
@@ -76,7 +74,7 @@ def _face_outline(landmarks, shape):
     return cv2.approxPolyDP(longest, 0.8, closed=True)[:, 0].tolist()
 
 
-def build(image, labels, landmarks):
+def build(image, labels, landmarks, *, include_candidates=True):
     """Build a versioned overlay, keeping valid regions with zero candidates."""
     face_width = int(np.ptp(landmarks[:, 0]))
     if face_width < 1:
@@ -92,7 +90,7 @@ def build(image, labels, landmarks):
         face_left, face_top, min(width, x + w + face_pad) - face_left,
         min(height, y + h + face_pad) - face_top,
     ]
-    balanced = white_balance(image)
+    balanced = white_balance(image) if include_candidates else None
     padding = round(face_width * 0.06)
     regions = {}
     for label, key in REGIONS.items():
@@ -107,7 +105,7 @@ def build(image, labels, landmarks):
         ]
         x, y, w, h = cv2.boundingRect(mask_image)
         window = np.s_[y:y + h, x:x + w]
-        points = candidate_points(balanced[window], mask[window], face_width)
+        points = candidate_points(balanced[window], mask[window], face_width) if include_candidates else []
         left, top = max(0, x - padding), max(0, y - padding)
         regions[key] = {
             'bounds': [left, top, min(width, x + w + padding) - left, min(height, y + h + padding) - top],

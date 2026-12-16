@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#dedede">
+  <title>皮肤检测 · SkinScope</title>
+  <script src="../platform/theme.js?v=20261216-light"></script>
+  <link rel="stylesheet" href="../platform/platform.css?v=20261216-glass">
+  <link rel="stylesheet" href="./workspace.css?v=20261216-glass">
+  <script defer src="./api.js?v=20261216-native"></script>
+  <script defer src="../platform/platform.js?v=20261216-glass"></script>
+  <script defer src="./workspace.js?v=20261216-native"></script>
+</head>
+<body data-page="detect">
+  <header data-platform-header></header>
+  <main class="page-shell capture-page">
+    <header class="page-heading capture-heading"><div><h1>皮肤检测</h1><p>正式检测请上传手机拍摄的高清正脸原照。建议摘下眼镜，使用均匀自然光。</p></div></header>
+    <section class="surface capture-workspace" aria-label="影像采集工作台">
+      <div class="capture-toolbar">
+        <div class="segmented" aria-label="采集方式">
+          <button id="upload-mode" type="button" aria-pressed="true">上传照片</button>
+          <button id="camera-mode" type="button" aria-pressed="false">辅助连拍</button>
+        </div>
+        <span id="capture-label" class="note">JPG、PNG、WebP · 最大 24 MB</span>
+      </div>
+      <div class="capture-stage" id="drop-zone">
+        <div id="upload-empty" class="capture-empty">
+          <div class="viewfinder capture-guide" aria-hidden="true"><span></span></div>
+          <h2>拖放一张正脸照片</h2>
+          <label class="button primary" for="photo-input">选择照片</label>
+        </div>
+        <input class="visually-hidden" id="photo-input" type="file" aria-label="选择照片" accept="image/jpeg,image/png,image/webp">
+        <div id="camera-empty" class="capture-empty" hidden>
+          <div class="viewfinder capture-guide" aria-hidden="true"><span></span></div>
+          <h2>让面部完整入镜</h2>
+          <button class="button primary" id="open-camera" type="button">开启摄像头</button>
+        </div>
+        <div id="camera-live" class="camera-live" hidden>
+          <video id="camera" autoplay muted playsinline aria-label="摄像头预览"></video>
+          <div class="viewfinder capture-guide" aria-hidden="true"><span></span></div>
+        </div>
+        <img id="photo-preview" alt="待检测照片预览" hidden>
+        <p class="capture-caption" id="file-caption" role="status" hidden></p>
+      </div>
+      <aside class="capture-inspector" aria-labelledby="capture-state-title">
+        <div class="capture-inspector-head">
+          <div><h2 id="capture-state-title">采集状态</h2><p id="capture-state" role="status">等待照片</p></div>
+          <span id="capture-indicator" class="capture-indicator" aria-hidden="true"></span>
+        </div>
+        <div id="burst-progress" class="burst-progress" aria-hidden="true" hidden><span></span><span></span><span></span></div>
+        <div class="capture-readout" id="capture-readout">
+          <h3>照片质量</h3>
+          <p class="note" id="quality-empty">选择照片后可以检查清晰度、曝光和面部姿态。</p>
+          <dl id="quality-findings" hidden></dl>
+        </div>
+        <div class="capture-feedback" id="capture-feedback" hidden>
+          <span class="activity-dot" aria-hidden="true"></span>
+          <p class="message" id="analysis-status" role="status"></p>
+        </div>
+        <p class="capture-privacy">质量检查使用当前照片或连拍预览帧，检查结束后不会保存照片。</p>
+      </aside>
+      <div class="capture-controls">
+        <div>
+          <button class="button small" id="retake" type="button" hidden>更换照片</button>
+          <button class="button small" id="check-photo" type="button" hidden>检查拍摄质量</button>
+          <button class="button small" id="take-burst" type="button" hidden>连拍三张</button>
+        </div>
+        <button class="button primary" id="analyze" type="button" disabled>开始检测</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

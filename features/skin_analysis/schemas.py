@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 
+from .config import REGION_WEIGHTS
+
 
 @dataclass
 class RegionResult:
@@ -44,24 +46,18 @@ class AnalysisReport:
     timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
     error: str = ""              # 非空表示整体分析失败，调用方**不得**当成有效结果入库
     failed_regions: tuple = ()   # 整区失败的区域名（区域内指标计算全部失败）
+    nose: Optional[RegionResult] = None
 
     @property
     def is_valid(self) -> bool:
-        """是否四个区域都检测成功且无整体错误"""
-        if self.error:
-            return False
-        return all([
-            self.forehead is not None,
-            self.right_cheek is not None,
-            self.left_cheek is not None,
-            self.chin is not None,
-        ])
+        """是否所有评分区域都检测成功且无整体错误。"""
+        return not self.error and len(self.valid_regions) == len(REGION_WEIGHTS)
 
     @property
     def valid_regions(self) -> list:
         """返回所有有效区域的 [(名称, RegionResult), ...]"""
         regions = []
-        for name in ['forehead', 'right_cheek', 'left_cheek', 'chin']:
+        for name in REGION_WEIGHTS:
             rr = getattr(self, name)
             if rr is not None and rr.is_valid:
                 regions.append((name, rr))
@@ -73,13 +69,7 @@ class AnalysisReport:
         保持与原始 analyze_skin() 返回格式一致
         """
         result = {}
-        region_names_cn = {
-            'forehead': 'forehead',
-            'right_cheek': 'right_cheek',
-            'left_cheek': 'left_cheek',
-            'chin': 'chin',
-        }
-        for name in ['forehead', 'right_cheek', 'left_cheek', 'chin']:
+        for name in REGION_WEIGHTS:
             rr = getattr(self, name)
             if rr is None:
                 result[name] = {"无效": "区域像素不足"}

@@ -1,0 +1,67 @@
+.records-page { max-width: 1240px; }
+.records-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 19px; }
+.records-toolbar label,.records-section-heading label { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.records-toolbar .field,.records-section-heading .field { width: auto; min-height: 34px; max-width: 145px; font-size: 12px; }
+.records-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px; }
+.records-section-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+.history-workspace { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: clamp(18px, 2.7vw, 34px); align-items: start; }
+.trend-panel { position: sticky; top: 24px; min-width: 0; padding: clamp(12px, 1.6vw, 22px); border-radius: 22px; }
+.trend-panel p { margin: 9px 0 0; }
+#trend-chart { height: 190px; padding: 10px 4px 6px; border-radius: 12px; background: var(--material-well); box-shadow: var(--well-shadow); }
+#trend-chart:empty { display: none; }
+.history-browser { min-width: 0; }
+.history-browser > .note { margin-bottom: 13px; }
+.record-day { position: relative; padding: 0 0 16px 16px; }
+.record-day::before { content: ""; position: absolute; left: 1px; top: 13px; bottom: -6px; width: 1px; background: linear-gradient(#666, #383838); }
+.record-day:last-child::before { bottom: 4px; background: linear-gradient(#666, #292929 78%, transparent); }
+.record-date { position: relative; margin: 0 0 8px; color: var(--secondary-ink); font-size: 13px; font-variant-numeric: tabular-nums; }
+.record-date::before { content: ""; position: absolute; left: -18px; top: 5px; width: 7px; height: 7px; background: #aaa; border: 2px solid var(--obsidian); border-radius: 50%; box-shadow: 0 0 0 1px #6c6c6c; }
+.record-day-items { display: grid; gap: 7px; }
+.record-row { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 9px; min-width: 0; padding: 7px 9px 7px 11px; border: 1px solid var(--surface-edge); border-radius: 14px; background: var(--material-panel); box-shadow: var(--control-shadow); backdrop-filter: var(--control-blur); }
+.record-row:has(> input:checked) { border-color: color-mix(in srgb, var(--series-total) 60%, transparent); }
+.record-row:has(.record-menu[open]) { position: relative; z-index: 1; }
+.record-main { display: grid; grid-template-columns: 110px minmax(0,1fr); align-items: center; gap: 12px; min-width: 0; border-radius: 9px; }
+.record-main:hover .record-info { color: var(--ink); }
+.record-thumb { position: relative; width: 110px; height: 84px; display: grid; place-items: center; overflow: hidden; border-radius: 9px; background: var(--material-well); box-shadow: var(--well-shadow); }
+.record-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 51%; transition: transform var(--ease-material); }
+.record-main:hover .record-thumb img { transform: scale(1.05); }
+.record-thumb.no-photo::after { content: '无影像'; color: var(--muted); font-size: 11px; }
+.record-info { display: grid; align-content: center; line-height: 1.25; gap: 3px; }
+.record-info :is(time,small) { color: var(--muted); font-size: 11px; }
+.record-score { white-space: nowrap; color: var(--ink); font-variant-numeric: tabular-nums; }
+.record-score strong { font-size: 24px; font-weight: 590; letter-spacing: -.035em; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 0; }
+#records-status:empty,#records-list:empty { display: none; }
+dialog { width: min(710px, calc(100% - 30px)); max-height: 85vh; overflow: auto; padding: 20px; border: 1px solid var(--control-edge); border-radius: 19px; color: var(--ink); background: var(--material-panel); box-shadow: var(--panel-shadow), var(--dialog-shadow); }
+dialog::backdrop { background: var(--scrim); backdrop-filter: var(--control-blur); }
+:root[data-theme="light"] dialog { background: var(--material-raised); backdrop-filter: var(--panel-blur); }
+dialog h2 { margin: 0 0 12px; font-size: 20px; }
+#confirm-delete { max-width: 420px; }
+.dialog-actions { display: flex; gap: 8px; justify-content: end; }
+.button.danger { color: var(--danger); }
+.record-menu { position: relative; }
+.record-menu summary { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 7px; color: var(--muted); font-size: 21px; list-style: none; }
+.record-menu summary::-webkit-details-marker { display: none; }
+.record-menu summary:hover,.record-menu[open] summary { background: var(--material-raised); color: var(--ink); }
+.record-menu button { position: absolute; right: 0; top: calc(100% + 3px); min-width: 92px; z-index: 2; color: var(--danger); }
+.history-empty { padding: 14px; color: var(--ink); background: var(--material-well); border-radius: 11px; box-shadow: var(--well-shadow); }
+.history-empty p { color: var(--muted); margin: 4px 0 0; font-size: 13px; }
+#diary-panel { max-width: 670px; }
+.diary-timeline { padding: 12px; }
+.diary-date { padding: 12px; }
+.diary-date + .diary-date { border-top: 1px solid var(--panel-divider); }
+.diary-date header { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+.diary-date h3 { margin: 0; font-size: 15px; }
+.diary-date a { font-size: 12px; }
+.diary-date article { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--material-well); box-shadow: var(--well-shadow); }
+.diary-date article time { color: var(--muted); margin-right: 7px; font-size: 12px; }
+.diary-date article strong { font-size: 13px; }
+.diary-date article p { overflow-wrap: anywhere; white-space: pre-wrap; margin: 4px 0 0; }
+#diary-editor { max-width: 480px; }
+.diary-feelings { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 14px; }
+.diary-feelings label { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 7px; background: var(--material-well); font-size: 13px; }
+.diary-note-label { display: block; margin-bottom: 5px; }
+#diary-note { resize: vertical; }
+#diary-editor .dialog-actions,#diary-more { margin-top: 12px; }
+@media(max-width: 920px) { .history-workspace { grid-template-columns: 1fr; } .trend-panel { position: static; } }
+@media(max-width: 480px) { .record-main { grid-template-columns: 77px minmax(0,1fr); gap: 8px; } .record-thumb { width: 77px; height: 69px; } .records-toolbar { flex-wrap: wrap; } .records-page .page-heading .button { min-height: 34px; } }

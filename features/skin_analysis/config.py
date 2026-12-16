@@ -13,12 +13,22 @@ WEIGHTS = {
     'even': 0.2,
 }
 
-# ── 面部四个区域汇总权重（两颊更高：面积大、视觉焦点；下巴最低）─
+# 掩膜标签与报告字段共用同一套分区名称。
+REGION_NAMES_BY_MASK_LABEL = {
+    1: 'forehead', 2: 'right_cheek', 3: 'left_cheek', 4: 'chin', 5: 'nose',
+}
+REGION_NAMES_CN = {
+    'forehead': '额头', 'right_cheek': '右脸颊', 'left_cheek': '左脸颊',
+    'chin': '下巴', 'nose': '鼻部',
+}
+
+# 鼻部占 10%，限制较小区域对全脸结果的影响。其余分区等比例缩放。
 REGION_WEIGHTS = {
-    'forehead': 0.25,
-    'right_cheek': 0.30,
-    'left_cheek': 0.30,
-    'chin': 0.15,
+    'forehead': 0.225,
+    'right_cheek': 0.27,
+    'left_cheek': 0.27,
+    'chin': 0.135,
+    'nose': 0.10,
 }
 
 # ══════════════════════════════════════════════════════════
@@ -37,7 +47,8 @@ REGION_WEIGHTS = {
 # cv-1.4.0 → cv-1.5.0：切换第一版人工分区点位，按新取样范围重新标定。
 # cv-1.5.1：修正左颊靠鼻一侧的连接，减少因边界交叉丢失的评分区域。
 # cv-1.6.0：排除饱和高光，采用连续色斑权重和相对纹理响应。
-ALGORITHM_VERSION = "cv-1.6.0"
+# cv-1.7.0：鼻部独立评分，并计入五区域加权。
+ALGORITHM_VERSION = "cv-1.7.0"
 
 # 分析前统一缩放到该长边（0 = 不缩放）。
 # 实测：同一张图 3456px 与 1080px 的综合分差 4.9、痘痘指标差 21.1 ——

@@ -1,0 +1,239 @@
+"""Spatial evidence calibrated in image pixels, separate from the legacy score protocol."""
+from __future__ import annotations
+
+import logging
+import json
+import os
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from . import acne_visual, native_skin
+from .config import REGION_NAMES_BY_MASK_LABEL as REGIONS
+
+LOG = logging.getLogger(__name__)
+RED_THRESHOLD = 4.
+RED_BINS = [-128, -8, -4, -2, 0, 2, 4, 6, 10, 16, 128]
+MAP_LIMIT = 1100
+TILE = 640
+HALO = 96
+
+
+def _tiles(shape):
+    height, width = shape
+    step = TILE - 2 * HALO
+    for y in range(0, height, step):
+        for x in range(0, width, step):
+            left, top = max(0, x-HALO), max(0, y-HALO)
+            right, bottom = min(width, x+step+HALO), min(height, y+step+HALO)
+            outer = np.s_[top:bottom, left:right]
+            core = np.s_[y-top:min(y+step, height)-top, x-left:min(x+step, width)-left]
+            yield left, top, outer, core
+
+
+def _objects_from_model(image, path):
+    h, w = image.shape[:2]
+    square = np.full((TILE, TILE, 3), 114, np.uint8)
+    square[:h, :w] = image
+    tensor = cv2.dnn.blobFromImage(square, 1 / 255., swapRB=True)
+    prediction = native_skin.infer(path, tensor)
+    if prediction.ndim != 3 or prediction.shape[0] != 1 or prediction.shape[1] != 5:
+        raise ValueError(f'Expected one-class YOLO [1,5,N], got {prediction.shape}')
+    raw = prediction[0, :, prediction[0, 4] >= .4]
+    for cx, cy, width, height, score in raw:
+        if not (0 <= cx < w and 0 <= cy < h and 2 <= min(width, height) <= max(width, height) <= 160):
+            continue
+        x, y = max(0, cx-width/2), max(0, cy-height/2)
+        yield [float(x), float(y), float(min(w, cx+width/2)-x), float(min(h, cy+height/2)-y)], float(score)
+
+
+def _acne(image, labels, width, quality):
+    if not quality['acne']['ok']:
+        return 'unavailable', [], quality['acne']['reasons']
+    path = os.environ.get('SKINSCOPE_ACNE_ONNX')
+    if path:
+        boxes, scores = [], []
+        try:
+            identity = native_skin.model_identity(path)
+            manifest = json.loads(Path(path + '.json').read_text(encoding='utf-8'))
+            if (manifest.get('target') != 'acne' or manifest.get('sha256') != identity
+                    or not manifest.get('dataset') or not manifest.get('license')):
+                raise ValueError('Acne model provenance manifest is missing or does not match the ONNX file')
+            for x, y, outer, _ in _tiles(labels.shape):
+                mask = labels[outer] > 0
+                if not mask.any():
+                    continue
+                for (left, top, w, h), confidence in _objects_from_model(image[outer], path):
+                    cx, cy = int(left+w/2), int(top+h/2)
+                    region = mask[int(top):int(np.ceil(top+h)), int(left):int(np.ceil(left+w))]
+                    if not mask[cy, cx] or not region.size or np.mean(region) < .7:
+                        continue
+                    boxes.append([x+left, y+top, w, h])
+                    scores.append(confidence)
+            kept = cv2.dnn.NMSBoxes(boxes, scores, .4, .30) if boxes else []
+            return 'acne-yolo:' + identity, [
+                {'xy': [round(boxes[i][0]+boxes[i][2]/2, 1), round(boxes[i][1]+boxes[i][3]/2, 1)],
+                 'box': [round(p, 1) for p in boxes[i]], 'confidence': round(scores[i], 4)}
+                for i in np.asarray(kept, dtype=int).reshape(-1)
+            ], []
+        except Exception as error:
+            LOG.warning('Acne model unavailable: %s', error)
+            return 'unavailable', [], ['acne_model_error']
+    # Legacy candidate method receives unscaled native tiles. A blob has no model confidence.
+    points = []
+    for x, y, outer, core in _tiles(labels.shape):
+        mask = labels[outer] > 0
+        if np.count_nonzero(mask[core]) < 100:
+            continue
+        tx, ty = core[1].start, core[0].start
+        for px, py in acne_visual.candidate_points(image[outer], mask, min(width, 1350)):
+            if tx <= px < core[1].stop and ty <= py < core[0].stop:
+                points.append({'xy': [x+px, y+py]})
+    return 'cv-candidates', points, []
+
+
+def _pores(image, labels):
+    points = []
+    for x, y, outer, core in _tiles(labels.shape):
+        skin = labels[outer] > 0
+        if np.count_nonzero(skin[core]) < 100:
+            continue
+        bgr = image[outer]
+        gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+        lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB)
+        response = np.zeros(gray.shape, np.float32)
+        work = gray.astype(np.float32)
+        for sigma in (.8, 1.4, 2.3, 3.6):
+            small = cv2.GaussianBlur(work, (0, 0), sigma)
+            large = cv2.GaussianBlur(work, (0, 0), sigma * 1.8)
+            np.maximum(response, large-small, out=response)
+        local_a = cv2.GaussianBlur(lab[:, :, 1].astype(np.float32), (0, 0), 9)
+        eligible = (cv2.erode(skin.astype(np.uint8), np.ones((15, 15), np.uint8)) != 0) & (
+            lab[:, :, 1].astype(np.float32) - local_a < 3.) & (gray > 42) & (gray < 239)
+        if not eligible.any():
+            continue
+        threshold = max(3.2, float(np.percentile(response[eligible], 98)))
+        _, _, stats, centers = cv2.connectedComponentsWithStats((eligible & (response >= threshold)).astype(np.uint8))
+        for (px, py), (_, _, w, h, area) in zip(centers[1:], stats[1:]):
+            if not (3 <= area <= 160 and min(w, h) / max(w, h) >= .55 and area >= .55*w*h):
+                continue
+            if core[1].start <= px < core[1].stop and core[0].start <= py < core[0].stop:
+                points.append({'xy': [round(x+px, 1), round(y+py, 1)], 'diameter_px': round((area*4/np.pi)**.5, 1)})
+    return points
+
+
+def _background(values, skin, sigma):
+    support = cv2.GaussianBlur(skin, (0, 0), sigma)
+    return np.divide(cv2.GaussianBlur(values * skin, (0, 0), sigma), np.maximum(support, 1e-4))
+
+
+def map_measurements(image, labels):
+    lab = cv2.cvtColor(image.astype(np.float32) / 255, cv2.COLOR_BGR2LAB)
+    light, a, b = cv2.split(lab)
+    skin = (labels > 0).astype(np.float32)
+    smooth_skin = cv2.erode(skin, np.ones((7, 7), np.uint8)) > 0
+    labels = np.where(smooth_skin & (light > 15) & (light < 96), labels, 0).astype(np.uint8)
+    radius = max(8., image.shape[1] * .025)
+    # Nearby patch support excludes eyes, mouth, occluders and other non-skin pixels.
+    residual = [channel - _background(channel, skin, radius) for channel in (light, a, b)]
+    micro = np.abs(cv2.GaussianBlur(light, (0, 0), .9) - cv2.GaussianBlur(light, (0, 0), 2.4))
+    dark = np.maximum(0, -residual[0])
+    chroma = np.hypot(residual[1], residual[2])
+    packed = np.dstack((np.clip(np.rint(residual[1]*4+128), 0, 255), np.clip(np.rint(micro*16), 0, 255),
+                        np.clip(np.rint(dark*8), 0, 255), np.clip(np.rint(chroma*8), 0, 255))).astype(np.uint8)
+    return labels, packed, chroma
+
+
+def _encode(image):
+    success, buf = cv2.imencode('.png', image, [cv2.IMWRITE_PNG_COMPRESSION, 2])
+    if not success:
+        raise ValueError('Cannot encode evidence map')
+    return buf.tobytes()
+
+
+def _redness_layers(preview, labels, red):
+    alpha = np.where(labels > 0, np.clip((red-.5) * 12, 0, 182), 0).astype(np.uint8)
+    color = np.broadcast_to(np.array([88, 63, 227], np.uint8), preview.shape)
+    overlay = np.dstack((color, alpha))
+    proportion = alpha[:, :, None].astype(np.float32) / 255
+    mixed = np.rint(preview * (1-proportion) + color * proportion).astype(np.uint8)
+    ok, img = cv2.imencode('.webp', mixed, [cv2.IMWRITE_WEBP_QUALITY, 93])
+    return {'redness': img.tobytes(), 'redness_overlay': _encode(overlay)} if ok else {}
+
+
+def measure(native, analysis, labels, points, *, save=True):
+    prepared = native_skin.prepare(native, analysis, labels, points)
+    if prepared is None:
+        return None, {}
+    crop, mask, meta = prepared
+    quality = meta['quality']
+    width = quality['face_width']
+    source, acne, reasons = _acne(crop, mask, width, quality)
+    pores = _pores(crop, mask) if quality['pore']['ok'] else None
+    left, top, w, h = meta['bounds']
+    factor = min(1., MAP_LIMIT / max(w, h))
+    size = (max(1, round(w*factor)), max(1, round(h*factor)))
+    preview = cv2.resize(crop, size, interpolation=cv2.INTER_AREA)
+    small_labels = cv2.resize(mask, size, interpolation=cv2.INTER_NEAREST)
+    valid, packed, chroma = map_measurements(preview, small_labels)
+    projected = cv2.resize(valid, mask.shape[::-1], interpolation=cv2.INTER_NEAREST)
+    red, texture, dark = (packed[:, :, 0].astype(float)/4-32, packed[:, :, 1].astype(float)/16,
+                          packed[:, :, 2].astype(float)/8)
+    high = red >= RED_THRESHOLD
+    uneven = (dark >= 4) & (chroma >= 2.)
+    results = {}
+    for index, key in ((0, 'all'), *REGIONS.items()):
+        selected = valid > 0 if index == 0 else valid == index
+        area = int(np.count_nonzero(selected))
+        if area < 100:
+            continue
+        each = {'effective_pixels': int(np.count_nonzero(projected > 0 if not index else projected == index))}
+        if quality['redness']['ok']:
+            each['redness'] = {'area_percent': round(100.*np.mean(high[selected]), 2),
+                               'mean_relative_a': round(float(red[selected].mean()), 2),
+                               'histogram': np.histogram(red[selected], bins=RED_BINS)[0].tolist()}
+        if quality['texture']['ok']:
+            each['texture'] = {'relative_strength': round(float(texture[selected].mean()), 3)}
+        if quality['pigment']['ok']:
+            each['pigment'] = {'area_percent': round(100.*np.mean(uneven[selected]), 2),
+                               'local_chroma_delta': round(float(chroma[selected].mean()), 2)}
+        results[key] = each
+    for candidates in (acne, pores or []):
+        accepted = []
+        for candidate in candidates:
+            x, y = candidate['xy']
+            key = REGIONS.get(int(projected[int(y), int(x)]))
+            if key is None:
+                continue
+            candidate['region'] = key
+            candidate['xy'] = [x+left, y+top]
+            if 'box' in candidate:
+                candidate['box'][0] += left
+                candidate['box'][1] += top
+            accepted.append(candidate)
+        candidates[:] = accepted
+    for key, item in results.items():
+        for metric, candidates in (('acne', acne if source != 'unavailable' else None), ('pore', pores)):
+            if candidates is not None:
+                chosen = [c for c in candidates if key == 'all' or c['region'] == key]
+                item[metric] = {'count': len(chosen), 'per_megapixel': round(len(chosen)*1e6/max(1, item['effective_pixels']), 2)}
+                if metric == 'pore':
+                    item[metric]['diameter_bins_px'] = [0, 3, 5, 8, 16]
+                    item[metric]['diameter_histogram'] = np.histogram([c['diameter_px'] for c in chosen], [0, 3, 5, 8, 16])[0].tolist()
+    meta.update({'map_size': list(size), 'regions': results, 'red_bins': RED_BINS,
+                 'acne': {'method': source, 'candidates': acne, 'reasons': reasons},
+                 'pores': {'method': 'native-dog', 'candidates': pores}})
+    for name, area in (('redness', high), ('pigment', uneven)):
+        if not quality[name]['ok']:
+            continue
+        contours, _ = cv2.findContours((area & (valid > 0)).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        regions = sorted((c for c in contours if cv2.contourArea(c) >= 10), key=cv2.contourArea, reverse=True)
+        meta[name + '_outlines'] = [
+            (cv2.approxPolyDP(c, 1.2, True)[:, 0] * [w/size[0], h/size[1]] + [left, top]).round(1).tolist()
+            for c in regions[:100]
+        ]
+    assets = {'native_labels': _encode(valid), 'native_maps': _encode(packed)} if save else {}
+    if save and quality['redness']['ok']:
+        assets.update(_redness_layers(preview, valid, red))
+    return meta, assets

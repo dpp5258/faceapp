@@ -26,7 +26,8 @@ DEFAULT_DB = os.path.join(BASE_DIR, 'databases', 'face_system.db')
 # sessions（令牌）表的 DDL 唯一来源在 models/db.py ——
 # 运行时要在缺表时自动补建，依赖方向必须是 scripts → models。
 from models.db import (    # noqa: E402
-    ASSESSMENT_VISUAL_ASSETS_DDL, ASSESSMENT_VISUALS_DDL, SESSIONS_DDL, SESSIONS_INDEXES,
+    ASSESSMENT_VISUAL_ASSETS_DDL, ASSESSMENT_VISUALS_DDL, CARE_ENTRY_DDL,
+    CARE_ENTRY_INDEX, SKIN_PROFILE_DDL, SESSIONS_DDL, SESSIONS_INDEXES,
 )
 
 DDL = [
@@ -81,6 +82,8 @@ DDL = [
 
     ASSESSMENT_VISUALS_DDL,
     ASSESSMENT_VISUAL_ASSETS_DDL,
+    SKIN_PROFILE_DDL,
+    CARE_ENTRY_DDL,
 
     # 3. 安全 / 运行日志
     #
@@ -108,6 +111,7 @@ DDL = [
 ]
 
 INDEXES = [
+    CARE_ENTRY_INDEX,
     'CREATE INDEX IF NOT EXISTS idx_assessments_user_time '
     'ON assessments(user_id, create_time DESC)',
     'CREATE INDEX IF NOT EXISTS idx_assessments_version '

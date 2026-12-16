@@ -261,6 +261,15 @@ def test_ai_input_matches_desktop_keys():
     assert data['forehead']['综合皮肤评分'] == 68.0
 
 
+def test_advice_uses_nose_scores_when_present():
+    regions = {**REGION_METRICS, 'nose': {'valid': True, 'total_score': 42.0}}
+    data = svc.ai_input_from_record({'region_metrics': regions})
+    assert data['nose']['综合皮肤评分'] == 42.0
+
+    advice = recommendation_service.rule_based({}, regions)
+    assert any('鼻部' in note for note in advice['region_notes'])
+
+
 def test_ai_input_marks_invalid_region():
     data = svc.ai_input_from_record({'region_metrics': {
         'forehead': {'valid': False}, 'right_cheek': None,

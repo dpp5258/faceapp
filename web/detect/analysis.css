@@ -1,128 +1,89 @@
-:root {
-  color-scheme: light;
-  --paper: #eef3ef;
-  --surface: #fbfdfb;
-  --ink: #213d35;
-  --muted: #526a61;
-  --line: #cddbd3;
-  --accent: #246957;
-  font: 16px/1.55 system-ui, "Microsoft YaHei", sans-serif;
-  color: var(--ink);
-  background: var(--paper);
+.report-shell { width:min(1440px,calc(100% - 50px)); margin:0 auto; display:flex; flex-direction:column; gap:12px; }
+.report-back { color:var(--muted); font-size:12px; width:max-content; }
+.report-back:hover { color:var(--accent); }
+.report-header-main { display:flex; align-items:end; justify-content:space-between; gap:12px; }
+.report-header h1 { margin:0 0 3px; font-size:26px; font-weight:620; letter-spacing:-.035em; }
+.report-record,.report-secondary,.report-reading,.detect-acne-status { color:var(--muted); font-size:13px; line-height:1.55; }
+.report-record { margin:0; font-variant-numeric:tabular-nums; }
+.report-notice { padding:22px; border:1px solid var(--line); background:var(--surface); border-radius:14px; color:var(--muted); }
+.report-notice a { margin-left:10px; color:var(--accent); }
+[data-report-content] { flex:1; min-height:0; display:flex; flex-direction:column; }
+.report-tabs { flex:none; display:flex; gap:5px; align-items:center; padding:4px 0 9px; overflow-x:auto; }
+.report-tabs a { flex:none; border:1px solid transparent; padding:7px 12px; border-radius:8px; color:var(--muted); white-space:nowrap; font-size:13px; }
+.report-tabs a:hover { color:var(--ink); background:var(--surface); }
+.report-tabs a[aria-current] { color:var(--accent-strong); background:var(--accent-soft); border-color:#dce8ef; font-weight:620; }
+.report-workbench { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(275px,28%,358px); overflow:hidden; border:1px solid var(--line); border-radius:17px; background:var(--surface); box-shadow:0 5px 24px #263a4b07; }
+.report-stage { min-width:0; min-height:0; display:grid; grid-template-rows:minmax(0,1fr) auto; background:#e9edef; }
+.report-views,.report-view,.image-module { min-width:0; min-height:0; height:100%; }
+.report-view { display:grid; grid-template-rows:minmax(0,1fr) auto; }
+.image-module { display:grid; grid-template-rows:minmax(0,1fr) auto; grid-column:1/-1; grid-row:1/-1; }
+.image-module:empty,.image-module:not(:has(svg)) { align-content:center; place-items:center; color:var(--muted); padding:18px; text-align:center; }
+.report-portrait { display:grid; align-items:center; justify-items:center; min-height:0; min-width:0; overflow:hidden; padding:13px; }
+.report-portrait :is(svg,img),.report-raster-canvas,.detect-acne-viewport { display:block; width:100%; height:100%; min-height:0; min-width:0; object-fit:contain; }
+.report-raster-canvas,.detect-acne-viewport { padding:12px; }
+.report-portrait:fullscreen,.report-raster-canvas:fullscreen,.detect-acne-viewport:fullscreen { background:#26313a; width:100%; height:100%; }
+.report-stage svg.can-pan { cursor:grab; touch-action:none; }.report-stage svg.can-pan:active { cursor:grabbing; }
+.report-stage-meta { min-width:0; display:flex; justify-content:space-between; gap:8px; padding:7px 14px; color:#43545e; background:#e9edef; font-size:12px; }
+.report-inspector { min-height:0; min-width:0; padding:16px; overflow:auto; border-left:1px solid var(--line); scrollbar-gutter:stable; }
+.report-inspector p { margin:10px 0; }
+.inspector-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; }
+.inspector-header h2,.report-findings h3,.overview-subheading { margin:0; font-size:14px; font-weight:620; }
+.inspector-header span { max-width:50%; padding:4px 8px; border-radius:6px; background:var(--soft); color:var(--muted); font-size:12px; }
+.report-regions { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:12px; }
+.report-regions button { padding:5px 7px; border:1px solid var(--line); background:#fff; border-radius:6px; font-size:11px; }
+.report-regions button[aria-pressed=true] { border-color:#a9cad6; background:var(--accent-soft); color:var(--accent-strong); }
+.report-regions button:not([data-region=all])::before { content:''; display:inline-block; width:6px; height:6px; margin-right:4px; border-radius:100%; background:var(--zone-edge); }
+.overview-score-line { display:grid; grid-template-columns:minmax(85px,1fr) auto auto; align-items:baseline; gap:4px; margin:14px 0; }
+.overview-score-heading h2 { margin:0; font-size:14px; }.overview-score-caption,.overview-score-total { font-size:11px; color:var(--muted); }
+.overview-score { font-size:42px; line-height:1; font-weight:580; font-variant-numeric:tabular-nums; letter-spacing:-.055em; }
+.overview-metrics,.overview-regions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.overview-metric { display:grid; grid-template-columns:1fr auto; gap:5px; padding:8px 9px; border-radius:8px; background:#f5f6f6; font-size:12px; }
+.overview-metric-rule { grid-column:1/-1; background:#e5e9eb; height:4px; border-radius:3px; }
+.overview-metric-rule i { display:block; height:100%; border-radius:inherit; background:var(--metric,#6c9eb0); }
+.overview-metric:nth-child(1) { --metric:#c38868; }.overview-metric:nth-child(2) { --metric:#65889c; }.overview-metric:nth-child(3) { --metric:#c47283; }.overview-metric:nth-child(4) { --metric:#6c9b8e; }
+.overview-metric-value,.overview-region-value { font-variant-numeric:tabular-nums; font-weight:620; }
+.overview-subheading { margin:15px 0 8px; }
+.overview-region { display:flex; justify-content:space-between; gap:4px; padding:7px 8px; border:1px solid var(--line); border-radius:7px; background:#fff; font-size:12px; }
+.overview-region:hover,.overview-region[aria-pressed=true] { background:var(--accent-soft); color:var(--accent-strong); }
+.report-findings,[data-report-trend],.report-method { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+.report-findings dl { margin:6px 0 0; font-size:12px; }
+.report-findings dl div { display:flex; justify-content:space-between; gap:8px; padding-block:4px; }
+.report-findings dd { margin:0; color:var(--muted); text-align:right; }
+.report-method { font-size:13px; }.report-method p { color:var(--muted); }
+.overview-trend-chart svg { display:block; width:100%; height:54px; }.overview-trend-chart polyline { fill:none; stroke:var(--accent); stroke-width:2; }.overview-trend-chart circle { fill:white; stroke:var(--accent); stroke-width:2; }
+.overview-trend-note { color:var(--muted); font-size:12px; }
+[data-view-metric] { display:flex; justify-content:space-between; align-items:baseline; padding:12px; border-radius:10px; background:#f2f5f6; }
+[data-view-metric] strong { font-size:28px; letter-spacing:-.04em; font-variant-numeric:tabular-nums; font-weight:600; }
+.distribution-row { display:grid; grid-template-columns:66px 1fr 20px; gap:8px; align-items:center; width:100%; min-height:33px; border:0; border-bottom:1px solid var(--line); background:transparent; font-size:12px; text-align:left; }
+.distribution-row:hover { background:var(--accent-soft); }.distribution-row meter { width:100%; height:9px; }
+.report-face-outline { fill:#f0ece9; stroke:#797a76; }.report-face-photo { pointer-events:none; }
+.report-face-zone { fill:var(--zone-fill); fill-opacity:.23; stroke:var(--zone-edge); stroke-width:1.15; cursor:pointer; }.report-face-zone:is(:hover,.is-active) { fill-opacity:.52; stroke-width:2; }.report-face-zone.is-muted { fill-opacity:.11; }
+[data-region=forehead] { --zone-fill:#eab13b; --zone-edge:#956b16; }[data-region=right_cheek] { --zone-fill:#d97987; --zone-edge:#9c4a59; }[data-region=left_cheek] { --zone-fill:#a599c6; --zone-edge:#685888; }[data-region=nose] { --zone-fill:#7d9fc2; --zone-edge:#496e96; }[data-region=chin] { --zone-fill:#c88ba4; --zone-edge:#89566f; }
+.detect-acne-outline,.detect-acne-region-outline,.report-raster-outline { fill:none; stroke:#647783; stroke-width:1.4; }.detect-acne-region-outline.is-target { fill:transparent; cursor:pointer; }.detect-acne-region-outline.is-target:hover { stroke:#38647b; }
+.detect-acne-dot-halo,.detect-acne-dot { fill:none; pointer-events:none; }.detect-acne-dot-halo { stroke:white; stroke-width:9; }.detect-acne-dot { stroke:#c54865; stroke-width:6; }.acne-point-target { fill:transparent; cursor:zoom-in; }.acne-point-target:is(:focus,:hover) { stroke:#c54865; stroke-width:2; vector-effect:non-scaling-stroke; }
+.acne-point-detail { display:flex; gap:12px; align-items:center; margin:12px 0; }.acne-point-detail svg { width:94px; height:94px; flex:none; border-radius:10px; }
+.viewer-controls { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:7px; padding:7px 10px; border-top:1px solid #d5dee2; background:#f8fafb; }
+.image-tools { display:flex; gap:2px; align-items:center; }
+.image-tools button { width:33px; height:33px; padding:0; border:1px solid transparent; border-radius:7px; color:#344e60; background:transparent; font-size:18px; }
+.image-tools button:hover,.image-tools button[aria-pressed=true] { border-color:#d7e5eb; background:var(--accent-soft); }.image-tools .zoom-value { width:44px; font-size:12px; }
+.viewer-controls .segmented button { min-height:27px; padding:3px 8px; font-size:12px; }
+.viewer-controls label { display:flex; align-items:center; gap:8px; font-size:12px; }.viewer-controls input { accent-color:var(--accent); }
+.report-raster-status { position:absolute; left:10px; top:10px; margin:0; padding:4px 10px; border-radius:6px; background:#f8fafb; font-size:11px; }
+.raster-stage { position:relative; min-height:0; min-width:0; }
+.image-adjustment:has(label:not([hidden])) { position:absolute; left:50%; translate:-50% 0; bottom:9px; max-width:95%; padding:5px 9px; border-radius:7px; background:#fff; box-shadow:0 2px 12px #2638472b; }
+.image-adjustment label { display:flex; align-items:center; gap:8px; white-space:nowrap; font-size:11px; }
+.image-adjustment input { width:clamp(62px,12vw,132px); accent-color:var(--accent); }
+.report-scale { position:relative; display:flex; justify-content:space-between; gap:8px; margin:17px 0; padding-top:12px; color:var(--muted); font-size:11px; }.report-scale::before { content:''; position:absolute; inset:0 0 auto; height:5px; border-radius:3px; }.report-scale-redness::before { background:linear-gradient(90deg,#f5e8e9,#d83b62); }.report-scale-brightness::before { background:linear-gradient(90deg,#c9eff0,#64c8d8,#2f8ec0,#345bac,#3d2580); }
+.report-quality-list { margin:12px 0; display:grid; grid-template-columns:1fr auto; gap:9px; font-size:12px; }.report-quality-list dd { margin:0; font-weight:620; }
+.report-quality-list .quality-meter { grid-column:1/-1; }.quality-meter meter { width:100%; height:9px; }
+[data-texture-inspector] { padding-top:10px; margin-top:12px; border-top:1px solid var(--line); }.texture-pair > div { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }.texture-pair svg { display:block; width:100%; height:105px; background:var(--soft); border-radius:7px; }.texture-pair label { display:block; padding-block:7px; color:var(--muted); font-size:11px; }
+.report-advice { flex:1; min-height:0; overflow:auto; border:1px solid var(--line); border-radius:15px; background:var(--surface); }.advice-inner { max-width:760px; margin:auto; padding:23px; }.advice-header { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:10px; }.advice-header h2 { margin:0 0 5px; font-size:21px; }.advice-header p { margin:0; }.advice-focus { margin:16px 0; padding:13px 16px; border-radius:9px; background:#edf3f5; }.advice-focus h3,.report-advice-text h3 { margin:0 0 6px; font-size:15px; }.advice-focus p { margin:0; }.report-advice-text p,.report-advice-text ul { margin:7px 0 13px; line-height:1.65; }.report-advice[aria-busy=true] [data-advice-status] { color:var(--accent); }
+@media(min-width:850px) and (min-height:510px) {
+  .report-shell { height:100dvh; padding-block:14px; }
+  .report-shell > .scene-return { margin:0; font-size:12px; }
 }
-
-* { box-sizing: border-box; }
-body { margin: 0; }
-[hidden] { display: none !important; }
-a { color: inherit; }
-button, input { font: inherit; }
-:focus-visible { outline: 3px solid #2575a1; outline-offset: 3px; }
-
-.report-shell { width: min(1140px, calc(100% - 48px)); margin: 0 auto; padding: 28px 0 32px; }
-.report-header { display: grid; gap: 5px; padding: 5px 0 24px; }
-.report-back { width: fit-content; min-height: 30px; color: var(--accent); font-size: 14px; text-decoration: none; }
-.report-back:hover { text-decoration: underline; }
-.report-header h1 { margin: 0; font-size: clamp(27px, 3.2vw, 40px); line-height: 1.22; font-weight: 680; letter-spacing: -.035em; }
-.report-record, .report-secondary, .report-footer, .detect-acne-status { margin: 0; color: var(--muted); font-size: 14px; }
-.report-notice { padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-
-.report-tabs { display: flex; flex-wrap: wrap; gap: 4px 13px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
-.report-tabs a { min-height: 44px; display: inline-flex; align-items: center; padding: 7px 10px; border-bottom: 3px solid transparent; color: var(--muted); font-size: 15px; text-decoration: none; }
-.report-tabs a:hover { color: var(--accent); }
-.report-tabs a[aria-current="page"] { color: var(--accent); border-color: var(--accent); font-weight: 650; }
-
-.report-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .94fr); gap: 18px; align-items: start; }
-.report-map, .report-summaries, .report-detail, .report-advice { min-width: 0; padding: 22px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); }
-.report-shell h2 { margin: 0; line-height: 1.3; font-size: 21px; font-weight: 650; }
-.report-portrait { margin: 14px 0 12px; display: grid; justify-items: center; align-items: center; min-height: 175px; border-radius: 12px; background: #e7efeb; overflow: hidden; }
-.report-portrait:empty { display: none; }
-.report-portrait svg, .report-portrait img { display: block; width: 100%; height: clamp(235px, 41vh, 390px); object-fit: contain; }
-.report-face-outline { fill: #d2ded8; stroke: #6b867d; stroke-width: 1; }
-.report-face-photo { opacity: .76; pointer-events: none; }
-.report-face-zone { fill: var(--zone-fill); fill-opacity: .33; stroke: var(--zone-edge); stroke-width: 1.3; cursor: pointer; }
-.report-face-zone.is-active, .report-face-zone:hover { fill-opacity: .55; stroke-width: 3; }
-.report-face-zone.is-muted { fill-opacity: .18; }
-[data-region="forehead"] { --zone-fill: #edb84f; --zone-edge: #a46d13; }
-[data-region="right_cheek"] { --zone-fill: #63c3a3; --zone-edge: #227655; }
-[data-region="left_cheek"] { --zone-fill: #89b8e7; --zone-edge: #30688f; }
-[data-region="nose"] { --zone-fill: #bf9be2; --zone-edge: #795699; }
-[data-region="chin"] { --zone-fill: #e79982; --zone-edge: #a45d50; }
-.report-regions, .detect-acne-controls { display: flex; flex-wrap: wrap; gap: 6px; }
-.report-regions button, .detect-acne-controls button {
-  min-height: 38px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--surface); color: var(--ink); font-size: 13px; cursor: pointer;
+@media(max-width:849px),(max-height:509px) {
+  .report-shell { margin-block:18px; }.report-workbench { grid-template-columns:1fr; overflow:visible; }.report-stage { height:clamp(340px,52dvh,580px); }.report-inspector { overflow:visible; border-left:0; border-top:1px solid var(--line); }.report-advice { overflow:visible; }
 }
-.report-regions button:not([data-region="all"])::before {
-  content: ""; display: inline-block; width: 8px; height: 8px;
-  margin-inline-end: 6px; border-radius: 50%; background: var(--zone-edge);
-}
-.report-regions button[aria-pressed="true"], .detect-acne-controls button[aria-pressed="true"] {
-  border-color: var(--accent); background: #e2efe8; color: #145a47; font-weight: 650;
-}
-.report-map .report-secondary:not(:empty) { margin-top: 10px; }
-
-.report-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 13px; }
-.report-section-heading p { margin: 0; color: var(--muted); font-size: 14px; }
-.report-card-list { border-top: 1px solid var(--line); }
-.report-card {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  min-height: 83px; padding: 14px 6px; border-bottom: 1px solid var(--line);
-  text-decoration: none;
-}
-.report-card:hover { background: #edf5ef; }
-.report-card h3 { margin: 0; font-size: 16px; font-weight: 650; }
-.report-card p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
-.report-card > span { color: var(--accent); font-size: 20px; }
-.report-legacy-scores { margin-top: 14px; color: var(--muted); font-size: 14px; }
-.report-legacy-scores summary { width: fit-content; cursor: pointer; }
-.report-legacy-scores dl { color: var(--ink); }
-
-.report-advice { grid-column: 1 / -1; display: grid; gap: 10px; }
-.report-advice-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
-.report-advice button {
-  justify-self: start; min-height: 44px; padding: 7px 16px;
-  border: 1px solid var(--accent); border-radius: 8px;
-  background: var(--accent); color: white; cursor: pointer;
-}
-.report-advice button:disabled { opacity: .72; cursor: wait; }
-
-.report-detail h2 { margin-bottom: 15px; }
-.report-reading { margin: 0 0 8px; color: var(--ink); font-size: 16px; }
-.report-quality-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 20px; max-width: 410px; margin: 12px 0; }
-.report-quality-list dd { margin: 0; }
-.report-image-title { margin: 20px 0 10px; font-size: 17px; font-weight: 650; }
-.report-image-view { color: var(--muted); }
-.report-raster-controls { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 8px; }
-.report-raster-canvas { display: block; width: min(100%, 620px); height: auto; max-height: 500px; min-height: 140px; border-radius: 12px; background: #e7efeb; }
-.report-raster-canvas.is-transparent { background: transparent; }
-.report-raster-outline { fill: none; stroke: #48b9a6; stroke-width: 1.6; }
-.report-raster-status { margin-top: 8px; }
-.report-scale { display: flex; max-width: 420px; justify-content: space-between; gap: 12px; margin: 10px 0 0; padding-top: 10px; position: relative; color: var(--muted); font-size: 13px; }
-.report-scale::before { position: absolute; inset: 0 0 auto; height: 6px; content: ""; border-radius: 4px; }
-.report-scale-redness::before { background: linear-gradient(90deg, #f5e8e9, #d83b62); }
-.report-scale-brightness::before { background: linear-gradient(90deg, #c9eff0, #64c8d8, #2f8ec0, #345bac, #3d2580); }
-.report-detail [data-acne-detail] { max-width: 620px; }
-.detect-acne-toggle { display: flex; align-items: center; gap: 7px; width: fit-content; min-height: 38px; margin: 6px 0; font-size: 14px; cursor: pointer; }
-.detect-acne-toggle input { accent-color: var(--accent); }
-.detect-acne-viewport { display: block; width: 100%; height: clamp(240px, 52vh, 510px); border-radius: 12px; background: #e7efeb; overflow: hidden; }
-.detect-acne-outline { fill: none; stroke: #344c46; stroke-width: 1.2; pointer-events: none; }
-.detect-acne-region-outline { fill: none; stroke: #53b6a7; stroke-width: 1.35; }
-.detect-acne-region-outline.is-target { fill: transparent; cursor: pointer; }
-.detect-acne-dot-halo { fill: none; stroke: #fff; stroke-width: 9; pointer-events: none; }
-.detect-acne-dot { fill: none; stroke: #2475b7; stroke-width: 6; pointer-events: none; }
-.detect-acne-status { margin-top: 8px; }
-.report-footer { margin-top: 16px; }
-
-@media (max-width: 790px) {
-  .report-shell { width: calc(100% - 28px); padding-top: 16px; }
-  .report-header { padding-bottom: 15px; }
-  .report-overview { grid-template-columns: 1fr; gap: 12px; }
-  .report-map, .report-summaries, .report-detail { padding: 16px; }
-  .report-tabs { gap: 0 4px; margin-bottom: 12px; }
-  .report-tabs a { padding-inline: 7px; }
-  .report-card { min-height: 72px; }
-}
-
-@media (pointer: coarse) {
-  .report-regions button, .detect-acne-controls button, .detect-acne-toggle { min-height: 44px; }
-}
+@media(max-width:520px) { .report-shell { width:calc(100% - 24px); }.report-header h1 { font-size:22px; }.report-header .button { font-size:12px; padding:5px 7px; }.report-inspector { padding:13px; } }
+@media print { .report-shell { width:100%; height:auto; }.report-tabs,.viewer-controls,.report-stage-meta { display:none; }.report-workbench { break-inside:avoid; overflow:visible; }.report-inspector { overflow:visible; }.report-stage { height:340px; } }

@@ -22,7 +22,8 @@ from features.skin_analysis.config import ALGORITHM_VERSION   # noqa: E402,F401
 from models.paths import BASE_DIR, DB_PATH, UPLOAD_DIR     # noqa: E402,F401
 
 # ── 上传限制 ──
-MAX_UPLOAD_BYTES = 8 * 1024 * 1024          # 8 MB
+MAX_UPLOAD_BYTES = 24 * 1024 * 1024         # 原照上传，单张 24 MB
+MAX_BURST_FRAME_BYTES = 8 * 1024 * 1024     # 辅助连拍保留原预算
 ALLOWED_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
 # ══════════════════════════════════════════════════════════

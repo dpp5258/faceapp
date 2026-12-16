@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#dedede">
+  <title>检测报告 · SkinScope</title>
+  <script src="../platform/theme.js?v=20261216-light"></script>
+  <link rel="stylesheet" href="../platform/platform.css?v=20261216-glass">
+  <link rel="stylesheet" href="./report.css?v=20261216-native">
+  <script defer src="../detect/api.js?v=20261216-native"></script>
+  <script defer src="../platform/platform.js?v=20261216-glass"></script>
+  <script defer src="../detect/report-raster.js?v=20261215-2"></script>
+  <script defer src="./portrait.js?v=20261215-2"></script>
+  <script defer src="./report.js?v=20261216-native"></script>
+  <script defer src="../detect/analysis.js?v=20261216-native"></script>
+</head>
+<body data-page="report">
+  <header data-platform-header></header>
+  <main class="report-shell">
+    <header class="report-header">
+      <div>
+        <a class="report-back no-print" href="../records/">‹ 肌肤记录</a>
+        <h1>检测报告</h1>
+      </div>
+      <div class="report-header-meta">
+        <time data-report-date></time>
+        <button class="button small no-print" type="button" id="print-report" disabled>打印 / 保存 PDF</button>
+      </div>
+    </header>
+
+    <p class="report-notice" data-report-status role="status">正在读取检测报告…</p>
+    <div class="report-content" data-report-content hidden>
+      <nav class="report-modes no-print" aria-label="分析模式">
+        <a href="#overview" data-report-tab="overview">总览</a>
+        <a href="#acne" data-report-tab="acne">痘痘点位</a>
+        <a href="#redness" data-report-tab="redness">泛红分布</a>
+        <a href="#texture" data-report-tab="texture">面部纹理</a>
+        <a href="#pore" data-report-tab="pore" hidden>毛孔状候选</a>
+        <a href="#pigment" data-report-tab="pigment" hidden>肤色不均</a>
+        <a href="#quality" data-report-tab="quality">照片质量</a>
+        <a href="#care" data-report-tab="care">护理建议</a>
+      </nav>
+      <section class="report-workbench" aria-label="影像分析工作区">
+        <aside class="report-rail report-rail-left" aria-label="评分和区域对比">
+          <section class="report-card score-card" data-score-card></section>
+          <section class="report-card" aria-labelledby="metrics-title">
+            <header class="report-card-head"><h2 id="metrics-title">检测指标</h2><span>0–100</span></header>
+            <div class="report-metrics" data-metrics></div>
+          </section>
+          <section class="report-card" aria-labelledby="regions-title">
+            <header class="report-card-head"><h2 id="regions-title">各区域综合评分</h2></header>
+            <div class="report-region-chart" data-region-chart></div>
+            <p class="report-secondary" data-score-note hidden></p>
+            <div class="report-reanalysis no-print" data-reanalysis hidden>
+              <a class="report-reanalysis-action" data-reanalysis-link hidden>查看高清分析报告</a>
+              <button type="button" class="report-reanalysis-action" data-reanalysis-button hidden>用原照生成高清分析</button>
+              <p class="report-secondary" data-reanalysis-status role="status" hidden></p>
+            </div>
+          </section>
+        </aside>
+
+        <section class="report-stage" aria-label="面部影像">
+          <header class="stage-head">
+            <h2 data-stage-label>面部分区</h2>
+            <span data-region-status role="status" hidden></span>
+          </header>
+          <div class="portrait-space">
+            <div class="portrait-canvas" data-portrait></div>
+            <div data-callout class="portrait-callout" aria-hidden="true" hidden></div>
+            <p class="stage-message" data-stage-message role="status" hidden></p>
+          </div>
+          <div class="stage-tools no-print">
+            <div class="stage-selects">
+              <select data-region-select aria-label="选择并锁定面部区域"></select>
+              <select data-layer-select aria-label="选择影像图层" hidden></select>
+            </div>
+            <div class="image-tools" data-zoom-tools></div>
+          </div>
+          <label class="stage-adjustment no-print" data-stage-adjustment hidden>
+            <span data-adjustment-label></span>
+            <input data-adjustment type="range" min="0" max="100" value="65">
+          </label>
+        </section>
+
+        <aside class="report-rail report-rail-right" aria-label="图像详情">
+          <section class="report-card detail-card" data-detail-card aria-labelledby="detail-title">
+            <header class="report-card-head"><h2 id="detail-title" data-detail-title>影像细节</h2><span data-detail-scope></span></header>
+            <div class="detail-images" data-detail-images></div>
+            <p class="report-secondary" data-detail-caption hidden></p>
+            <div class="report-legend" data-legend hidden><span></span><span></span></div>
+            <select class="texture-reference no-print" data-texture-reference aria-label="选择纹理对照区域" hidden></select>
+          </section>
+          <section class="report-card data-card" data-candidate-card aria-labelledby="candidate-title">
+            <header class="report-card-head"><h2 id="candidate-title">疑似痘痘点位</h2><span data-candidate-scope></span></header>
+            <div class="candidate-total"><strong data-candidate-count>—</strong><span>处</span></div>
+            <div class="candidate-chart" data-candidate-chart></div>
+            <p class="report-secondary" data-candidate-note hidden></p>
+          </section>
+          <section class="report-card" data-report-trend aria-labelledby="trend-title" hidden>
+            <header class="report-card-head"><h2 id="trend-title">历史趋势</h2><span data-trend-scope>全脸</span></header>
+            <div class="trend-chart" data-trend-chart></div>
+            <p class="report-secondary" data-trend-note></p>
+          </section>
+          <section class="report-card" data-quality-card aria-labelledby="quality-title" hidden>
+            <header class="report-card-head"><h2 id="quality-title">照片质量</h2><span>全脸</span></header>
+            <div data-quality-detail></div>
+          </section>
+          <section class="report-card report-advice" aria-labelledby="advice-title" hidden>
+            <header class="report-card-head"><h2 id="advice-title">护理建议</h2><button type="button" class="button small no-print" data-advice-generate>生成建议</button></header>
+            <p class="report-secondary advice-status" data-advice-status role="status"></p>
+            <div class="advice-focus" data-advice-focus></div>
+            <div class="report-advice-text" data-advice-text hidden></div>
+            <p class="report-secondary">建议用于日常护理参考。</p>
+          </section>
+        </aside>
+      </section>
+      <footer class="report-footer">
+        <span data-report-quality></span>
+        <details class="report-method">
+          <summary>评分依据</summary>
+          <p>分数由图像特征和参考样本标定得出。五区口径覆盖额头、两颊、下巴和鼻部，分区齐全时鼻部权重为 10%。拍摄条件可能影响分数。</p>
+        </details>
+        <span>用于观察皮肤状态，不能作为医学诊断依据。</span>
+      </footer>
+    </div>
+  </main>
+</body>
+</html>

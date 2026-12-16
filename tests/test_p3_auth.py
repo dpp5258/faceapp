@@ -187,6 +187,7 @@ def test_cross_user_access_is_denied(api):
 # 5. 上传限制
 # ══════════════════════════════════════════════════════════
 def test_upload_limits(api):
+    from backend.config import MAX_UPLOAD_BYTES
     token = _login(api, 'alice', 'alice123456')
     hdr = {'Authorization': f'Bearer {token}'}
 
@@ -196,7 +197,7 @@ def test_upload_limits(api):
     assert r.status_code == 400 and r.json()['detail']['code'] == 'BAD_EXT'
 
     r = api.post('/api/assessments',
-                 files={'image': ('big.jpg', b'x' * (9 * 1024 * 1024), 'image/jpeg')},
+                 files={'image': ('big.jpg', b'x' * (MAX_UPLOAD_BYTES + 1), 'image/jpeg')},
                  headers=hdr)
     assert r.status_code == 413 and r.json()['detail']['code'] == 'IMAGE_TOO_LARGE'
 

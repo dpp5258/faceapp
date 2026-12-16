@@ -1,0 +1,147 @@
+:root {
+  color-scheme: dark;
+  --obsidian: #101010;
+  --graphite: #151515;
+  --surface: #1d1d1d;
+  --surface-raised: #242424;
+  --soft: #2b2b2b;
+  --line: #393939;
+  --line-strong: #585858;
+  --ink: #f4f4f4;
+  --secondary-ink: #d0d0d0;
+  --muted: #ababab;
+  --action: #eaeaea;
+  --action-hover: #fff;
+  --on-action: #171717;
+  --focus: #eaeaea;
+  --danger: #f2a0b7;
+  --shadow: #0005;
+  --overlay-surface: #1d1d1df0;
+  --scrim: #0009;
+  --material-panel: linear-gradient(154deg, #262626, #1b1b1b 58%);
+  --material-raised: linear-gradient(166deg, #3a3a3a, #2d2d2d 55%, #252525);
+  --material-well: linear-gradient(175deg, #111, #191919);
+  --material-action: linear-gradient(175deg, #fff, #d5d5d5);
+  --edge-highlight: inset 0 1px 0 #fff1;
+  --panel-shadow: var(--edge-highlight), 0 9px 27px -12px #000b;
+  --control-shadow: var(--edge-highlight), 0 2px 5px #0005;
+  --well-shadow: inset 0 2px 5px #0008, 0 1px 0 #fff1;
+  --panel-radius: 20px;
+  --control-radius: 11px;
+  --ease-material: 180ms cubic-bezier(.22, .65, .38, 1);
+
+  --app-backdrop: radial-gradient(ellipse at 57% 0%, #191919, transparent 52%) var(--obsidian);
+  --report-backdrop: var(--obsidian);
+  --studio-backdrop: radial-gradient(ellipse at 34% 0%, var(--surface), transparent 56%) var(--obsidian);
+  --backdrop-attachment: scroll;
+  --panel-blur: none;
+  --control-blur: none;
+  --surface-edge: #ffffff10;
+  --control-edge: #ffffff18;
+  --panel-divider: #ffffff15;
+  --chart-grid: #ffffff1c;
+  --hover-wash: #ffffff09;
+  --nav-material: linear-gradient(155deg, #292929, #1c1c1c 25%, #171717);
+  --nav-shadow: inset 0 1px 0 #fff2, 0 15px 30px #0006;
+  --nav-well: linear-gradient(170deg, #161616a8, #1d1d1d70);
+  --nav-well-shadow: inset 0 2px 5px #0004, 0 1px 0 #fff1;
+  --nav-active-ink: #fff;
+  --nav-active-shadow: inset 0 1px 0 #fff2, 0 3px 6px #0005;
+  --floating-shadow: 0 25px 75px #0005;
+  --dialog-shadow: 0 30px 80px #000a;
+  --button-brightness: 1.16;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23cfcfcf' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --capture-bay: radial-gradient(ellipse at 50% 44%, #2d2d2d, #151515 66%, #111);
+  --capture-inspector: linear-gradient(155deg, #292929, #202020 70%);
+  --capture-guide: #a4a4a4;
+  --capture-track: #454545;
+  --report-bench: radial-gradient(ellipse 43% 80% at 50% 47%, var(--surface-raised), var(--graphite) 58%, var(--obsidian) 100%);
+  --report-score: linear-gradient(145deg, #333, var(--surface) 77%);
+  --hero-halo: radial-gradient(ellipse 57% 58% at 61% 49%, #453d3a 0%, #2b2726 34%, transparent 68%);
+
+  --series-total: #c9b3f7;
+  --series-acne: #ee9cc5;
+  --series-pore: #82aaff;
+  --series-redness: #f58390;
+  --series-evenness: #edcf98;
+
+  --region-forehead: #edcf98;
+  --region-left-cheek: #c9b3f7;
+  --region-nose: #91b5ff;
+  --region-right-cheek: #eaa6bb;
+  --region-chin: #ddd6c9;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --obsidian: #d8d8d8;
+  --graphite: #dedede;
+  --surface: #eeeeeeab;
+  --surface-raised: #fafafa97;
+  --soft: #ffffff85;
+  --line: #25252525;
+  --line-strong: #27272760;
+  --ink: #202020;
+  --secondary-ink: #343434;
+  --muted: #505050;
+  --action: #363636;
+  --action-hover: #191919;
+  --on-action: #232323;
+  --focus: #3b3b3b;
+  --danger: #862e49;
+  --shadow: #3333;
+  --overlay-surface: #f0f0f0e8;
+  --scrim: #2c2c2c45;
+  --material-panel: linear-gradient(151deg, #ffffff70, #ffffff2b 56%, #ffffff55);
+  --material-raised: linear-gradient(158deg, #ffffffb5, #ffffff52 60%, #ffffff88);
+  --material-well: linear-gradient(155deg, #44444415, #ffffff34 58%, #ffffff60);
+  --material-action: linear-gradient(163deg, #fffffff4, #ffffff84 55%, #e9e9e9d9);
+  --edge-highlight: inset 0 1px 1px #fffe, inset 0 -1px 0 #ffffff57;
+  --panel-shadow: var(--edge-highlight), 0 9px 24px -13px #25252564, 0 2px 6px #3331;
+  --control-shadow: var(--edge-highlight), 0 2px 5px #29292924;
+  --well-shadow: inset 0 2px 5px #28282819, inset 0 -1px 0 #ffffff8c;
+  --app-backdrop:
+    radial-gradient(ellipse at 72% -9%, #ffffffc2 0%, transparent 42%),
+    radial-gradient(ellipse at 13% 78%, #ffffffe0 0%, transparent 33%),
+    radial-gradient(ellipse at 94% 70%, #ffffffa6 0%, transparent 36%),
+    linear-gradient(136deg, transparent 13%, #ffffff78 25%, transparent 40% 61%, #ffffff61 75%, transparent 86%),
+    linear-gradient(151deg, #d9d9d9, #c6c6c6 53%, #e4e4e4);
+  --report-backdrop: var(--app-backdrop);
+  --studio-backdrop: var(--app-backdrop);
+  --backdrop-attachment: fixed;
+  --panel-blur: blur(21px);
+  --control-blur: blur(12px);
+  --surface-edge: #ffffff8c;
+  --control-edge: #ffffff9c;
+  --panel-divider: #30303023;
+  --chart-grid: #30303029;
+  --hover-wash: #ffffff61;
+  --nav-material: linear-gradient(153deg, #ffffff72, #ffffff22 49%, #ffffff54);
+  --nav-shadow: var(--panel-shadow), 0 15px 32px -22px #25252570;
+  --nav-well: linear-gradient(166deg, #ffffff29, #9a9a9a12);
+  --nav-well-shadow: inset 0 1px 2px #36363610, 0 1px 0 #ffffff75;
+  --nav-active-ink: var(--ink);
+  --nav-active-shadow: var(--control-shadow);
+  --floating-shadow: 0 22px 55px #29292921;
+  --dialog-shadow: 0 25px 70px #29292941;
+  --button-brightness: 1.035;
+  --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23474747' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  --capture-bay: radial-gradient(ellipse at 50% 40%, #ffffff93, #ffffff33 61%, #53535312);
+  --capture-inspector: var(--material-panel);
+  --capture-guide: #606060;
+  --capture-track: #36363632;
+  --report-bench: linear-gradient(148deg, #ffffff41, #ffffff20 55%, #ffffff38);
+  --report-score: linear-gradient(145deg, #ffffffa7, #ffffff35 77%);
+  --hero-halo: radial-gradient(ellipse 57% 58% at 61% 49%, #ffffffd9 0%, #ffffff76 34%, transparent 68%);
+
+  --series-total: #665384;
+  --series-acne: #8f4269;
+  --series-pore: #42648e;
+  --series-redness: #a13e56;
+  --series-evenness: #775624;
+  --region-forehead: #785b33;
+  --region-left-cheek: #675983;
+  --region-nose: #3b617f;
+  --region-right-cheek: #944961;
+  --region-chin: #4f6a54;
+}

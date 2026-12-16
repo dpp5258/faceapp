@@ -125,7 +125,6 @@ source=source.replace('privateContent:{yaw,pitch,distance}', 'privateContent:{ya
 source=source.replace('Math.max(1.3,600/root.clientWidth)','Math.max(1.25,560/root.clientWidth)')
 source=source.replace("\nlet yaw=", '\n'+(project/'districts.js').read_text()+'\nlet yaw=',1)
 source=source.replace("\nlet yaw=", '\n'+(project/'nature.js').read_text()+'\nlet yaw=',1)
-source=source.replace("\nlet yaw=", '\n'+(project/'hospital.js').read_text()+'\nlet yaw=',1)
 interior_source=(project/'interior.js').read_text().replace('// STAFF_PLACEHOLDER',(project/'staff.js').read_text())
 source=source.replace("\nlet yaw=", '\n'+interior_source+'\nlet yaw=',1)
 source=source.replace('if(playing&&!document.hidden&&t-lastPaint>=32)', "if(playing&&!document.hidden&&root.dataset.insideClinic!=='true'&&t-lastPaint>=32)")
@@ -136,26 +135,18 @@ source=source.replace('4+i*.16','5+i*.16').replace('z of [4,5.5]','z of [5,6.5]'
 source=source.replace('z of [4.1,4.7,5.4]','z of [5.1,5.7,6.4]').replace('.62,4.1','.62,5.1').replace('.62,5.4','.62,6.4').replace('box(-.2,.38,4.4','box(-.2,.38,5.4').replace('z of [4.245,4.555]','z of [5.245,5.555]').replace('z of [4.9,5.2]','z of [5.9,6.2]')
 source=source.replace('fence(-4.2,1.1,-3.3,2.4,5);fence(-3.3,2.4,-1.7,2.3,7);','fence(-4.7,1.5,-4.7,3.4,7);fence(-4.7,3.4,-3.8,3.8,4);')
 source=source.replace('</style>', '\n'+(project/'districts.css').read_text()+'\n</style>',1)
-source=source.replace('</style>', '\n'+(project/'hospital.css').read_text()+'\n</style>',1)
 source=source.replace('</style>', '\n'+(project/'interior.css').read_text()+'\n</style>',1)
-source=source.replace('ISLE / 小岛天气','SKIN ISLE / 肌肤小岛').replace('童话天气小岛交互概念','肌肤健康小岛').replace('低多边形天气小岛','肌肤健康小岛')
-overview='<div class="skin-overview"><div class="skin-overview-kicker">MY SKIN / 我的状态</div><h1>我的肌肤</h1><dl><div><dt>自述肤质</dt><dd data-skin-value="type">未填写</dd></div><div><dt>关注方向</dt><dd data-skin-value="concerns">待选择</dd></div><div><dt>最近观察</dt><dd data-skin-value="last">暂无观察记录</dd></div></dl><div class="skin-today"><span>今天的肌肤</span><strong data-skin-value="today">今天还没有记录</strong></div><button type="button" class="skin-enter" data-skin-action="observe">进入皮肤观察室</button><p class="skin-overview-note">填写档案，开始了解自己的肌肤。</p></div>'
-source=re.sub(r'<div class="weather">.*?</div>\n<div class="status"',overview+'\n<div class="status"',source,count=1,flags=re.S)
-actions='<nav class="skin-actions" aria-label="肌肤服务"><button type="button" data-skin-action="observe"><span class="skin-action-icon" aria-hidden="true">◎</span>皮肤观察<small>前往小岛医院</small></button><button type="button" data-skin-action="diary"><span class="skin-action-icon" aria-hidden="true">✎</span>护理日记<small data-skin-value="diary">0 条</small></button><button type="button" data-skin-action="profile"><span class="skin-action-icon" aria-hidden="true">▤</span>肌肤档案<small>补充基本信息</small></button><button type="button" data-skin-action="records"><span class="skin-action-icon" aria-hidden="true">◷</span>观察记录<small>查看本次体验</small></button></nav>'
-source=re.sub(r'<div class="forecast">[^\n]*</div>',actions,source,count=1)
-source=source.replace('.weather','.skin-overview').replace('.forecast','.skin-actions')
+source=source.replace('童话天气小岛交互概念', 'SkinScope 三维小岛').replace('低多边形天气小岛', '三维小岛')
+source=re.sub(r'^<div class="(?:weather|forecast)">[^\n]*</div>\n', '', source, flags=re.M)
+source=re.sub(r'<div class="brand">[^<]*</div>', '<a class="scene-home" href="./"><img src="./assets/brand/skinscope-monochrome.svg" width="28" height="28" alt=""><span>返回 SkinScope</span></a>', source, count=1)
+source=source.replace("root.querySelectorAll('button').forEach(b=>b.onclick", "root.querySelectorAll('.tools [data-action]').forEach(b=>b.onclick", 1)
+source=source.replace("status.textContent='拖动旋转 · 滚轮 / 双指缩放';", "status.textContent='';status.hidden=true;")
 source=source.replace("\nlet yaw=", '\n'+(project/'skin-home.js').read_text()+'\nlet yaw=',1)
 source=source.replace('\nsetupDistrictInteractions();updateMotionLabel()', '\nsetupDistrictInteractions();setupSkinHome();updateMotionLabel()')
 source=source.replace('</style>', '\n'+(project/'skin-home.css').read_text()+'\n</style>',1)
 
-# ── 真实检测模块（dpp）：接口层 + 报告渲染 + 样式 ──
-# api.js / report.js 都用 IIFE 包住、只往 window.SkinIsland 挂入口，
-# 所以这里的注入顺序不影响它们与其他模块的全局变量。
-detect_dir = project/'detect'
-for _name in ('detect.css',):
-    source = source.replace('</style>', '\n'+(detect_dir/_name).read_text()+'\n</style>', 1)
-for _name in ('report.js', 'api.js', 'trend.js'):
-    source = source.replace("\nlet yaw=", '\n'+(detect_dir/_name).read_text()+'\nlet yaw=', 1)
+# 小岛使用同一套账号接口，检测和报告由业务页面处理。
+source = source.replace("\nlet yaw=", '\n'+(project/'detect'/'api.js').read_text()+'\nlet yaw=', 1)
 
 
 source = source.replace('<script>\n(async()=>', '<script>'+dependency+'</script>\n<script>\n(async()=>', 1)

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SkinScope</title><script src="../platform/theme.js?v=20261216-light"></script><link rel="stylesheet" href="../platform/palette.css?v=20261216-glass"><style>html{background:var(--obsidian);color:var(--ink)}</style></head><body>
+<script>
+const params = new URLSearchParams(location.search);
+const view = params.get('view') === 'profile' ? 'profile' : 'diary';
+const forward = new URLSearchParams({view});
+const source = params.get('from');
+if (source === 'clinic' || source === 'island') forward.set('from', source);
+location.replace((view === 'profile' ? '../account/?' : '../records/?') + forward);
+</script>
+<noscript><a href="../records/?view=diary">护理日记</a> · <a href="../account/?view=profile">肌肤档案</a></noscript>
+</body></html>

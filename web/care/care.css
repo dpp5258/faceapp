@@ -1,0 +1,16 @@
+.care-page { max-width:830px; }
+.care-form-panel { padding:22px; }
+.care-label,.care-options legend { display:block; margin-bottom:8px; font-weight:650; }
+.care-form-panel select { max-width:300px; }
+.care-form-panel textarea { resize:vertical; }
+.care-form-panel .button { margin-top:17px; }
+.care-options { margin:16px 0; }
+.care-options > div { display:flex; flex-wrap:wrap; gap:8px 15px; }
+.care-options label { display:flex; align-items:center; gap:5px; }
+.care-options input { accent-color:var(--accent); }
+.care-list-title { margin:23px 0 10px; font-size:19px; }
+.care-list article,.care-list > p { padding:15px 20px; margin:0; }
+.care-list article+article { border-top:1px solid var(--line); }
+.care-list article p { margin:7px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.care-list time { color:var(--muted); font-size:13px; }
+#care-more { margin-top:13px; }

@@ -47,7 +47,7 @@ OUT_PATH = os.path.join(BASE_DIR, 'features', 'skin_analysis', 'calibration.json
 
 
 def face_level_raws(img, detector) -> dict:
-    """按实际分析流程取原始值，只使用单人、四个评分区域完整的照片。"""
+    """按实际分析流程取原始值，只使用单人且评分区域完整的照片。"""
     img, _ = svc.prepare_image(img)
     pts, h, w, face_count = A.detect_faces(img, detector)
     if pts is None or face_count != 1:
@@ -76,6 +76,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dir', default='same_person',
                     help='样本目录：可以是 tests/fixtures 下的名字，也可以是绝对路径（外部数据集）')
+    ap.add_argument('--source', help='写入标定文件的数据集名称或公开地址')
     ap.add_argument('--p-good', type=float, default=10.0, help='好端百分位')
     ap.add_argument('--p-bad', type=float, default=90.0, help='差端百分位')
     ap.add_argument('--noise-multiple', type=float, default=0.0,
@@ -168,7 +169,8 @@ def main():
     label = ('provisional-single-subject' if len(rows) < 100 else 'multi-subject-population')
     data = {
         'algorithm_version': ALGORITHM_VERSION,
-        'source': f'{args.dir} ({len(rows)} 张四区域完整样本)',
+        'source': (f'{args.source or args.dir} '
+                   f'({len(rows)} 张 {len(REGION_WEIGHTS)} 区域完整样本)'),
         'confidence': label,
         'mode': mode,
         'note': ('good/bad 取参考照片原始值的 p10/p90，分别映射到 100/0 分，中间线性插值。'

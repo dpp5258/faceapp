@@ -27,27 +27,11 @@
 
 ---
 
-## 二、⚠️ 标定数据集不在仓库里
+## 二、标定数据集
 
-`sample_count = 3863` 的样本来自一个外部皮肤数据集，`source` 字段里写的是它当年的
-**历史路径**（`temp/archive/skin_type_classification_dataset`）—— 那个目录已经不在仓库里了
-（2026-12-04 清理时移出）：
+`cv-1.7.0` 使用 Facial Skin Analysis and Type Classification。归档含 4,093 张照片，标定脚本选用单人且五个评分区域、四项指标完整的照片。`calibration.json` 记录有效样本数和锚点。照片放在仓库外或被 Git 忽略的 `temp/` 目录。 [Kaggle 数据集](https://www.kaggle.com/datasets/killa92/facial-skin-analysis-and-type-classification)
 
-| 项 | 位置 |
-|---|---|
-| 当前存放 | **`D:\faceapp_data\calibration_dataset`**（163.7 MiB / 4,095 个文件，仅开发机本地） |
-| 是否入库 | ❌ 不入库：体积大 + 里面是真人皮肤照片 |
-
-**结论**：新克隆的仓库里 **只有标定结果，没有标定原料**。
-
-| 你想做的事 | 能不能做 |
-|---|---|
-| 正常跑检测、出分、看趋势 | ✅ 能，用现成的 `calibration.json` |
-| 跑全部测试 | ✅ 能（少数需要真人照片的测试会自动 skip，见 `tests/conftest.py`） |
-| **改算法口径后重新标定** | ❌ 不能，得先拿到数据集 |
-
-**⚠️ 数据集只有这一份（在开发机的 `D:\faceapp_data\` 下），删了就得重新找数据源。**
-换机器或重装系统前先拷走。获取方式找项目 owner（文档里不放下载链接与凭据）。
+日常检测读取仓库中的 `calibration.json`。重跑标定时将解压目录传给 `--dir`，并用 `--source` 记录来源。
 
 ---
 
@@ -66,7 +50,7 @@
 ```powershell
 # 1) 先改 features/skin_analysis/config.py 的 ALGORITHM_VERSION（例如 cv-1.4.0 → cv-1.5.0）
 # 2) 再重跑标定（数据集路径换成你自己的）
-python scripts/calibrate.py --dir <数据集目录> --p-good 10 --p-bad 90 --seed 42
+python scripts/calibrate.py --dir <数据集目录> --source "Kaggle: killa92/facial-skin-analysis-and-type-classification" --p-good 10 --p-bad 90 --seed 42
 # 3) 校验落库口径与新锚点
 python -m pytest tests -q
 python scripts/schema_check.py
@@ -89,6 +73,7 @@ python scripts/schema_check.py
 
 | cv-1.5.0 / cv-1.5.1 | 更新四个评分区域，新增独立鼻区并修正左颊边界；重新标定 |
 | cv-1.6.0 | 排除饱和高光，痘痘和泛红使用连续像素权重，毛孔使用细纹理与较粗纹理的响应比；重新标定 |
+| cv-1.7.0 | 鼻部独立计算四项指标及综合分，以 10% 权重计入全脸分；按五个评分区域重新标定 |
 
-当前冻结基线为 `tests/fixtures/baselines/baseline_v9_cv160.json`。
+`tests/fixtures/baselines/baseline_v9_cv160.json` 对应 `cv-1.6.0`。测试按实际评分版本匹配冻结基线。
 标定后的分数随算法版本保存。Web 趋势只比较同一口径的记录。

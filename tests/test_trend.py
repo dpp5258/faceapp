@@ -95,6 +95,43 @@ def _trend(client, headers=None, **params):
     return r.json()
 
 
+def test_comparison_and_time_filter_use_the_authenticated_account(api):
+    first = _insert(api.dbp, api.alice_id)
+    second = _insert(api.dbp, api.alice_id, days_ago=2)
+    older = _insert(api.dbp, api.alice_id, days_ago=35, frames=3)
+    other = _insert(api.dbp, api.bob_id)
+
+    def compare(second_id):
+        return api.get('/api/assessments/compare', headers=api.alice,
+                       params={'first': first, 'second': second_id})
+
+    assert compare(second).json()['comparable'] is True
+    assert compare(older).json()['comparable'] is False
+    assert compare(other).status_code == 404
+    response = api.get('/api/assessments', headers=api.alice, params={'days': 30})
+    assert {record['id'] for record in response.json()['items']} == {first, second}
+    day = datetime.now().date().isoformat()
+    dated = api.get('/api/assessments', headers=api.alice, params={'date': day})
+    assert [record['id'] for record in dated.json()['items']] == [first]
+
+
+def test_care_is_persistent_private_and_exportable(api):
+    profile = {'skin_type': '混合性', 'concerns': ['泛红']}
+    entry = {'feelings': ['干燥'], 'note': '今天使用了保湿霜。'}
+    assert api.put('/api/user/care/profile', headers=api.alice, json=profile).json() == profile
+    saved = api.post('/api/user/care/diary', headers=api.alice, json=entry)
+    assert saved.status_code == 201
+    alice = api.get('/api/user/care', headers=api.alice).json()
+    assert alice['profile'] == profile
+    assert alice['entries'] == [saved.json()]
+    bob = api.get('/api/user/care', headers=api.bob).json()
+    assert bob['profile'] == {'skin_type': '', 'concerns': []}
+    assert not bob['entries']
+    exported = api.get('/api/export', headers=api.alice).json()
+    assert exported['skin_profile'] == profile
+    assert exported['care_entries'] == [saved.json()]
+
+
 # ══════════════════════════════════════════════════════════
 # 1. 五种状态
 # ══════════════════════════════════════════════════════════

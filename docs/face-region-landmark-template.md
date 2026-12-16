@@ -45,8 +45,8 @@
 
 ## 掩膜与评分
 
-`create_face_region_masks()` 直接使用本文的点序列。掩膜标签为额头 `1`、本人右颊 `2`、本人左颊 `3`、下巴 `4`、鼻部 `5`。鼻部用于独立取样，综合评分与报告使用标签 `1` 至 `4`。 [分区函数](../features/skin_analysis/analyzer.py#L142)
+`create_face_region_masks()` 直接使用本文的点序列。掩膜标签为额头 `1`、本人右颊 `2`、本人左颊 `3`、下巴 `4`、鼻部 `5`。从 `cv-1.7.0` 起，五个区域都独立评分并计入全脸综合分。 [分区函数](../features/skin_analysis/analyzer.py#L143)
 
 评分锚点按新分区重新标定。若继续调整边界或采样范围，用同一批照片对照掩膜，并更新标定和算法版本。 [算法版本约定](../features/skin_analysis/config.py#L29) · [标定脚本](../scripts/calibrate.py)
 
-每次修改边界后，从本地候选照片中选取四个评分区和四项指标都完整的单人照计算新锚点。 [当前标定](../features/skin_analysis/calibration.json)
+每次修改边界后，从候选照片中选取评分区和四项指标都完整的单人照计算新锚点。 [当前标定](../features/skin_analysis/calibration.json)

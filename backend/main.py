@@ -17,13 +17,14 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from starlette.types import Scope
 
 # 允许以 `python backend/main.py` 直接运行时也能 import 到项目包
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend import config                                   # noqa: E402
-from backend.routers import ai, assessment, auth, export, system, trend  # noqa: E402
+from backend.routers import ai, assessment, auth, care, export, system, trend  # noqa: E402
 from models.paths import FACE_LANDMARKER_PATH                  # noqa: E402
 
 app = FastAPI(
@@ -41,6 +42,7 @@ app = FastAPI(
 
 app.include_router(system.router)
 app.include_router(auth.router)
+app.include_router(care.router)
 app.include_router(assessment.router)
 app.include_router(ai.router)
 app.include_router(trend.router)
@@ -57,6 +59,17 @@ app.include_router(export.router)
 _WEB_DIR = os.path.join(str(Path(__file__).resolve().parent.parent), 'web')
 if os.path.isdir(_WEB_DIR):
     from fastapi.staticfiles import StaticFiles                  # noqa: E402
+
+    class PlatformStaticFiles(StaticFiles):
+        def file_response(self, full_path: os.PathLike, stat_result: os.stat_result,
+                          scope: Scope, status_code: int = 200) -> Response:
+            response = super().file_response(full_path, stat_result, scope, status_code)
+            relative = Path(os.path.relpath(full_path, _WEB_DIR))
+            if (relative.parts[0] in {'platform', 'account', 'detect', 'records', 'report', 'care', 'compare'}
+                    or relative.as_posix() in {'index.html', 'landing.html', 'analysis.html'}):
+                # HTML、主题和图表脚本需要同次更新，重用前先校验文件版本。
+                response.headers['Cache-Control'] = 'no-cache'
+            return response
 
     # ⚠️ 必须补这一行，否则岛民动画工作室在**后端托管**下一开摄像头就报
     # 「动作捕捉模型加载失败」——模型文件其实都在（实测 200 + 正确字节数）。
@@ -77,7 +90,7 @@ if os.path.isdir(_WEB_DIR):
     def studio_face_landmarker():
         return FileResponse(FACE_LANDMARKER_PATH, media_type='application/octet-stream')
 
-    app.mount('/web', StaticFiles(directory=_WEB_DIR, html=True), name='web')
+    app.mount('/web', PlatformStaticFiles(directory=_WEB_DIR, html=True), name='web')
 
 
 @app.middleware("http")
@@ -121,25 +134,21 @@ async def validation_error_handler(request, exc):             # noqa: ARG001
 
 @app.get("/", include_in_schema=False)
 def root():
-    """扫码落地页：手机用系统相机扫终端/网页上的二维码后会打开这里。
+    """Open the platform home, or show connection info in backend-only deployments."""
+    destination = '/web/' if os.path.isdir(_WEB_DIR) else '/connect/'
+    return RedirectResponse(destination, headers={'Cache-Control': 'no-cache'})
 
-    2026-12 起前端只有**网页版**一种形态（手机 App 已归档到 tag `mobile-v0.5.0`），
-    所以这一页只做一件事：把人送到 `/web/`。
 
-    历史说明：这里原来有个「在 App 中打开」按钮，跳 `faceapp://connect?...` 深链
-    让 App 自动填地址。App 归档后那个 scheme 没人响应，手机上点了毫无反应 ——
-    已删除，详见 `backend/qr.py` 的模块说明。
-
-    为什么按钮是普通链接而不是 JS 自动跳转：用户扫码后可能想先看清地址，
-    或者本来就想在电脑上打开；一进来就被强行跳转反而不便。
-    """
+@app.get("/connect/", include_in_schema=False)
+def connection_page():
+    """Show LAN connection diagnostics and the homepage link."""
     from backend import qr as qr_mod
     from fastapi.responses import HTMLResponse
     info = qr_mod.payload()
     others = info['all_ips'][1:]
 
     if info['reachable']:
-        primary = ('<a class="btn wide" href="/web/">打开肌肤小岛（网页版）</a>'
+        primary = ('<a class="btn wide" href="/web/">打开 SkinScope</a>'
                    '<div class="muted" style="margin-top:10px;text-align:center">'
                    '手机与电脑需连同一个 Wi-Fi。</div>')
     else:
@@ -209,11 +218,6 @@ def warm_up_model():
         print("[startup] FaceLandmarker 预热完成")
     except Exception as e:                       # noqa: BLE001
         print(f"[startup] ⚠️ 模型预热失败（不影响 /api/ping）: {e}")
-
-
-# 注意：这里**不能**再定义一个 `@app.get("/")`。
-# 之前有一份返回 JSON 的重复定义排在 HTML 落地页之后，FastAPI 按注册顺序匹配，
-# 后注册的那个永远不可达 —— 死代码，已删除。机器可读的连接信息在 `/api/connection`。
 
 
 if __name__ == "__main__":

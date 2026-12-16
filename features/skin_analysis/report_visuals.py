@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 from .acne_visual import REGIONS
-from .analyzer import white_balance
+from .analyzer import LIP_LANDMARKS, white_balance
 
 REDNESS_REFERENCE = 30.0
 REDNESS_DEAD_ZONE = 1.5
@@ -20,20 +20,23 @@ BRIGHTNESS_PALETTE = np.array(
 )
 
 
-def _redness(image, face, face_width):
+def _redness(image, face, face_width, skin=None):
+    skin = face if skin is None else skin
+    if not skin.any():
+        return None, None, None
     lab = cv2.cvtColor(image.astype(np.float32) / 255.0, cv2.COLOR_BGR2LAB)
     a = lab[..., 1]
-    reference = float(np.percentile(a[face], REDNESS_REFERENCE))
-    weights = face.astype(np.float32)
+    reference = float(np.percentile(a[skin], REDNESS_REFERENCE))
+    weights = skin.astype(np.float32)
     sigma = max(0.65, face_width * 0.006)
     support = cv2.GaussianBlur(weights, (0, 0), sigma)
     excess = cv2.GaussianBlur((a - reference) * weights, (0, 0), sigma) / np.maximum(support, 1e-6)
     strength = np.clip((excess - REDNESS_DEAD_ZONE) / (REDNESS_MAX - REDNESS_DEAD_ZONE), 0, 1)
-    alpha = 0.83 * strength ** 0.9
+    alpha = 0.83 * strength ** 0.9 * skin
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY).astype(np.float32)
     gray = np.clip(224 + (gray - np.median(gray[face])) * 0.55, 105, 250)
     bgr = gray[..., None] * (1 - alpha[..., None]) + REDNESS_BGR * alpha[..., None]
-    return _with_outline(bgr, face), _transparent_redness(alpha * face), reference
+    return _with_outline(bgr, face), _transparent_redness(alpha), reference
 
 
 def _transparent_redness(alpha):
@@ -151,14 +154,36 @@ def full_brightness_asset(image, geometry):
     return encoded.tobytes() if ok else None
 
 
-def build(native, image, labels, geometry):
+def redness_skin_mask(face, bounds, landmarks, face_width):
+    """Exclude eye and lip landmarks in the visualization only."""
+    from mediapipe.tasks.python.vision.face_landmarker import FaceLandmarksConnections
+
+    points = np.asarray(landmarks, dtype=np.int32) - bounds[:2]
+    exclusion = np.zeros(face.shape, dtype=np.uint8)
+    groups = [
+        LIP_LANDMARKS,
+        [edge.start for edge in FaceLandmarksConnections.FACE_LANDMARKS_LEFT_EYE],
+        [edge.start for edge in FaceLandmarksConnections.FACE_LANDMARKS_RIGHT_EYE],
+    ]
+    for indices in groups:
+        contour = cv2.convexHull(points[list(indices)])
+        cv2.fillConvexPoly(exclusion, contour, 1)
+    radius = max(1, round(face_width * .009))
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
+    return face & (cv2.dilate(exclusion, kernel) == 0)
+
+
+def build(native, image, labels, geometry, landmarks=None, *, skin_mask=None):
     """Return preview metadata and encoded images in the same coordinate system."""
     bounds = geometry['face_bounds']
     window, face, face_width = _face_window(geometry)
     crop = image[window]
     if not face.any():
         return {}, {}
-    redness, overlay, reference = _redness(crop, face, face_width)
+    skin = redness_skin_mask(face, bounds, landmarks, face_width) if landmarks is not None else face
+    if skin_mask is not None:
+        skin &= skin_mask[window] > 0
+    redness, overlay, reference = _redness(crop, face, face_width, skin)
     brightness, samples = _brightness(crop, labels[window], face, face_width)
     full_brightness, full_samples = _brightness(crop, face, face, face_width, FULL_FACE_REGION)
     texture = _texture(native, bounds, geometry['size'], face)
@@ -167,7 +192,8 @@ def build(native, image, labels, geometry):
         'brightness': brightness, 'brightness_full': full_brightness,
     }
     payload = {
-        'redness': {'reference_a': round(reference, 2), 'scale_max': REDNESS_MAX},
+        'redness': {'reference_a': round(reference, 2) if reference is not None else None,
+                    'scale_max': REDNESS_MAX, 'excludes_eyes_and_lips': landmarks is not None},
         'redness_overlay': {},
         'texture': {},
         'brightness': {'scale_max': BRIGHTNESS_MAX, 'samples': samples},

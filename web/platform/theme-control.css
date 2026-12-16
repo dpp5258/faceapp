@@ -1,0 +1,42 @@
+skin-theme-toggle { display: block; min-width: 0; }
+.theme-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 37px;
+  margin: 0;
+  padding: 3px 7px;
+  border: 1px solid var(--theme-edge, var(--surface-edge));
+  border-radius: var(--control-radius);
+  background: var(--theme-surface, var(--material-well));
+  box-shadow: var(--theme-shadow, var(--well-shadow));
+  color: var(--theme-ink, var(--secondary-ink));
+  font: 550 12px/1.2 Inter, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--ease-material);
+}
+.theme-toggle:hover { border-color: var(--theme-hover-edge, var(--line-strong)); }
+.theme-toggle:focus-visible { outline: 2px solid var(--theme-focus, var(--focus)); outline-offset: 3px; }
+.theme-switch {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--theme-track, var(--hover-wash));
+  color: var(--theme-inactive, var(--muted));
+}
+.theme-switch > span { display: grid; place-items: center; width: 23px; height: 23px; border-radius: 6px; }
+.theme-switch svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+:root:not([data-theme="light"]) .theme-moon,
+:root[data-theme="light"] .theme-sun {
+  background: var(--theme-selected, var(--material-raised));
+  box-shadow: var(--theme-selected-shadow, var(--control-shadow));
+  color: var(--theme-ink, var(--ink));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle { transition: none; }
+}

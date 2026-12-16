@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#dedede">
+  <title>肌肤变化分析 · SkinScope</title>
+  <script src="../platform/theme.js?v=20261216-light"></script>
+  <link rel="stylesheet" href="../platform/platform.css?v=20261216-glass">
+  <link rel="stylesheet" href="./compare.css">
+  <script defer src="../detect/api.js?v=20261216-native"></script>
+  <script defer src="../platform/platform.js?v=20261216-glass"></script>
+  <script defer src="./compare.js"></script>
+</head>
+<body data-page="compare">
+  <header data-platform-header></header>
+  <main class="page-shell compare-page">
+    <a class="text-link compare-back" href="../records/">‹ 肌肤记录</a>
+    <div class="page-heading"><div><h1>肌肤变化分析</h1><p id="compare-dates"></p></div></div>
+    <p id="compare-status" class="note" role="status">正在读取历史影像与配准结果…</p>
+    <div id="compare-workspace" class="surface compare-workspace" hidden>
+      <header class="compare-toolbar">
+        <div class="segmented" aria-label="影像图层">
+          <button type="button" data-layer="original" aria-pressed="true">原图</button>
+          <button type="button" data-layer="acne" aria-pressed="false">痘痘候选</button>
+          <button type="button" data-layer="redness" aria-pressed="false">相对红度</button>
+          <button type="button" data-layer="redness-change" aria-pressed="false" hidden>红度差异</button>
+          <button type="button" data-layer="texture" aria-pressed="false">纹理</button>
+        </div>
+        <div class="segmented" aria-label="对比方式">
+          <button type="button" data-layout="pair" aria-pressed="true">并排</button>
+          <button type="button" data-layout="split" aria-pressed="false">分割线</button>
+        </div>
+        <div class="compare-zoom">
+          <button type="button" class="button small" id="zoom-full" aria-pressed="false">整张原照</button>
+          <button type="button" class="button small" id="zoom-out" aria-label="同步缩小">−</button>
+          <button type="button" class="button small" id="zoom-reset" aria-label="重置缩放和平移">100%</button>
+          <button type="button" class="button small" id="zoom-in" aria-label="同步放大">+</button>
+        </div>
+      </header>
+      <div class="compare-body">
+        <div class="compare-view" id="compare-view">
+          <div id="compare-images" class="compare-images"></div>
+          <div id="split-divider" class="split-divider" hidden></div>
+          <input id="split-position" type="range" min="0" max="100" value="50" aria-label="前后影像分割位置" hidden>
+        </div>
+        <aside class="compare-sidebar">
+          <section class="compare-inspector"><h2>可比性</h2><p id="compare-validity" class="note" role="status"></p><p id="compare-registration" class="note"></p><p id="compare-quality" class="note"></p></section>
+          <section class="compare-inspector"><div class="compare-panel-heading"><h2>区域变化</h2><select class="field" id="compare-region" aria-label="选择对比区域"></select></div><div id="compare-metrics"></div></section>
+          <section class="compare-inspector" id="compare-details" hidden><h2>局部原照</h2><div id="compare-crops"></div><p id="target-info" class="note"></p></section>
+          <div class="compare-report-links" id="compare-report-links"></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

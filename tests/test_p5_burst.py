@@ -1,7 +1,7 @@
 """P5 连拍中位数验收测试 — tests/test_p5_burst.py
 
 覆盖：
-  1. 5 帧连拍 → frame_count=5、四区域完整、结果落在单帧分布内
+  1. 5 帧连拍 → frame_count=5、评分区域完整、结果落在单帧分布内
   2. 部分帧无效（糊/无人脸）时，只要过半有效仍能出结果，并如实标注用了几个帧
   3. 多数帧无效 → 422，并给出可执行提示
   4. 单帧接口仍写 frame_count=1（不破坏旧行为）
@@ -10,6 +10,7 @@
   7. 库里 frame_count 字段与契约一致（schema_check 通过）
 """
 
+import json
 import os
 import sys
 
@@ -36,10 +37,13 @@ def api(tmp_path, monkeypatch):
 
     from services import assessment_service as svc
     monkeypatch.setattr(svc, 'DB_PATH', db_path)
+    monkeypatch.setattr(svc, 'BASE_DIR', str(tmp_path))
     monkeypatch.setattr(svc, 'UPLOAD_DIR', str(tmp_path / 'uploads'))
     auth_service.reset_tokens()
 
     from backend.main import app
+    from backend.routers import assessment as assessment_router
+    monkeypatch.setattr(assessment_router, 'BASE_DIR', str(tmp_path))
     client = TestClient(app)
     auth_service.register('alice', 'alice123456')
     token = client.post('/api/user/login',
@@ -66,6 +70,89 @@ def _blank():
     img = np.full((800, 800, 3), 118, np.uint8)
     ok, buf = cv2.imencode('.png', img)
     return ('images', ('blank.png', buf.tobytes(), 'image/png'))
+
+
+@pytest.fixture()
+def scoring_geometry(monkeypatch):
+    from services import assessment_service as svc
+
+    mask = np.zeros((800, 800), dtype=np.uint8)
+    for label in range(1, 6):
+        x = 100 * label
+        mask[100:160, x:x + 60] = label
+    landmarks = np.zeros((478, 2), dtype=np.int32)
+    monkeypatch.setattr(svc, 'get_detector', lambda: None)
+    monkeypatch.setattr(svc, 'detect_faces', lambda img, detector: (landmarks, *mask.shape, 1))
+    monkeypatch.setattr(svc, 'create_face_region_masks', lambda pts, h, w: mask)
+
+
+@pytest.mark.parametrize(('suffix', 'field', 'count'), [('', 'image', 1), ('/burst', 'images', 3)])
+def test_assessment_saves_nose_scores(api, scoring_geometry, suffix, field, count):
+    from features.skin_analysis.config import ALGORITHM_VERSION
+
+    _, image = _blank()
+    response = api.post('/api/assessments' + suffix, headers=api.h, files=[(field, image)] * count)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result['valid_regions'] == 5
+    assert result['frame_count'] == count
+    assert result['algorithm_version'] == ALGORITHM_VERSION
+    nose = result['regions']['nose']
+    assert nose['valid'] is True
+    assert [nose[f'{key}_score'] for key in ('acne', 'pore', 'red', 'even')] == [100.0] * 4
+    assert nose['total_score'] == 100.0
+
+    report = api.get(f"/api/assessments/{result['id']}", headers=api.h).json()
+    assert report['region_metrics']['nose'] == nose
+
+
+def test_saved_photo_reanalysis_keeps_original_and_uses_capture_time(api, scoring_geometry):
+    from features.skin_analysis.config import ALGORITHM_VERSION
+    from services import assessment_service as svc
+
+    _, (_, photo, _) = _blank()
+    path = svc._save_image(photo, '.png')
+    uid = db.query_one("SELECT id FROM users WHERE username = 'alice'")['id']
+    legacy_regions = {'forehead': {'valid': True, 'total_score': 65.0}}
+    captured_at = '2026-12-15 19:16:42'
+    old_id = db.execute(
+        '''INSERT INTO assessments
+           (user_id, image_path, skin_score, region_metrics, frame_count,
+            capture_source, algorithm_version, create_time)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+        (uid, path, 65, json.dumps(legacy_regions), 1, 'pc', 'cv-1.6.0', captured_at),
+    )
+    report_url = f'/api/assessments/{old_id}'
+    endpoint = report_url + '/reanalyze'
+    assert api.get(report_url, headers=api.h).json()['reanalysis'] == {'report_id': None}
+    assert api.post(endpoint).status_code == 401
+    auth_service.register('bob', 'bob123456')
+    login = api.post('/api/user/login', json={'username': 'bob', 'password': 'bob123456'})
+    assert api.post(endpoint, headers={'Authorization': 'Bearer ' + login.json()['token']}).status_code == 404
+
+    response = api.post(endpoint, headers=api.h)
+    assert response.status_code == 200, response.text
+    job = response.json()
+    assert job['id'] != old_id
+    assert api.post(endpoint, headers=api.h).json() == job
+    old = api.get(report_url, headers=api.h).json()
+    assert old['reanalysis']['report_id'] == job['id']
+    assert old['region_metrics'] == legacy_regions
+    assert old['skin_score'] == 65
+    new = api.get(f"/api/assessments/{job['id']}", headers=api.h).json()
+    assert new['algorithm_version'] == ALGORITHM_VERSION
+    assert new['region_metrics']['nose']['total_score'] == 100.0
+    assert new['create_time'] == captured_at
+    assert new['capture_source'] == 'pc'
+    assert api.get('/api/assessments', headers=api.h).json()['total'] == 2
+
+
+def test_quality_preview_reports_no_face_without_creating_record(api):
+    _, image = _blank()
+    response = api.post('/api/assessments/quality', headers=api.h, files={'image': image})
+    assert response.status_code == 200
+    assert response.json()['checks']['face']['count'] == 0
+    assert api.get('/api/assessments', headers=api.h).json()['total'] == 0
 
 
 def _frames_large(n=3, long_edge=1600):
@@ -103,6 +190,9 @@ def test_burst_five_frames(api):
     row = db.query_one('SELECT * FROM assessments WHERE id = ?', (d['id'],))
     assert row['frame_count'] == 5, '库里没有记录帧数'
     assert row['capture_source'] == 'mobile'
+    report = api.get(f"/api/assessments/{d['id']}", headers=api.h).json()
+    assert 'acne' in report['visuals']
+    assert 'capture_quality' in report['visuals']
 
 
 # ── 2. 部分帧无效，仍能出结果 ───────────────────────────────

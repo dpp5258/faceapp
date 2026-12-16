@@ -14,7 +14,6 @@
 """
 
 import glob
-import json
 import os
 import subprocess
 import sys
@@ -80,14 +79,11 @@ def test_importing_services_does_not_load_qt():
 
 
 # ── 3. 一致性：服务层评分 == 冻结基线 ────────────────────
-def test_service_score_matches_frozen_baseline(detector, fixture_files):
+def test_service_score_matches_frozen_baseline(frozen_baseline, fixture_files):
     from features.skin_analysis.config import NORMALIZE_LONG_EDGE
     from services import assessment_service as svc
 
-    cands = sorted(glob.glob(os.path.join(BASE_DIR, 'tests', 'fixtures', 'baselines',
-                                          'baseline_*.json')))
-    baseline = json.load(open(cands[-1], encoding='utf-8'))
-    expect = {i['file']: i['skin_score'] for i in baseline['items'] if 'skin_score' in i}
+    expect = {i['file']: i['skin_score'] for i in frozen_baseline['items'] if 'skin_score' in i}
 
     for f in fixture_files:
         name = os.path.basename(f)
