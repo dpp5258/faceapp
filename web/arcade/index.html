@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>岛民游戏中心 · 肌肤小岛</title>
+  <link rel="stylesheet" href="./arcade.css">
+  <script defer src="../three.min.js"></script>
+  <script defer src="../ocean.js"></script>
+  <script defer src="../island-sky.js"></script>
+  <script type="module" src="./arcade.js"></script>
+</head>
+<body>
+  <main class="arcade-page">
+    <div id="lobby-view" hidden>
+      <div id="lobby-markers" hidden></div>
+      <div id="lobby-tools" class="glass" hidden>
+        <button id="fountain-music" type="button" aria-pressed="false">♫ 喷泉音乐</button>
+        <span>拖动旋转</span>
+        <button id="lobby-reset" type="button">重置视角</button>
+      </div>
+    </div>
+    <header class="arcade-nav">
+      <h1 class="glass"><svg viewBox="0 0 40 40" width="35" height="35" aria-hidden="true">
+        <path d="M5 34L20 9l15 25z" fill="#ffedbc"/><path d="M20 9 10 34H3zm0 0 10 25h7z" fill="#e0664e"/>
+        <path d="M20 9V2l10 3-10 3M16 34l4-12 4 12" fill="#285657"/><path d="M2 34h36" stroke="#285657" stroke-width="2.5"/>
+      </svg>岛民游戏中心</h1>
+      <div class="points glass" title="四款游戏的标准难度最高分之和">岛民积分 <b id="arcade-points">0</b><span>/ 400</span></div>
+      <a class="glass back-link" href="../island.html">← 返回小岛</a>
+    </header>
+    <details class="missions glass" open>
+      <summary>今日游园 <span id="mission-progress"></span></summary>
+      <div id="mission-list"></div>
+      <p>游园星 <b id="stars">0</b> <small>本机累计</small></p>
+    </details>
+    <p id="lobby-status" hidden role="status">3D 场景暂不可用，仍可选择下方游戏。</p>
+    <nav id="cards" aria-label="选择游戏" class="glass"></nav>
+    <a class="glass classic-apple" href="../island.html?game=apple">经典点击吃苹果</a>
+    <noscript>请启用 JavaScript 后打开游戏。</noscript>
+  </main>
+</body>
+</html>

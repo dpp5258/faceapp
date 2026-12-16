@@ -13,3 +13,7 @@
 #storybook-island [hidden]{display:none!important}
 @media(min-width:601px){#storybook-island .weather{width:182px;padding:18px;border-radius:24px}#storybook-island .temperature{font-size:58px}#storybook-island .metrics{gap:16px;margin-top:16px;padding-top:12px}#storybook-island .description{font-size:14px}#storybook-island .metrics strong{font-size:13px}#storybook-island .sub{font-size:11px}}
 @media(max-width:600px){#storybook-island .district-marker{font-size:11px;padding:5px 8px;min-height:32px}#storybook-island .weather{height:126px;padding:12px 18px}#storybook-island .description{top:17px}#storybook-island .sub{top:44px}#storybook-island .metrics{top:67px}#storybook-island .temperature{font-size:51px}}
+
+#storybook-island .district-marker.arcade{color:#3f6f6a}
+#storybook-island .district-marker.care{color:#805739}
+#storybook-island .district-marker.lighthouse{color:#1c596c}

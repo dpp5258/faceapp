@@ -24,7 +24,7 @@ from starlette.types import Scope
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend import config                                   # noqa: E402
-from backend.routers import ai, assessment, auth, care, export, system, trend  # noqa: E402
+from backend.routers import ai, assessment, auth, care, care_cottage, chat, export, lighthouse, system, trend  # noqa: E402
 from models.paths import FACE_LANDMARKER_PATH                  # noqa: E402
 
 app = FastAPI(
@@ -43,6 +43,9 @@ app = FastAPI(
 app.include_router(system.router)
 app.include_router(auth.router)
 app.include_router(care.router)
+app.include_router(care_cottage.router)
+app.include_router(chat.router)
+app.include_router(lighthouse.router)
 app.include_router(assessment.router)
 app.include_router(ai.router)
 app.include_router(trend.router)
@@ -65,7 +68,7 @@ if os.path.isdir(_WEB_DIR):
                           scope: Scope, status_code: int = 200) -> Response:
             response = super().file_response(full_path, stat_result, scope, status_code)
             relative = Path(os.path.relpath(full_path, _WEB_DIR))
-            if (relative.parts[0] in {'platform', 'account', 'detect', 'records', 'report', 'care', 'compare'}
+            if (relative.parts[0] in {'platform', 'account', 'detect', 'records', 'report', 'care', 'compare', 'arcade', 'lighthouse'}
                     or relative.as_posix() in {'index.html', 'landing.html', 'analysis.html'}):
                 # HTML、主题和图表脚本需要同次更新，重用前先校验文件版本。
                 response.headers['Cache-Control'] = 'no-cache'

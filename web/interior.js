@@ -53,7 +53,7 @@ function openClinicInterior(){
   const spots=[];function spot(text,x,y,z,action){const b=document.createElement('button');b.type='button';b.className='interior-spot';b.textContent=text;b.onclick=action;shell.appendChild(b);spots.push({b,p:new T.Vector3(x,y,z)})}
   spot('皮肤检测',-4.05,2.95,-1.25,()=>location.assign('./detect/?from=clinic'));
   spot('肌肤记录',-.25,2.0,-.85,()=>location.assign('./records/?from=clinic'));
-  spot('休息小花园',3.3,1.8,.5,()=>{roomYaw=.1;roomDistance=15;lookTarget.set(2,.5,.5);drawRoom()});
+  spot('休息小花园',3.3,1.8,.5,()=>{roomYaw=.1;roomDistance=15;lookTarget.set(2,.5,.5);drawRoom();openRestChat()});
   let roomYaw=.66,roomPitch=.68,roomDistance=19,lookTarget=new T.Vector3(0,.7,0),active=true,roomFrame=0;
   function drawRoom(){const narrow=shell.clientWidth<600,d=roomDistance*(narrow?Math.max(1.3,900/shell.clientWidth):1);rc.position.set(lookTarget.x+Math.sin(roomYaw)*Math.cos(roomPitch)*d,lookTarget.y+Math.sin(roomPitch)*d,lookTarget.z+Math.cos(roomYaw)*Math.cos(roomPitch)*d);rc.lookAt(lookTarget);rc.updateMatrixWorld();for(const {b,p} of spots){const v=p.clone().project(rc);b.style.left=(v.x*.5+.5)*shell.clientWidth+'px';b.style.top=(-v.y*.5+.5)*shell.clientHeight+'px';b.hidden=Math.abs(v.x)>1.05||Math.abs(v.y)>1.05}rr.render(rs,rc)}
   function fit(){if(!active)return;rr.setSize(shell.clientWidth,shell.clientHeight);rc.aspect=shell.clientWidth/shell.clientHeight;rc.updateProjectionMatrix();drawRoom()}
@@ -65,7 +65,7 @@ function openClinicInterior(){
   rr.domElement.addEventListener('wheel',e=>{e.preventDefault();roomDistance=Math.max(12,Math.min(26,roomDistance*Math.exp(e.deltaY*.001)));drawRoom()},{passive:false});
   shell.querySelectorAll('[data-room-zoom]').forEach(b=>b.onclick=()=>{roomDistance=Math.max(12,Math.min(26,roomDistance*(b.dataset.roomZoom==='in'?.88:1.13)));drawRoom()});
   function tick(t){if(!active)return;scanLight.intensity=.7+Math.sin(t*.0016)*.18;updateRoomPets(t);drawRoom();roomFrame=requestAnimationFrame(tick)}
-  shell.querySelector('.interior-exit').onclick=()=>{active=false;cancelAnimationFrame(roomFrame);shell.hidden=true;root.dataset.insideClinic='false';districtMarkers.find(m=>m.key==='hospital').button.focus()};
+  shell.querySelector('.interior-exit').onclick=()=>{active=false;cancelAnimationFrame(roomFrame);shell.hidden=true;root.dataset.insideClinic='false';closeRestChat();districtMarkers.find(m=>m.key==='hospital').button.focus()};
   const home = document.createElement('a');
   home.className = 'interior-exit';
   home.href = './';

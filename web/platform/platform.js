@@ -6,7 +6,9 @@
   const page = document.body.dataset.page;
   const current = ['report', 'compare'].includes(page) ? 'records' : page;
   const source = new URLSearchParams(location.search).get('from');
-  const scene = source === 'clinic' ? 'island.html?scene=clinic' : source === 'island' ? 'island.html' : '';
+  const scene = {
+    clinic:'island.html?scene=clinic', island:'island.html', care:'island.html?care=diary', plan:'island.html?care=plan'
+  }[source] || '';
   const navigation = [
     { page: 'home', path: '', label: '首页', icon: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-6H10v6H4a1 1 0 0 1-1-1z"/>' },
     { page: 'detect', path: 'detect/', label: '皮肤检测', icon: '<path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="8.5"/>' },
@@ -69,7 +71,7 @@
     const link = document.createElement('a');
     link.className = 'text-link scene-return no-print';
     link.href = base + scene;
-    link.textContent = source === 'clinic' ? '← 返回小岛医院' : '← 返回小岛';
+    link.textContent = ({clinic:'← 返回小岛医院', island:'← 返回小岛', care:'← 返回护理日记', plan:'← 返回护理计划'})[source];
     document.querySelector('main')?.prepend(link);
   }
 

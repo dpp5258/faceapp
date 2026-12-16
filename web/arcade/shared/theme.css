@@ -1,0 +1,16 @@
+:root {
+  --sand: #f5f3e9;
+  --paper: #fffcf3;
+  --ink: #142e27;
+  --muted: #4a6155;
+  --line: #d5ded0;
+  --pine: #1e493c;
+  --sun: #ffce71;
+  font: 16px/1.5 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  background: var(--sand);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid #207c67; outline-offset: 4px; }

@@ -17,6 +17,9 @@ document = '''<!doctype html>
 <title>探索小岛 · SkinScope</title>
 <link rel="icon" href="./assets/brand/skinscope-monochrome.svg">
 <link rel="stylesheet" href="./platform/palette.css?v=20261216-glass">
+<script src="./lighthouse/gate.js"></script>
+<link rel="stylesheet" href="./lighthouse/guard.css">
+<script type="module" src="./lighthouse/guard.mjs"></script>
 <style>html,body{margin:0;padding:0}body{background:var(--obsidian)}</style>
 </head>
 <body>

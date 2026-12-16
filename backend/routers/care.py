@@ -31,7 +31,8 @@ def read(page: int = Query(1, ge=1), size: int = Query(20, ge=1, le=100), user=D
 
 @router.put('/profile')
 def save_profile(body: SkinProfile, user=Depends(current_user)):
-    return care_service.save_profile(user['id'], body.skin_type, body.concerns)
+    profile = care_service.save_profile(user['id'], body.skin_type, body.concerns)
+    return {'skin_type': profile['type'], 'concerns': profile['concerns']}
 
 
 @router.post('/diary', status_code=201)

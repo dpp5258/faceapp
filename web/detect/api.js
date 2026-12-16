@@ -238,22 +238,14 @@
   }
 
   /**
-   * 生成护肤建议（SSE 流式）。
+   * 读一个 SSE 响应，按 `event:` 分发，返回 `done` 事件的数据。
    *
-   * 为什么不用 EventSource：它不能带 `Authorization` 头，而本接口要 Bearer 令牌。
-   * 所以这里用 fetch + `response.body.getReader()` 自己拆 SSE 帧。
-   *
-   * @param {number|string} recordId
-   * @param {{onMeta?:Function, onChunk?:Function}} [options]
-   *   onMeta(meta)   —— 首帧 `meta`：provider / model / ai_enabled / cached
-   *   onChunk(text)  —— 生成过程中的增量文本，**是未经解析的原始 LLM 输出**
-   *                     （前面还有 `## core_summary` 等小节），调用方自行取舍
-   * @returns {Promise<object>} `done` 事件的数据 —— 落库后的权威结果
+   * 为什么不用 EventSource：它不能带 `Authorization` 头，而本项目的流式接口都要
+   * Bearer 令牌。所以用 fetch + `response.body.getReader()` 自己拆帧。
+   * 「柯基医生建议」和「休息区对话」共用这一份拆帧逻辑。
    */
-  async function generateAdvice(recordId, options) {
-    const opts = options || {};
-    const path = '/api/assessments/' + encodeURIComponent(recordId) + '/ai';
-    const { data: response } = await request(path, { method: 'POST' });
+  async function readSse(response, handlers, incompleteCode, incompleteMessage) {
+    const opts = handlers || {};
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let pending = '';
@@ -283,7 +275,7 @@
           // 收尾：末尾若还留着完整的一帧（没有尾随空行），也别丢掉
           const tail = pending.trim() ? parseSseEvent(pending) : null;
           if (tail && tail.event === 'done') return tail.data || {};
-          throw new ApiError(0, 'ADVICE_INCOMPLETE', '建议生成中断，请重试。');
+          throw new ApiError(0, incompleteCode, incompleteMessage);
         }
       }
     } finally {
@@ -292,17 +284,83 @@
     }
   }
 
-  function reportUrl(recordId) {
-    return '/web/report/?id=' + encodeURIComponent(recordId);
+  /**
+   * 生成柯基医生建议（SSE 流式；后端仍是「护肤建议」那条链路）。
+   *
+   * @param {number|string} recordId
+   * @param {{onMeta?:Function, onChunk?:Function, force?:boolean}} [options]
+   *   onMeta(meta)   —— 首帧 `meta`：provider / model / ai_enabled / cached
+   *   onChunk(text)  —— 生成过程中的增量文本，**是未经解析的原始 LLM 输出**
+   *                     （前面还有 `## core_summary` 等小节），调用方自行取舍
+   *   force          —— `true` 时带 `?force=1`：**忽略已保存的建议，重新调一次模型**。
+   *                     不带这个参数时后端是幂等的（`cached: true` 直接回放旧文本），
+   *                     所以「重新生成」按钮必须传它，否则点了等于没点。
+   * @returns {Promise<object>} `done` 事件的数据 —— 落库后的权威结果
+   */
+  async function generateAdvice(recordId, options) {
+    const opts = options || {};
+    const path = '/api/assessments/' + encodeURIComponent(recordId) + '/ai'
+      + (opts.force ? '?force=1' : '');
+    const { data: response } = await request(path, { method: 'POST' });
+    return readSse(response, opts, 'ADVICE_INCOMPLETE', '建议生成中断，请重试。');
   }
 
+  /**
+   * 休息区对话：问柯基医生（SSE 流式）。
+   *
+   * 服务端自己装配「最近几次检测」的上下文，前端只负责把问句和历史发过去 ——
+   * 不要把记录数据塞进请求体，那既不可信也没必要。
+   *
+   * @param {string} message 本次问句
+   * @param {Array<{role:string, content:string}>} history 最近几轮对答（role 只允许 user/assistant）
+   * @param {{onMeta?:Function, onChunk?:Function}} [options]
+   * @returns {Promise<object>} done 数据：{ reply, source, ai_enabled, records, ai_error }
+   */
+  async function chat(message, history, options) {
+    const opts = options || {};
+    const { data: response } = await request('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: message || '', history: history || [] })
+    });
+    return readSse(response, opts, 'CHAT_INCOMPLETE', '回答中断了，请再问一次。');
+  }
+
+  function reportUrl(recordId, source) {
+    const prefix = '/web/report/?id=' + encodeURIComponent(recordId);
+    return source === 'plan' || source === 'care' ? prefix + '&from=' + source : prefix;
+  }
+
+  function careOverview(limit = 20, before = null) {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (before !== null) params.set('before', String(before));
+    return request('/api/care?' + params).then(result => result.data);
+  }
+
+  function saveCare(path, method, payload) {
+    return request('/api/care/' + path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(result => result.data);
+  }
+
+  function addCottageEntry(payload, photo) {
+    if (!photo) return saveCare('diary', 'POST', payload);
+    const body = new FormData();
+    body.append('payload', JSON.stringify(payload));
+    body.append('image', photo);
+    return request('/api/care/diary/with-image', { method: 'POST', body }).then(result => result.data);
+  }
   /**
    * 取原图。**必须带 Bearer**，所以不能直接 <img src>，得先 fetch 成 blob。
    * 已取过的 id 缓存 blob URL，避免重复下载。
    */
   var imageCache = {};
   function imageUrl(recordId, kind) {
-    var path = '/api/assessments/' + recordId + (kind ? '/visuals/' + kind : '/image');
+    return privateImage('/api/assessments/' + recordId + (kind ? '/visuals/' + kind : '/image'));
+  }
+  function privateImage(path) {
     if (imageCache[path]) return Promise.resolve(imageCache[path]);
     if (!state.base) return Promise.reject(new ApiError(0, 'NO_BASE', '没有可用的后端地址'));
     var token = state.token;
@@ -394,6 +452,15 @@
         .then(function (r) { return r.data; });
     },
     generateAdvice: generateAdvice,
+    chat: chat,
+    lighthouseSettings: () => request('/api/lighthouse/settings').then(r => r.data),
+    saveLighthouseSettings: values => request('/api/lighthouse/settings', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values)
+    }).then(r => r.data),
+    unlockLighthouse: password => request('/api/lighthouse/unlock', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password })
+    }).then(r => r.data),
+
     reportUrl: reportUrl,
     removeAssessment: function (id) { return request('/api/assessments/' + encodeURIComponent(id), { method: 'DELETE' }); },
     compare: function (first, second) { return request('/api/assessments/compare?' + new URLSearchParams({
@@ -402,6 +469,15 @@
     spatialCompare: function (first, second) { return request('/api/assessments/spatial-compare?' + new URLSearchParams({
       first: first, second: second
     })).then(function (r) { return r.data; }); },
+    careOverview,
+    saveSkinProfile: payload => saveCare('profile', 'PUT', payload),
+    addCottageEntry,
+    weeklyCarePlan: week => request('/api/care/plan?week_start=' + encodeURIComponent(week)).then(result => result.data),
+    pastCareWeeks: week => request('/api/care/plan/weeks?before=' + encodeURIComponent(week)).then(result => result.data),
+    copyCareTask: (id, week) => saveCare('plan/' + encodeURIComponent(id) + '/copy', 'POST', {week_start: week}),
+    addCareTask: payload => saveCare('plan', 'POST', payload),
+    updateCareTask: (id, payload) => saveCare('plan/' + encodeURIComponent(id), 'PUT', payload),
+    careImageUrl: id => privateImage('/api/care/diary/' + encodeURIComponent(id) + '/image'),
     exportData: function () { return request('/api/export').then(function (r) { return r.data; }); },
     care: function (page, size) { return request('/api/user/care?' + new URLSearchParams({
       page: page || 1, size: size || 20

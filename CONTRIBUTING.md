@@ -37,8 +37,8 @@
 
 | 规则 | 说明 |
 |---|---|
-| `features/` 不许 import `services/`、`Controllers/`、`views/`、`backend/`、PyQt6 | 有测试专门守：在**全新解释器的子进程**里 import 各 service，一旦把 Qt 拉进来就失败 |
-| `services/` 不许 import `backend/` | 服务层要能被任何宿主复用 |
+| `features/` 不许 import `services/`、`Controllers/`、`views/`、`backend/`、PyQt6 | 两条测试专门守：`tests/test_layering.py`（AST 静态查**真实** import，注释里提到 PyQt6 不算）；`tests/test_p2_services.py`（在**全新解释器的子进程**里 import 各 service，一旦把 Qt 拉进来就失败） |
+| `services/` 不许 import `backend/` | 服务层要能被任何宿主复用；`tests/test_layering.py` 守着（历史上 `UPLOAD_DIR` 就反向依赖过，见 §2.1） |
 | `backend/routers/` 不许写业务逻辑 | 路由只做：解析入参 → 调 service → 组装响应 |
 | 所有 SQL 只走 `models/db.py` | 禁止任何地方再出现 `sqlite3.connect(...)` |
 

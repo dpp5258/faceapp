@@ -342,6 +342,7 @@
       record.frame_count > 1 ? record.frame_count + ' 帧汇总 · 影像来自代表帧' : '',
     ].filter(Boolean).join(' · ');
 
+    $('[data-advice-plan]').href = '../island.html?care=plan&record=' + encodeURIComponent(record.id);
     const focus = $('[data-advice-focus]');
     if (visuals.native) {
       const full = visuals.native.regions.all || {};
@@ -390,8 +391,9 @@
           : '已保存的日常护理建议')
       : '可以根据本次检测生成日常护理建议。';
     const regenerate = fallback || legacy || tooLong;
-    adviceButton.hidden = Boolean(detail) && !regenerate;
-    adviceButton.textContent = regenerate ? '重新生成' : '生成建议';
+    adviceButton.textContent = regenerate || detail ? '重新生成' : '生成建议';
+    adviceButton.hidden = false;
+    $('[data-advice-plan]').hidden = !detail;
   }
 
   function renderAdvice(text) {
@@ -471,6 +473,7 @@
     let raw = '';
     try {
       const result = await api.generateAdvice(record.id, {
+        force: Boolean((record.suggestion || '').trim()),
         onMeta(meta) {
           // 没配 Key 时后端会走规则模式，提前把话说清楚，别让人等完再猜
           if (meta.ai_enabled === false) {
@@ -484,6 +487,11 @@
       });
       if (!result.persisted || !result.detail?.trim()) {
         throw new Error('建议暂未生成或保存，请重试。');
+      }
+      if (result.kept_previous) {
+        showAdvice();
+        adviceStatus.textContent = '重新生成失败，已保留原有建议。';
+        return;
       }
       record.suggestion = result.detail;
       record.data_status = result.data_status;

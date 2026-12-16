@@ -1,0 +1,45 @@
+"""Account settings and password confirmation for the in-page privacy screen."""
+
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, SecretStr, Field
+
+from backend.auth import current_user
+from services import lighthouse_service
+
+router = APIRouter(prefix='/api/lighthouse', tags=['lighthouse'])
+
+
+class Preferences(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    sensitivity: Literal['relaxed', 'standard', 'strict'] = 'standard'
+    multiple: bool = True
+    away: bool = True
+    blur: bool = True
+    lock: bool = True
+
+
+class Confirmation(BaseModel):
+    password: SecretStr = Field(min_length=1, max_length=64)
+
+
+@router.get('/settings')
+def settings(user: dict = Depends(current_user)) -> Preferences:
+    return Preferences(**lighthouse_service.preferences(user['id']))
+
+
+@router.put('/settings')
+def save_settings(body: Preferences, user: dict = Depends(current_user)):
+    if not (body.multiple or body.away) or (body.away and not (body.blur or body.lock)):
+        raise HTTPException(400, detail='请保留一种检测方式，离席保护需要模糊或锁定。')
+    lighthouse_service.save_preferences(user['id'], body.model_dump())
+    return body
+
+
+@router.post('/unlock')
+def unlock(body: Confirmation, user: dict = Depends(current_user)):
+    if not lighthouse_service.verify_owner(user['id'], body.password.get_secret_value()):
+        # A wrong password does not invalidate the authenticated session.
+        raise HTTPException(403, detail={'code': 'WRONG_PASSWORD', 'message': '密码不正确，请重试。'})
+    return {'ok': True}

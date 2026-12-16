@@ -1,0 +1,101 @@
+/* Also applies before the report scripts run on a refresh. */
+html[data-guard="locked"] :is(#storybook-island, .district-dialog, .report-shell),
+html[data-guard="covered"] :is(#storybook-island, .district-dialog, .report-shell) {
+  visibility: hidden !important;
+}
+html[data-guard="covered"] body::before {
+  content:"灯塔正在恢复守护…"; position:fixed; inset:0; display:grid; place-items:center;
+  font:16px "Microsoft YaHei", sans-serif; background:#173f50; color:#fff;
+}
+html[data-guard="blur"] :is([data-skin-value], .detect-login, .clinic-photo, .clinic-report,
+  .clinic-records, .clinic-trend, .clinic-error, .record-count, .rest-chat-log, .rest-chat-input,
+  [data-care-body], .care-status, [data-record-meta], [data-report-status], .report-score,
+  [data-panel], .report-legacy) {
+  filter: blur(14px) !important;
+  user-select: none;
+  pointer-events: none;
+}
+.guard-dialog, #guard-badge, #guard-toast {
+  box-sizing:border-box; font: 15px/1.55 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  color:#163e47; box-shadow:0 24px 80px #082a3b36;
+}
+.guard-dialog {
+  background:#f6faf6; padding:0; width:min(580px,94vw); max-height:92vh;
+  border-radius:24px; border:1px solid #ffffffa6; margin:auto; text-align:left;
+}
+.guard-dialog::backdrop {background:#112f4169; backdrop-filter:blur(5px)}
+.guard-dialog [hidden], #guard-badge[hidden] {display:none!important}
+.guard-dialog :is(h2,p,fieldset) {margin:0}
+.guard-dialog button, #guard-badge, #storybook-island #guard-badge {
+  cursor:pointer; font:inherit; color:inherit; background:#e4eeeb;
+  border:0; border-radius:12px; padding:10px 17px; white-space:nowrap;
+}
+.guard-dialog button:hover, #guard-badge:hover {filter:brightness(.95)}
+.guard-dialog button:disabled {cursor:wait; opacity:.65}
+.guard-dialog :focus-visible, #guard-badge:focus-visible {outline:3px solid #efaa52; outline-offset:2px}
+.guard-coast {
+  background:#204b61 url("coast.svg") center right/cover no-repeat; color:#fff;
+  padding:34px 30px 0; height:138px; box-sizing:border-box;
+}
+.guard-dialog h2 {font-size:26px; font-weight:650; line-height:1.4; letter-spacing:1px; color:inherit}
+.guard-coast span {display:block; margin-top:9px; color:#ebf8f6; font-size:14px}
+#guard-close {
+  position:absolute; right:14px; top:14px; background:#13334475; border-radius:50%;
+  font-size:22px; padding:0; width:34px; height:34px; line-height:1;
+}
+.guard-body {padding:20px 30px 25px}
+.guard-meter,.guard-mode,.guard-actions {display:flex; align-items:center; justify-content:space-between; gap:12px}
+.guard-meter {font-size:13px; color:#527073; margin-bottom:17px}
+.guard-meter b {font-size:16px; color:#174a51; margin-left:5px; font-variant-numeric:tabular-nums}
+#guard-settings {padding:0; border:0; margin-bottom:15px}
+.guard-mode {border-block:1px solid #d4e3de; padding:12px 0; margin-bottom:5px}
+.guard-mode>div {display:flex; gap:2px; border-radius:12px; background:#e5ede9; padding:3px}
+.guard-mode button {padding:5px 16px; border-radius:10px; font-size:14px}
+.guard-mode button[aria-pressed="true"],.guard-dialog .guard-primary {background:#20675f; color:#fff}
+#guard-settings label {display:flex; align-items:center; gap:10px; cursor:pointer; min-height:41px}
+#guard-settings small {color:#55716f; font-size:13px}
+#guard-settings input {
+  appearance:none; margin:0 0 0 auto; width:40px; height:23px; padding:3px; border-radius:16px;
+  background:#809794; cursor:pointer; flex:none; box-sizing:border-box;
+}
+#guard-settings input:checked {background:#26766b}
+#guard-settings input:before {content:""; display:block; width:17px; height:17px; background:white; border-radius:50%}
+#guard-settings input:checked:before {transform:translateX(17px)}
+.guard-note {font-size:13px; color:#4b676a; line-height:1.75}
+.guard-error:not(:empty) {margin-top:9px; color:#a13926; font-size:14px}
+.guard-actions {margin-top:19px}
+.guard-actions .guard-primary {flex:1; font-weight:600}
+#guard-warning {width:min(530px,94vw)}
+#guard-warning h2 {font-size:21px; margin-bottom:9px}
+#guard-warning button {padding-inline:12px; font-size:14px}
+#guard-lock::backdrop {background:#102e41}
+#guard-password {display:block; width:100%; box-sizing:border-box; margin-top:10px; background:#fff;
+  font:inherit; padding:10px 14px; border-radius:10px; border:1px solid #abc5c4}
+#guard-badge, #storybook-island #guard-badge, #guard-toast {
+  position:fixed; top:22px; right:28px; z-index:12; margin:0; background:#f7fbf3f2;
+  font-size:14px; line-height:20px; color:#173e4b; border:1px solid #fff9; border-radius:24px;
+  box-shadow:0 4px 20px #13395922; padding:9px 15px;
+}
+#guard-badge::before,#guard-status::before {
+  content:""; display:inline-block; width:9px; height:9px; border-radius:50%;
+  background:var(--signal); box-shadow:0 0 0 3px #82aaa433; margin-right:10px;
+}
+body:has(#storybook-island) > #guard-badge {top:84px}
+@media(max-width:1450px) {
+  body:has(#guard-badge:not([hidden])) .report-back {margin-right:145px}
+}
+#storybook-island .district-dialog #guard-badge {position:static; float:left; min-height:35px; padding:5px 12px}
+#guard-toast {inset:135px 28px auto auto; border-radius:14px; max-width:330px; padding:16px 20px; background:#fff3d6}
+#guard-toast:not(:popover-open,[data-visible]) {display:none}
+@media(max-height:770px) {
+  .guard-coast {height:108px; padding-top:21px}
+  .guard-body {padding-block:14px}
+  #guard-settings label {min-height:34px}
+  .guard-meter,.guard-actions {margin-block:9px}
+}
+@media(max-width:550px) {
+  .guard-body {padding-inline:16px}
+  .guard-meter b, #guard-settings small {display:block; margin:0; font-size:12px}
+  .guard-actions {flex-wrap:wrap}
+  .guard-mode button {padding-inline:9px}
+}

@@ -27,7 +27,7 @@ DEFAULT_DB = os.path.join(BASE_DIR, 'databases', 'face_system.db')
 # 运行时要在缺表时自动补建，依赖方向必须是 scripts → models。
 from models.db import (    # noqa: E402
     ASSESSMENT_VISUAL_ASSETS_DDL, ASSESSMENT_VISUALS_DDL, CARE_ENTRY_DDL,
-    CARE_ENTRY_INDEX, SKIN_PROFILE_DDL, SESSIONS_DDL, SESSIONS_INDEXES,
+    CARE_ENTRY_INDEX, CARE_DDL, LIGHTHOUSE_DDL, SESSIONS_DDL, SESSIONS_INDEXES,
 )
 
 DDL = [
@@ -82,7 +82,8 @@ DDL = [
 
     ASSESSMENT_VISUALS_DDL,
     ASSESSMENT_VISUAL_ASSETS_DDL,
-    SKIN_PROFILE_DDL,
+    *CARE_DDL,
+    LIGHTHOUSE_DDL,
     CARE_ENTRY_DDL,
 
     # 3. 安全 / 运行日志

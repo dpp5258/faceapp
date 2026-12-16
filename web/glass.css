@@ -52,9 +52,3 @@
   #storybook-island button{min-width:42px;min-height:42px;padding:7px 10px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){#storybook-island button{transition:none}}
-#storybook-island .sunlight-veil{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 75% -8%,#fff5b4b0,transparent 43%),linear-gradient(116deg,transparent 49%,#fff9d41c 52%,transparent 58%,#fff9d412 63%,transparent 70%);mix-blend-mode:screen;opacity:.65}
-#storybook-island .sun-orb{position:absolute;left:48%;top:7%;width:44px;height:44px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 42% 38%,#fffef3,#fff3bc 65%,#ffe8a3);box-shadow:0 0 24px 12px #fff3bd90,0 0 80px 48px #fff4bc45,0 0 160px 80px #fff4bc20;opacity:.9}
-#storybook-island button.sea-motion{position:absolute;left:28px;bottom:30px;font-size:12px;padding:8px 14px;min-height:38px;border:1px solid #ffffff85;border-radius:22px;background:#effffb45;backdrop-filter:blur(16px);box-shadow:inset 0 1px 1px #fff9,0 6px 22px #17506815}
-@media(max-width:900px){#storybook-island button.sea-motion{bottom:152px;left:18px}}
-@media(max-width:600px){#storybook-island button.sea-motion{bottom:192px;left:18px;font-size:11px;min-height:36px}}
-@media(max-width:600px){#storybook-island .sun-orb{left:auto;right:35px;top:24px;width:32px;height:32px;opacity:.8}}

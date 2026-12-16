@@ -143,6 +143,70 @@ CARE_ENTRY_DDL = '''CREATE TABLE IF NOT EXISTS care_entries (
 CARE_ENTRY_INDEX = 'CREATE INDEX IF NOT EXISTS idx_care_entries_user ON care_entries(user_id, id DESC)'
 
 
+LIGHTHOUSE_DDL = '''CREATE TABLE IF NOT EXISTS lighthouse_preferences (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    preferences TEXT NOT NULL
+)'''
+
+CARE_DDL = (
+    SKIN_PROFILE_DDL,
+    '''CREATE TABLE IF NOT EXISTS care_diary (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        feelings TEXT NOT NULL,
+        note TEXT NOT NULL,
+        request_id TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+        UNIQUE(user_id, request_id)
+    )''',
+    'CREATE INDEX IF NOT EXISTS idx_care_diary_user_id ON care_diary(user_id, id DESC)',
+    '''CREATE TABLE IF NOT EXISTS care_diary_images (
+        diary_id INTEGER PRIMARY KEY REFERENCES care_diary(id) ON DELETE CASCADE,
+        source TEXT NOT NULL CHECK(source IN ('upload', 'assessment')),
+        assessment_id INTEGER REFERENCES assessments(id) ON DELETE SET NULL,
+        photo BLOB,
+        CHECK((source = 'upload' AND photo IS NOT NULL AND assessment_id IS NULL)
+           OR (source = 'assessment' AND photo IS NULL))
+    )''',
+    '''CREATE TABLE IF NOT EXISTS care_plan_tasks (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        week_start TEXT NOT NULL,
+        text TEXT NOT NULL,
+        completed INTEGER NOT NULL DEFAULT 0 CHECK(completed IN (0, 1)),
+        note TEXT NOT NULL DEFAULT '',
+        assessment_id INTEGER REFERENCES assessments(id) ON DELETE SET NULL,
+        request_id TEXT NOT NULL,
+        UNIQUE(user_id, request_id)
+    )''',
+    'CREATE INDEX IF NOT EXISTS idx_care_plan_week ON care_plan_tasks(user_id, week_start, id)',
+)
+
+
+def ensure_care_tables() -> None:
+    available = query_one('''SELECT COUNT(*) AS count FROM sqlite_master
+                             WHERE type = 'table' AND name IN
+                             ('skin_profiles', 'care_diary', 'care_diary_images', 'care_plan_tasks')''')['count']
+    legacy = query_one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='care_entries'")
+    pending_entries = '''FROM care_entries AS legacy
+                         WHERE NOT EXISTS (
+                             SELECT 1 FROM care_diary AS diary
+                             WHERE diary.user_id = legacy.user_id
+                               AND diary.request_id = 'local-entry:' || legacy.id
+                         )'''
+    if available == 4 and (not legacy or not query_one(f'SELECT 1 {pending_entries} LIMIT 1')):
+        return
+    with tx() as cursor:
+        if available != 4:
+            for statement in CARE_DDL:
+                cursor.execute(statement)
+        if legacy:
+            cursor.execute(f'''INSERT INTO care_diary (user_id, feelings, note, request_id, created_at)
+                               SELECT user_id, feelings, note, 'local-entry:' || id, created_at
+                               {pending_entries} ORDER BY id
+                               ON CONFLICT(user_id, request_id) DO NOTHING''')
+
+
 def save_assessment_visuals(cur: sqlite3.Cursor, assessment_id: int, visuals: dict,
                             assets: dict[str, bytes] | None = None) -> None:
     """Save within the transaction that creates the corresponding assessment."""

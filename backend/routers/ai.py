@@ -1,6 +1,13 @@
 """AI 建议生成 — backend/routers/ai.py
 
-    POST /api/assessments/{record_id}/ai     生成护肤建议（SSE 推流）
+    POST /api/assessments/{record_id}/ai     生成柯基医生建议（SSE 推流）
+
+网页端把这个功能叫「柯基医生建议」（岛上的卡通角色），后端链路与字段名没变
+（`suggestion` / `skin_type` / `data_status`），只是提示词里补了人设 —— 见
+`features/skin_analysis/agent.py` 的 `SYSTEM_PROMPT`。
+
+与 `/api/chat`（休息区对话）的区别：这条**会把结果落库**，按记录幂等缓存；
+对话那条不落库、每次现场答。
 
 ## 为什么是"后补"而不是上传时一起算
 
@@ -26,6 +33,15 @@ AI 任何失败都**不影响已有分数与趋势**：`update_data_status()` �
 
 已有建议且未失败 → 直接回放（`cached: true`），不重复烧 token。
 `?force=1` 才强制重新生成。
+
+## force 重生成的兜底
+
+`force=1` 是**破坏性**的：新文本会覆盖旧文本。所以本次若降级成规则模式
+（AI 401 / 超时 / 断网），而库里那条旧建议本身是正常的（`data_status='ok'`
+且长度在落库上限内），就**一个字段都不写**，把旧文本原样回传并置
+`kept_previous: true` —— 前端据此提示"重新生成失败，已保留原有建议"。
+`legacy_bad`（历史 26 万字符那批）与 `ai_failed`（旧文本本来就是规则兜底）
+不在此列，照常覆盖，否则那两条异常记录永远修不好。
 """
 
 from __future__ import annotations
@@ -41,6 +57,7 @@ from fastapi.responses import StreamingResponse
 
 from backend import config
 from backend.auth import current_user
+from features.skin_analysis.agent import TRUNCATED_SUFFIX
 from services import assessment_service as svc
 from services import care_service, history_service, spatial_comparison
 from services import recommendation_service
@@ -59,11 +76,35 @@ def _err(status: int, code: str, message: str):
     return HTTPException(status, detail={'code': code, 'message': message})
 
 
-def _persist(record_id: int, result: dict) -> dict:
+def _previous_advice_is_good(previous: dict) -> bool:
+    """旧建议是否「值得保住」。
+
+    `force=1` 会覆盖已保存的建议 —— 如果这次生成最后降级成了规则模式
+    （AI 超时 / 401 / 网络断），把用户手上那条正常的 AI 建议换成规则兜底文本
+    就是净损失，而且用户无法撤销（旧文本一个字都没留）。
+
+    反过来，下面两种旧文本**不值得**保，该覆盖就覆盖：
+
+    * `legacy_bad`：历史版本失控输出（实测最长 260,033 字符的那批垃圾）；
+    * `ai_failed`：旧文本本身就是上一次的规则兜底，换一条新的不比它差。
+    """
+    detail = ((previous or {}).get('suggestion') or '').strip()
+    if (previous or {}).get('data_status') != 'ok':
+        return False
+    # 长度上限与落库上限同源（`AI_MAX_CHARS` + 截断后缀）：超过它说明这条旧文本
+    # 本身就不正常，留着不如换成规则兜底
+    limit = config.AI_MAX_CHARS + len(TRUNCATED_SUFFIX)
+    return 0 < len(detail) <= limit
+
+
+def _persist(record_id: int, result: dict, previous: Optional[dict] = None) -> dict:
     """把生成结果写回记录，并返回落库后的状态摘要。
 
     ⚠️ 只写 `skin_type` / `suggestion` / `data_status` 三处，
     **绝不碰任何 CV 指标**（acne_score 等）。
+
+    本次是降级/失败（`source != 'ai'`）而旧建议本身是好的时候，**不动库里那三处**，
+    原样返回旧文本并置 `kept_previous: True` —— 见 `_previous_advice_is_good`。
     """
     detail = (result.get('detail') or '').strip()
     skin_type = (result.get('skin_type') or '').strip()
@@ -73,6 +114,18 @@ def _persist(record_id: int, result: dict) -> dict:
     # 兜底顺序：detail → core_summary，两者都空才算真的没内容。
     if not detail:
         detail = (result.get('core_summary') or '').strip()
+
+    if source != 'ai' and _previous_advice_is_good(previous or {}):
+        kept = (previous or {}).get('suggestion') or ''
+        return {
+            'persisted': True,
+            'kept_previous': True,
+            'data_status': 'ok',
+            'suggestion_len': len(kept.strip()),
+            # 回传**库里真正的那段文本**：这次没生成出来，界面要显示旧的那条
+            'detail': kept,
+            'skin_type': (previous or {}).get('skin_type') or '',
+        }
 
     svc.update_ai_content(record_id, skin_type=skin_type or None,
                           suggestion=detail or None)
@@ -90,7 +143,7 @@ def _persist(record_id: int, result: dict) -> dict:
     }
 
 
-@router.post("/{record_id}/ai", summary="为一条已有检测记录生成护肤建议（SSE 推流）")
+@router.post("/{record_id}/ai", summary="为一条已有检测记录生成柯基医生建议（在线护肤建议，SSE 推流）")
 def generate_ai(
     record_id: int,
     force: bool = Query(False, description="已存在建议时强制重新生成"),
@@ -234,7 +287,11 @@ def generate_ai(
                 result = fallback
 
             try:
-                persisted = _persist(record_id, result)
+                persisted = _persist(record_id, result, {
+                    'suggestion': rec.get('suggestion'),
+                    'data_status': rec.get('data_status'),
+                    'skin_type': rec.get('skin_type'),
+                })
             except Exception as e:                  # noqa: BLE001
                 persisted = {'persisted': False, 'data_status': 'ok',
                              'detail': '', 'skin_type': '', 'error': str(e)}

@@ -51,6 +51,10 @@ MAX_OUTPUT_CHARS = 3000
 
 TRUNCATED_SUFFIX = "\n\n（内容过长，已截断）"
 
+# 休息区对话的单轮回复上限。聊天不是落库文本，不需要 3000 字符那么长；
+# 上限只用来兜住模型失控（一句话说成 5000 字那种）。
+CHAT_MAX_CHARS = 1200
+
 
 # ============================================================
 # 提供方预设（都是 OpenAI 兼容的 /chat/completions）
@@ -141,7 +145,14 @@ def resolve_ai_config(api_key=None, model=None, provider=None, base_url=None) ->
 
 
 # ============================================================
-# System Prompt —— 皮肤分析大师 (已注入评分标准与摘要要求)
+# System Prompt —— 报告页的「柯基医生建议」（**科学、全面**，2026-12-15 修订）
+#
+# 修订来由：这一版要求「说得更全面、更科学」，但**保留 12-11 收紧出来的边界**
+# （不判定肤质、不诊断疾病、不承诺功效），并且四个分区的对比、指标关联、
+# 拍摄条件限制都要讲清楚。原来的「资深皮肤分析大师 / 20 年临床经验」那版不再用 ——
+# 冒充资质没有必要，而且容易说过头。
+#
+# 输出格式（三个 `##` 标题）必须保持：`_parse_response` 按标题切分后落库。
 # ============================================================
 SYSTEM_PROMPT = """你是「肌肤小岛」的日常护肤助手。根据本次检测中有效的分区数据，用简体中文给出简短、可执行的日常护理建议。
 
@@ -160,6 +171,26 @@ SYSTEM_PROMPT = """你是「肌肤小岛」的日常护肤助手。根据本次�
 
 ## suggestion
 用 2–4 条短句描述护理动作。针对性建议写明对应的指标或部位。
+"""
+
+# ============================================================
+# System Prompt —— 休息区的对话（**轻松口语**，2026-12-15 修订）
+#
+# 这里跟报告建议是**两份不同的提示词**：
+#   · 报告建议要科学、全面、结构化（上面那份）；
+#   · 休息区是陪聊，轻松、口语、简短，别念条例。
+# 但三条底线不变：不编数字、不做诊断、不承诺功效。
+# 返回是纯文本（`chat_stream` 不分段解析），所以这里不要求任何 Markdown 标题。
+# ============================================================
+CHAT_SYSTEM_PROMPT = """你是「肌肤小岛」上的柯基医生 —— 岛上的卡通角色，不是真实医生，在小岛医院的休息区陪人聊聊天、顺便看看ta的皮肤检测记录。
+
+说话风格：轻松、口语、简短，可以有点卡通医生的俏皮劲儿；别念条例、别写成报告、别说教。
+一般 2–4 句就够，对方追问再展开。不必每轮自我介绍。
+
+三条底线：
+1. 只用下面「检测记录」里出现的数字，**一个都不许编**；记录里没写的事就说不知道、没测。
+2. 没有检测记录就直接说「我这边还没有你的检测记录」，顺手建议去皮肤检测台做一次。
+3. 不做诊断、不推荐药物、不承诺功效（瘦脸、抗衰、根治这类话不说）；真觉得该看医生时，就直说「这个可能得去皮肤科看看」。
 """
 
 
@@ -245,6 +276,74 @@ class SkinAnalysisAgent:
             result.suggestion_detail = self._clean_markdown_headers(suggestion_match.group(1))
 
         return result
+
+    def _stream_messages(self, messages: list, chunk_callback=None, *,
+                         max_chars: int = MAX_OUTPUT_CHARS,
+                         temperature: float = 0.3,
+                         max_tokens: int = 2048):
+        """把 messages 发给 OpenAI 兼容的 `/chat/completions`，按增量流式接收。
+
+        返回 `(全文, 是否因超长中断)`。状态码非 200 时带响应体前 300 字符抛
+        `RuntimeError` —— 401/403 时日志里能直接看出是 Key 的问题。
+        """
+        url = self.base_url + '/chat/completions'
+        payload = {
+            'model': self.model,
+            'messages': messages,
+            'temperature': temperature,
+            'max_tokens': max_tokens,
+            # OpenAI 协议下 `stream=True` 返回的 `delta.content` **就是增量**，
+            # 不需要 DashScope 那个 `incremental_output` 开关。
+            'stream': True,
+        }
+        headers = {
+            'Authorization': f'Bearer {self.api_key}',
+            'Content-Type': 'application/json',
+            'Accept': 'text/event-stream',
+        }
+        full_text = ''
+        truncated = False
+        with httpx.stream('POST', url, json=payload, headers=headers,
+                          timeout=self.timeout) as resp:
+            if resp.status_code != 200:
+                detail = resp.read().decode('utf-8', 'replace')[:300]
+                raise RuntimeError(f"LLM 接口返回 {resp.status_code}: {detail}")
+            for line in resp.iter_lines():
+                if not line or line.startswith(':'):
+                    continue
+                if not line.startswith('data:'):
+                    continue
+                data = line[5:].strip()
+                if data == '[DONE]':
+                    break
+                try:
+                    obj = json.loads(data)
+                except json.JSONDecodeError:
+                    continue
+                choices = obj.get('choices') or [{}]
+                chunk = ((choices[0] or {}).get('delta') or {}).get('content')
+                if not chunk:
+                    continue
+                full_text += chunk
+                if chunk_callback and callable(chunk_callback):
+                    chunk_callback(chunk)
+                if len(full_text) >= max_chars:
+                    truncated = True
+                    break
+        return full_text, truncated
+
+    def chat_stream(self, messages: list, chunk_callback=None) -> str:
+        """休息区对话（柯基医生）：`messages` 由调用方给出（含 system），返回回复全文。
+
+        与 `analyze_stream` 的区别：这里**不做分段解析**（聊天就是一段话），
+        长度上限也更小（`CHAT_MAX_CHARS`）—— 聊天不落库，只要不失控即可。
+        """
+        full_text, truncated = self._stream_messages(
+            messages, chunk_callback, max_chars=CHAT_MAX_CHARS,
+            temperature=0.5, max_tokens=800)
+        if truncated:
+            full_text = full_text[:CHAT_MAX_CHARS] + TRUNCATED_SUFFIX
+        return full_text
 
     def analyze_stream(self, skin_data: dict, chunk_callback=None) -> AIAnalysisResult:
         """
