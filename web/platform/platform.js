@@ -2,18 +2,20 @@
   'use strict';
 
   const base = '/web/';
+  const islandPath = 'island.html?v=20261216-island';
   const api = window.SkinIsland && window.SkinIsland.detectApi;
   const page = document.body.dataset.page;
   const current = ['report', 'compare'].includes(page) ? 'records' : page;
   const source = new URLSearchParams(location.search).get('from');
   const scene = {
-    clinic:'island.html?scene=clinic', island:'island.html', care:'island.html?care=diary', plan:'island.html?care=plan'
+    clinic: islandPath + '&scene=clinic', island: islandPath,
+    care: islandPath + '&care=diary', plan: islandPath + '&care=plan'
   }[source] || '';
   const navigation = [
     { page: 'home', path: '', label: '首页', icon: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-6H10v6H4a1 1 0 0 1-1-1z"/>' },
     { page: 'detect', path: 'detect/', label: '皮肤检测', icon: '<path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="8.5"/>' },
     { page: 'records', path: 'records/', label: '肌肤记录', icon: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/>' },
-    { page: 'island', path: 'island.html', label: '探索小岛', icon: '<path d="M4 18.5 8 11l3 4 3-7 6 10.5z"/><path d="M5 21h14"/><circle cx="18" cy="6" r="2"/>' },
+    { page: 'island', path: islandPath, label: '探索小岛', icon: '<path d="M4 18.5 8 11l3 4 3-7 6 10.5z"/><path d="M5 21h14"/><circle cx="18" cy="6" r="2"/>' },
   ];
 
   function icon(path) {

@@ -125,7 +125,7 @@ def client():
     return TestClient(app)
 
 
-@pytest.mark.parametrize('path', ['/web/report/?id=5', '/web/platform/platform.css?v=20261215-1'])
+@pytest.mark.parametrize('path', ['/web/report/?id=5', '/web/platform/platform.css?v=20261215-1', '/web/island.html'])
 def test_platform_files_revalidate_before_reuse(client, path):
     response = client.get(path)
     assert response.status_code == 200
@@ -134,6 +134,16 @@ def test_platform_files_revalidate_before_reuse(client, path):
     cached = client.get(path, headers={'If-None-Match': response.headers['etag']})
     assert cached.status_code == 304
     assert cached.headers['cache-control'] == 'no-cache'
+
+
+def test_legacy_island_opens_current_scene(client):
+    entry = client.get('/web/scene.html?game=apple', follow_redirects=False)
+    assert entry.status_code == 307
+    assert entry.headers['location'] == '/web/island.html?game=apple'
+    assert entry.headers['cache-control'] == 'no-cache'
+    island = client.get(entry.headers['location'])
+    assert "addMarker('arcade','岛民游戏中心'" in island.text
+    assert "addMarker('care',CARE_COTTAGE_NAME" in island.text
 
 
 def test_landing_page_links_to_web(client, monkeypatch):

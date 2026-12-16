@@ -15,7 +15,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from starlette.types import Scope
@@ -69,7 +69,7 @@ if os.path.isdir(_WEB_DIR):
             response = super().file_response(full_path, stat_result, scope, status_code)
             relative = Path(os.path.relpath(full_path, _WEB_DIR))
             if (relative.parts[0] in {'platform', 'account', 'detect', 'records', 'report', 'care', 'compare', 'arcade', 'lighthouse'}
-                    or relative.as_posix() in {'index.html', 'landing.html', 'analysis.html'}):
+                    or relative.as_posix() in {'index.html', 'landing.html', 'analysis.html', 'island.html'}):
                 # HTML、主题和图表脚本需要同次更新，重用前先校验文件版本。
                 response.headers['Cache-Control'] = 'no-cache'
             return response
@@ -92,6 +92,11 @@ if os.path.isdir(_WEB_DIR):
     @app.get('/web/studio/face_landmarker.task', include_in_schema=False)
     def studio_face_landmarker():
         return FileResponse(FACE_LANDMARKER_PATH, media_type='application/octet-stream')
+
+    @app.get('/web/scene.html', include_in_schema=False)
+    def legacy_island(request: Request):
+        query = '?' + request.url.query if request.url.query else ''
+        return RedirectResponse('/web/island.html' + query, headers={'Cache-Control': 'no-cache'})
 
     app.mount('/web', PlatformStaticFiles(directory=_WEB_DIR, html=True), name='web')
 
