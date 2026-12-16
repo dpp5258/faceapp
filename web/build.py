@@ -15,6 +15,10 @@ document = '''<!doctype html>
 <meta name="description" content="可探索的三维肌肤健康小岛与卡通医院交互原型">
 <title>肌肤小岛 · 皮肤观察与护理</title>
 <script src="lighthouse/gate.js"></script>
+<script src="office/preferences.js"></script>
+<link rel="stylesheet" href="office/office.css">
+<script src="office/room.js"></script>
+<script src="office/office.js"></script>
 <link rel="stylesheet" href="lighthouse/guard.css">
 <script type="module" src="lighthouse/guard.mjs"></script>
 <style>html,body{margin:0;padding:0}body{background:#dce7e8}</style>

@@ -96,13 +96,15 @@
       headers: headers,
       body: options.body
     }).then(function (res) {
-      if (res.status === 401 && state.token === requestToken) clearSession();
+      if (res.status === 401 && state.token === requestToken && path !== '/api/user/password') clearSession();
       if (!res.ok) {
         return res.text().then(function (text) {
           var detail = null;
           try { detail = JSON.parse(text).detail; } catch (e) { detail = null; }
           if (typeof detail === 'string') detail = { code: 'ERROR', message: detail };
           var code = (detail && detail.code) || ('HTTP_' + res.status);
+          if (path === '/api/user/password' && res.status === 401 && code !== 'BAD_PASSWORD'
+              && state.token === requestToken) clearSession();
           var msg = (detail && detail.message) || ('请求失败（HTTP ' + res.status + '）');
           throw new ApiError(res.status, code, msg);
         });
@@ -123,6 +125,17 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: username, password: password })
+    }).then(function (r) {
+      setSession(r.data.token, r.data.user);
+      return r.data;
+    });
+  }
+
+  function register(username, password) {
+    return request('/api/user/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
     }).then(function (r) {
       setSession(r.data.token, r.data.user);
       return r.data;
@@ -168,8 +181,9 @@
     return request(q).then(function (r) { return r.data; });
   }
 
-  function trend(version) {
+  function trend(version, days) {
     var query = version ? '?algorithm_version=' + encodeURIComponent(version) : '';
+    if (days) query += (query ? '&' : '?') + 'days=' + encodeURIComponent(days);
     return request('/api/trend' + query).then(function (r) { return r.data; });
   }
 
@@ -271,12 +285,11 @@
   /**
    * 休息区对话：问柯基医生（SSE 流式）。
    *
-   * 服务端自己装配「最近几次检测」的上下文，前端只负责把问句和历史发过去 ——
-   * 不要把记录数据塞进请求体，那既不可信也没必要。
+   * 传入指定记录编号或使用最近几次检测，由服务端校验归属并装配上下文。
    *
    * @param {string} message 本次问句
    * @param {Array<{role:string, content:string}>} history 最近几轮对答（role 只允许 user/assistant）
-   * @param {{onMeta?:Function, onChunk?:Function}} [options]
+   * @param {{focusRecord?:number, onMeta?:Function, onChunk?:Function}} [options]
    * @returns {Promise<object>} done 数据：{ reply, source, ai_enabled, records, ai_error }
    */
   async function chat(message, history, options) {
@@ -284,7 +297,7 @@
     const { data: response } = await request('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: message || '', history: history || [] })
+      body: JSON.stringify({ message: message || '', history: history || [], focus_record: opts.focusRecord || undefined })
     });
     return readSse(response, opts, 'CHAT_INCOMPLETE', '回答中断了，请再问一次。');
   }
@@ -387,6 +400,18 @@
     return err.message || String(err);
   }
 
+  function officeRequest(path = '', method = 'GET', body) {
+    return request('/api/office' + path, {
+      method, keepalive: path === '/events',
+      headers: {'Content-Type':'application/json'}, body:JSON.stringify(body)
+    }).then(result => result.data);
+  }
+
+  function clearPhotos() {
+    Object.values(imageCache).forEach(url => URL.revokeObjectURL(url));
+    imageCache = {};
+  }
+
   window.SkinIsland = window.SkinIsland || {};
   window.SkinIsland.detectApi = {
     ApiError: ApiError,
@@ -394,7 +419,25 @@
     getBase: getBase,
     getUser: getUser,
     isLoggedIn: isLoggedIn,
+    office: officeRequest,
+    officeEvent: kind => {
+      if (isLoggedIn()) officeRequest('/events', 'POST', {kind}).catch(() => {});
+    },
+    clearPhotos,
+    closeAccount: async password => {
+      await officeRequest('/close','POST',{password, confirm:'注销我的账号'});
+      clearSession();
+    },
+    editContact: async values => {
+      const r = await request('/api/user/profile', {method:'PATCH', headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});
+      setSession(state.token, r.data.user);
+    },
+    changePassword: async values => {
+      const r = await request('/api/user/password', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(values)});
+      setSession(r.data.token, state.user);
+    },
     login: login,
+    register: register,
     logout: logout,
     lighthouseSettings: () => request('/api/lighthouse/settings').then(r => r.data),
     saveLighthouseSettings: values => request('/api/lighthouse/settings', {
@@ -407,6 +450,14 @@
     history: history,
     trend: trend,
     assessment: assessment,
+    deleteAssessment: async id => {
+      const path='/api/assessments/'+id;
+      await request(path,{method:'DELETE'});
+      for(const key of Object.keys(imageCache))if(key.startsWith(path+'/')){
+        URL.revokeObjectURL(imageCache[key]);
+        delete imageCache[key];
+      }
+    },
     generateAdvice: generateAdvice,
     chat: chat,
     reportUrl: reportUrl,

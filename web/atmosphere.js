@@ -4,7 +4,7 @@ motionButton.type='button';
 motionButton.className='sea-motion';
 const islandWeather=(()=>{
   const storageKey='faceapp.island.climate.v1';
-  const automaticSeconds=90;
+  const options=window.IsleSettings.settings;
   const presets=createIslandSky(T,oceanUniforms);
   const fill=scene.children.find(child=>child.isHemisphereLight);
   renderer.shadowMap.autoUpdate=false;
@@ -26,7 +26,7 @@ const islandWeather=(()=>{
   bar.innerHTML=`<div class="climate-options" role="group" aria-label="固定天气">${presets.map(p=>
     `<button type="button" data-climate="${p.id}" title="固定为${p.name}"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p.icon}</svg>${p.name}</button>`
   ).join('')}</div><div class="climate-footer">
-    <button type="button" role="switch" class="climate-auto" title="每 90 秒随机切换天气"><i></i>自动切换</button>
+    <button type="button" role="switch" class="climate-auto"><i></i>自动切换</button>
   </div>`;
   bar.lastElementChild.append(motionButton);
   const toggle=bar.querySelector('.climate-auto');
@@ -89,15 +89,16 @@ const islandWeather=(()=>{
     }
   }
   function schedule(){
+    toggle.title='每 '+options.interval+' 秒随机切换天气';
     clearTimeout(nextChange);
     if(!automatic || document.hidden || !root.isConnected)return;
     nextChange=setTimeout(()=>{
-      if(root.dataset.insideClinic!=='true' && !districtDialog.open){
+      if(root.dataset.insideClinic!=='true' && (!districtDialog.open || districtDialog.classList.contains('skin-form-mode'))){
         const offset=1+Math.floor(Math.random()*(presets.length-1));
         select((index+offset)%presets.length,true);
       }
       schedule();
-    },automaticSeconds*1000);
+    },options.interval*1000);
   }
   function choose(i,auto){
     automatic=auto;
@@ -107,6 +108,18 @@ const islandWeather=(()=>{
   }
   function setup(){
     root.appendChild(bar);
+    const applyOptions=changes=>{
+      if ('interval' in changes) schedule();
+      if ('motion' in changes && playing!==options.motion) motionButton.click();
+      if ('quality' in changes) {
+        renderer.setPixelRatio(window.IsleSettings.pixelRatio());
+        renderer.shadowMap.enabled=options.quality!=='low';
+        renderer.shadowMap.needsUpdate=true;
+        draw();
+      }
+    };
+    window.addEventListener('island-options',event=>applyOptions(event.detail));
+    applyOptions({quality:options.quality});
     let saved;
     try{saved=localStorage.getItem(storageKey)}catch{}
     const fixed=presets.findIndex(p=>p.id===saved);
@@ -130,5 +143,7 @@ const islandWeather=(()=>{
     oceanUniforms.uTime.value+=Math.min(.15,t-lastElapsed)*amount('speed');
     lastElapsed=t;
   }
-  return {setup,update,finish};
+  return {setup,update,finish,
+    current:()=>automatic?'auto':presets[index].id,
+    set:id=>choose(id==='auto'?index:presets.findIndex(item=>item.id===id),id==='auto')};
 })();

@@ -80,6 +80,7 @@ function pause(message) {
   paint();
 }
 function lock(text) {
+  if (session.state.level !== 'locked') api?.officeEvent?.('guard_locked');
   release();
   session.state = { ...idle(), level:'locked', text };
   page.dataset.guard = 'locked';
@@ -107,6 +108,7 @@ function frame(count) {
   const away = state.reason === 'away';
   const changed = first || previous.level !== state.level || previous.reason !== state.reason;
   if (state.level === 'locked') {
+    if (previous.level !== 'locked') api?.officeEvent?.('guard_locked');
     if (away && previous.level !== 'blur') session.events++;
     return lock(away ? '持续未检测到人脸' : '检测到多人持续入镜');
   }
@@ -114,6 +116,9 @@ function frame(count) {
     if (state.level !== 'warn') warning.close();
     if (state.level !== 'notice') toast('');
     const newLevel = state.level !== previous.level || state.reason !== previous.reason;
+    if (newLevel && ['notice','warn','blur'].includes(state.level)) {
+      api?.officeEvent?.(away ? 'guard_away' : 'guard_' + state.level);
+    }
     if (newLevel && (state.level === 'notice' || (state.level === 'blur' && away))) session.events++;
     if (newLevel && state.level === 'notice') toast('灯塔提醒 · 检测到多人入镜，请留意个人隐私。');
     if (state.level === 'warn' && !warning.open) {
@@ -195,6 +200,7 @@ el('unlock').onsubmit = async event => {
       const result = await api.unlockLighthouse(el('password').value);
       if (!result.ok || session !== locked || account() !== locked.owner) return;
     }
+    api?.officeEvent?.('guard_unlock');
     session.state = idle();
     el('lock').close();
     persist();
@@ -292,7 +298,7 @@ function yieldCamera() {
       lock('摄像头已暂停，已遮住当前页面');
       return;
     }
-    pause('游戏或动画工作室优先使用摄像头。点击恢复守护后继续。');
+    pause('摄像头已让给其他功能。使用完毕后，点击「恢复守护」继续。');
   }
 }
 window.addEventListener('lighthouse-yield', yieldCamera);

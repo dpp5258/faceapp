@@ -25,6 +25,7 @@ export function fountainMusic(button) {
     }
   }
   function stop() {
+    window.IsleSettings?.fountain(false);
     clearInterval(timer);
     enabled = false;
     audio?.close();
@@ -39,6 +40,7 @@ export function fountainMusic(button) {
       await player.resume();
       if (player !== audio) return;
       enabled = true;
+      window.IsleSettings?.fountain(true);
       index = 0;
       next = audio.currentTime + .05;
       schedule();

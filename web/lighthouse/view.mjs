@@ -30,7 +30,7 @@ document.body.insertAdjacentHTML('beforeend', `
             <input type="checkbox" role="switch" name="${key}" aria-label="${label}">
           </label>`).join('')}
       </fieldset>
-      <p class="guard-note">仅在当前标签页可见时检测人数，画面不录像、不上传。<br>进入游戏或动画工作室时暂停，返回后可手动恢复。</p>
+      <p class="guard-note">仅在当前标签页可见时检测人数，画面不录像、不上传。登录后事务所记录守护事件类型与时间。<br>进入游戏或动画工作室时暂停，返回后可手动恢复。</p>
       <p class="guard-note" id="guard-owner"></p>
       <p class="guard-error" id="guard-message" role="status"></p>
       <div class="guard-actions">

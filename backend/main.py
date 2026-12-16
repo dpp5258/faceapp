@@ -15,15 +15,15 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 # 允许以 `python backend/main.py` 直接运行时也能 import 到项目包
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend import config                                   # noqa: E402
-from backend.routers import ai, assessment, auth, care, chat, export, lighthouse, system, trend  # noqa: E402
+from backend.routers import ai, assessment, auth, care, chat, export, lighthouse, office, system, trend  # noqa: E402
 from models.paths import FACE_LANDMARKER_PATH                  # noqa: E402
 
 app = FastAPI(
@@ -43,6 +43,7 @@ app.include_router(system.router)
 app.include_router(auth.router)
 app.include_router(care.router)
 app.include_router(lighthouse.router)
+app.include_router(office.router)
 app.include_router(assessment.router)
 app.include_router(ai.router)
 app.include_router(chat.router)
@@ -122,20 +123,16 @@ async def validation_error_handler(request, exc):             # noqa: ARG001
     })
 
 
-@app.get("/", include_in_schema=False)
-def root():
-    """扫码落地页：手机用系统相机扫终端/网页上的二维码后会打开这里。
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+def root(request: Request):
+    """进入肌肤小岛，保留检测记录和护理计划等页面参数。"""
+    query = request.url.query
+    return RedirectResponse('/web/' + ('?' + query if query else ''))
 
-    2026-12 起前端只有**网页版**一种形态（手机 App 已归档到 tag `mobile-v0.5.0`），
-    所以这一页只做一件事：把人送到 `/web/`。
 
-    历史说明：这里原来有个「在 App 中打开」按钮，跳 `faceapp://connect?...` 深链
-    让 App 自动填地址。App 归档后那个 scheme 没人响应，手机上点了毫无反应 ——
-    已删除，详见 `backend/qr.py` 的模块说明。
-
-    为什么按钮是普通链接而不是 JS 自动跳转：用户扫码后可能想先看清地址，
-    或者本来就想在电脑上打开；一进来就被强行跳转反而不便。
-    """
+@app.get("/connect", include_in_schema=False)
+def connect():
+    """显示本机局域网地址、网页版入口及二维码链接。"""
     from backend import qr as qr_mod
     from fastapi.responses import HTMLResponse
     info = qr_mod.payload()
@@ -212,11 +209,6 @@ def warm_up_model():
         print("[startup] FaceLandmarker 预热完成")
     except Exception as e:                       # noqa: BLE001
         print(f"[startup] ⚠️ 模型预热失败（不影响 /api/ping）: {e}")
-
-
-# 注意：这里**不能**再定义一个 `@app.get("/")`。
-# 之前有一份返回 JSON 的重复定义排在 HTML 落地页之后，FastAPI 按注册顺序匹配，
-# 后注册的那个永远不可达 —— 死代码，已删除。机器可读的连接信息在 `/api/connection`。
 
 
 if __name__ == "__main__":

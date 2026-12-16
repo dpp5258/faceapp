@@ -14,7 +14,8 @@ export function mountLobby({ view, status, markers, tools, reset, games, onSelec
   renderer.outputEncoding = T.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(Math.min(window.IsleSettings.pixelRatio(), 1.5));
+  renderer.shadowMap.enabled = window.IsleSettings.settings.quality !== 'low';
 
   const scene = new T.Scene();
   scene.background = new T.Color(0x94cbc1).convertSRGBToLinear();
@@ -214,13 +215,13 @@ export function mountLobby({ view, status, markers, tools, reset, games, onSelec
     const dt = Math.min(.15, (now-last)/1000);
     last = now;
     weatherTime += dt;
-    if (automatic && weatherTime >= 90) {
+    if (automatic && weatherTime >= window.IsleSettings.settings.interval) {
       current = (current + 1 + Math.floor(Math.random() * (skies.length-1))) % skies.length;
       applyWeather(current);
       weatherTime = 0;
       render();
     }
-    if (reduced.matches) return;
+    if (reduced.matches || !window.IsleSettings.settings.motion) return;
     time += dt;
     ocean.uTime.value += dt * skies[current].speed;
     animate(time,beat());

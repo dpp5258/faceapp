@@ -106,6 +106,7 @@ export function startGame(def) {
       input: mode, scoring: SCORING_VERSION,
     }) : null;
     const bonus = mode === 'debug' ? 0 : completeVisit(def.game);
+    if (mode !== 'debug') window.SkinIsland?.detectApi?.officeEvent?.('play_' + def.game);
     $('visit-bonus').hidden = !bonus;
     $('visit-bonus').textContent = bonus ? '今日游园任务完成，获得 ' + bonus + ' 颗游园星' : '';
     if (stats) $('personal-best').textContent = '最高 ' + stats.best + ' 分';

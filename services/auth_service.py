@@ -99,7 +99,16 @@ def _user_row(username: str) -> dict | None:
         (username,))
 
 
-def login(username: str, password: str) -> dict:
+def device_label(ua):
+    agent = ua or ''
+    system = next((name for name in ('Android', 'iPhone', 'iPad', 'Windows', 'Mac', 'Linux')
+                   if name in agent), '未知设备')
+    browser = next((label for key, label in [('Edg/', 'Edge'), ('Firefox/', 'Firefox'),
+                    ('Chrome/', 'Chrome'), ('Safari/', 'Safari')] if key in agent), '')
+    return (system + ' ' + browser).strip()
+
+
+def login(username: str, password: str, ua: str | None = None) -> dict:
     """登录校验；成功返回用户信息（不含密码）。失败抛 AuthError。"""
     if not username or not password:
         raise AuthError('MISSING_CREDENTIALS', '请输入用户名和密码')
@@ -111,7 +120,7 @@ def login(username: str, password: str) -> dict:
 
     ok, needs_upgrade = verify_password(password, row['password'])
     if not ok:
-        _log('login_failed', row['id'], f'密码错误: {username}')
+        _log('login_failed', row['id'], 'device:' + device_label(ua))
         raise AuthError('BAD_PASSWORD', '密码错误')
 
     status = (row['status'] or 'approved').lower()
@@ -128,7 +137,7 @@ def login(username: str, password: str) -> dict:
                    (hash_password(password), row['id']))
         print(f'[auth] 用户 {username} 的明文密码已升级为哈希', flush=True)
 
-    _log('login', row['id'], f'用户登录: {username}')
+    _log('login', row['id'], 'device:' + device_label(ua))
     return {
         'id': row['id'],
         'username': row['username'],

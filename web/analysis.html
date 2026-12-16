@@ -7,12 +7,13 @@
   <link rel="stylesheet" href="detect/analysis.css?v=20261215-care-plan">
   <script src="lighthouse/gate.js"></script>
   <link rel="stylesheet" href="lighthouse/guard.css">
-  <script defer src="detect/api.js?v=20261215-lighthouse"></script>
+  <script src="office/preferences.js"></script>
+  <script defer src="detect/api.js?v=20261216-office"></script>
   <script type="module" src="lighthouse/guard.mjs"></script>
   <script defer src="detect/mdtext.js"></script>
   <script defer src="detect/acne.js"></script>
   <script defer src="detect/report-raster.js"></script>
-  <script defer src="detect/analysis.js?v=20261215-care-plan"></script>
+  <script defer src="detect/analysis.js?v=20261216-clinic"></script>
 </head>
 <body>
   <main class="report-shell">
@@ -85,6 +86,7 @@
           <div class="report-advice-text" data-advice-text hidden></div>
           <div class="report-advice-actions">
             <button type="button" data-advice-generate>请柯基医生看看</button>
+            <a data-advice-chat>向柯基医生继续提问 →</a>
             <a data-advice-plan hidden>从建议添加计划</a>
           </div>
           <p class="report-secondary report-advice-note">柯基医生是岛上的卡通角色。护肤建议仅供日常观察参考。</p>

@@ -291,3 +291,18 @@ def test_chat_with_no_records_still_works(api, monkeypatch):
                         if m['role'] == 'system')
     assert '还没有任何检测记录' in context
     assert context.count('已有建议：') == 0
+
+
+def test_chat_report_scope_uses_only_selected_owned_record(api, monkeypatch):
+    fake = _patch_http(monkeypatch, chunks=REPLY_CHUNKS)
+    focus = _new_record(api.dbp, api.alice_id, suggestion='选定的旧报告')
+    for _ in range(6):
+        _new_record(api.dbp, api.alice_id, suggestion='其他报告')
+    payload = {'message': '请解读这次记录', 'focus_record': focus}
+    assert api.post('/api/chat', json=payload, headers=api.bob).status_code == 404
+    assert not fake.calls
+    response = api.post('/api/chat', json=payload, headers=api.alice)
+    assert response.status_code == 200
+    assert _events(response.text)[0][1]['focus_record'] == focus
+    context = fake.calls[0]['json']['messages'][1]['content']
+    assert '选定的旧报告' in context and '其他报告' not in context

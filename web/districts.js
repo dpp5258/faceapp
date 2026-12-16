@@ -48,6 +48,7 @@ stilt.add(careSign);
 const {x:careX,y:careY,z:careZ}=stilt.position;
 addMarker('care',CARE_COTTAGE_NAME,careX,careZ,careY+2.35*stilt.scale.y-heights(careX,careZ));
 addMarker('lighthouse','隐私守护灯塔',lx,lz,5.05);
+addMarker('office','风车事务所',wx,wz,3.43);
 const guardLamp = new T.Group();
 guardLamp.position.set(lx,ly+4,lz);
 world.add(guardLamp);
@@ -117,6 +118,7 @@ function setupDistrictInteractions(){
   districtDialog.addEventListener('close',()=>lastDistrictButton?.focus());
   for(const marker of districtMarkers)marker.button.onclick=()=>{
     lastDistrictButton=marker.button;
+    if(marker.key==='harbor'){harbor.ticket();return;}
     if(marker.key==='hospital'){openClinicInterior();return;}
     if(marker.key==='lighthouse'){
       const panel = document.getElementById('guard-panel');
@@ -127,12 +129,22 @@ function setupDistrictInteractions(){
     if(marker.key==='studio'||marker.key==='arcade')window.dispatchEvent(new Event('lighthouse-yield'));
     if(marker.key==='studio'){window.location.assign('./studio/');return;}
     if(marker.key==='care'){openCareCottage();return;}
+    if(marker.key==='office'){
+      window.openWindmill(districtDialog, islandWeather, harbor);
+      return;
+    }
     if(marker.key==='arcade'){window.location.assign('./arcade/');}
   };
   const params = new URLSearchParams(location.search);
-  if (params.get('clinic') === 'records') {
+  if (params.get('office') === '1' && !params.has('clinic') && !params.has('care')) {
+    lastDistrictButton = root.querySelector('.district-marker.office');
+    lastDistrictButton.click();
+  }
+  const entry=params.get('clinic');
+  if (['records','trend','rest'].includes(entry)) {
     openClinicInterior();
-    openHospital({initialTab:'records', focusRecord:params.get('record')});
-    districtDialog.querySelector('.district-close').textContent='返回诊室';
+    const id=Number(params.get('record'));
+    if(entry==='rest')clinicInterior.lounge(Number.isSafeInteger(id)&&id>0?id:null);
+    else openHospital({initialTab:entry,focusRecord:params.get('record'),trendState:params});
   }
 }

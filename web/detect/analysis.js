@@ -428,10 +428,18 @@
       notice.textContent = '请从检测结果或「我的记录」打开一条报告。';
       return;
     }
+    $('[data-advice-chat]').href='/web/?clinic=rest&record='+id;
+    if(params.get('from')==='trend'){
+      const state=new URLSearchParams({clinic:'trend'});
+      for(const key of ['metric','days','version'])if(params.has(key))state.set(key,params.get(key));
+      const back=$('.report-back');
+      back.href='/web/?'+state;
+      back.textContent='← 返回变化趋势';
+    }
     if (params.get('from') === 'records') {
       const back = $('.report-back');
       back.href = '/web/?clinic=records&record=' + encodeURIComponent(id);
-      back.textContent = '← 返回体验记录';
+      back.textContent = '← 返回检测记录';
     }
     if (params.get('from') === 'care' || params.get('from') === 'plan') {
       const back = $('.report-back');
@@ -477,6 +485,7 @@
       showPage();
       notice.hidden = true;
       content.hidden = false;
+      if(location.hash==='#advice-title')$('[data-advice-chat]').closest('section').scrollIntoView();
       window.addEventListener('hashchange', showPage);
     } catch (error) {
       notice.textContent = api.friendly(error);

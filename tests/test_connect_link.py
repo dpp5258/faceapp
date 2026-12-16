@@ -14,7 +14,7 @@
   1. 内网判定读 `fixtures/private_ip_cases.json`（白名单的唯一真源）
   2. `web_url()` 指向 `/web/`，且不含任何凭据
   3. `payload()` 暴露 `web_url`，**不再**出现 `deep_link`
-  4. 落地页 `/` 是 HTML，主按钮指向 `/web/`
+  4. 根地址直接进入 `/web/`，`/connect` 保留连接信息和网页版入口
   5. `/api/connection` 与 `/api/ping` 报的地址一致
 """
 
@@ -115,7 +115,7 @@ def test_payload_has_no_deep_link_fields(monkeypatch):
 
 
 # ══════════════════════════════════════════════════════════
-# 4  落地页
+# 4  首页入口和连接信息页
 # ══════════════════════════════════════════════════════════
 @pytest.fixture()
 def client():
@@ -125,56 +125,53 @@ def client():
     return TestClient(app)
 
 
-def test_landing_page_links_to_web(client, monkeypatch):
+@pytest.mark.parametrize('query', ['', '?clinic=records&record=89', '?care=plan'])
+def test_root_redirects_to_island(client, query):
+    r = client.get('/' + query, follow_redirects=False)
+    assert r.status_code == 307
+    assert r.headers['location'] == '/web/' + query
+    page = client.get(r.headers['location'], follow_redirects=False)
+    assert page.status_code == 200
+    assert 'id="storybook-island"' in page.text
+
+
+def test_connect_page_links_to_web(client, monkeypatch):
     from backend import qr
     monkeypatch.setattr(qr, 'current_host', lambda: '192.168.1.5')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['192.168.1.5'])
 
-    r = client.get('/')
+    r = client.get('/connect')
     assert r.status_code == 200
     assert r.headers['content-type'].startswith('text/html')
     body = r.text
     assert 'href="/web/"' in body
+    assert 'href="/api/qr.png"' in body
     assert '打开肌肤小岛（网页版）' in body
     # 地址仍然显示，手输也能用
     assert '192.168.1.5:8000' in body
     assert 'http://192.168.1.5:8000/web/' in body
 
 
-def test_landing_page_has_no_dead_deep_link(client, monkeypatch):
+def test_connect_page_has_no_dead_deep_link(client, monkeypatch):
     """手机 App 已归档：页面上不能再出现 faceapp:// 与「在 App 中打开」。"""
     from backend import qr
     monkeypatch.setattr(qr, 'current_host', lambda: '192.168.1.5')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['192.168.1.5'])
 
-    body = client.get('/').text
+    body = client.get('/connect').text
     assert 'faceapp://' not in body
     assert '在 App 中打开' not in body
 
 
-def test_landing_page_warns_for_public_host(client, monkeypatch):
+def test_connect_page_warns_for_public_host(client, monkeypatch):
     from backend import qr
     monkeypatch.setattr(qr, 'current_host', lambda: '8.8.8.8')
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['8.8.8.8'])
 
-    body = client.get('/').text
+    body = client.get('/connect').text
     assert '可能连不上' in body
     # 连不上也不能把按钮藏掉：手动地址照样给
     assert '8.8.8.8:8000' in body
-
-
-def test_root_is_html_not_json(client):
-    """`backend/main.py` 里曾同时定义了两个 `@app.get("/")`，
-    后注册的那个（返回 JSON）按 FastAPI 的匹配顺序永远不可达。
-    这里守住「/ 是给人看的落地页」这件事，防止有人再把 JSON 版加回来。
-    """
-    r = client.get('/')
-    assert r.headers['content-type'].startswith('text/html')
-    assert '<!doctype html' in r.text.lower()
-    # 机器可读的连接信息应该去 /api/connection
-    r2 = client.get('/api/connection')
-    assert r2.status_code == 200
-    assert 'web_url' in r2.json()
 
 
 # ══════════════════════════════════════════════════════════

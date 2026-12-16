@@ -126,6 +126,11 @@ ASSESSMENT_VISUAL_ASSETS_DDL = '''CREATE TABLE IF NOT EXISTS assessment_visual_a
     PRIMARY KEY (assessment_id, kind)
 )'''
 
+OFFICE_DDL = '''CREATE TABLE IF NOT EXISTS office_cards (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    nickname TEXT NOT NULL, avatar TEXT NOT NULL, signature TEXT NOT NULL
+)'''
+
 LIGHTHOUSE_DDL = '''CREATE TABLE IF NOT EXISTS lighthouse_preferences (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
     preferences TEXT NOT NULL

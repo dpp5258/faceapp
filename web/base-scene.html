@@ -39,8 +39,6 @@ const wx=-.7,wz=-2,wy=heights(wx,wz);cyl(wx,wy+1,wz,.5,.75,2,M.cream,8);cyl(wx,w
 function tree(x,z,s,type){const y=heights(x,z);cyl(x,y+.45*s,z,.06*s,.09*s,.9*s,M.wood,5);if(type===0){cyl(x,y+1*s,z,0,.55*s,1.5*s,M.pine,7);cyl(x,y+1.55*s,z,0,.4*s,1.15*s,M.pine,7)}else{const o=mesh(new T.IcosahedronGeometry(.66*s,0),type===1?M.gold:M.orange,x,y+1.15*s,z);o.scale.set(1,1.15,.85)}}
 [[-5,.3,.85,1],[-4.7,1.5,.9,1],[-4,-2.8,.9,2],[-2,-3.3,1,0],[.5,-3.4,1.1,2],[4,-2.3,.9,0],[4.8,-1,.95,1],[4.5,1.8,.9,2],[3,2.3,1,0],[-.8,1.1,.8,1],[-3.4,2.5,.65,1],[2.5,-3.6,.8,0],[5.3,.5,.7,1]].forEach(v=>tree(...v));
 for(let i=0;i<20;i++){const a=i*2.399,x=Math.cos(a)*(6.1+(i%3)*.65),z=Math.sin(a)*(4.7+(i%2)*.3),r=mesh(new T.IcosahedronGeometry(.2+(i%4)*.1,0),M.rock,x,-.13,z);r.scale.y=.7}
-// Pier and boathouse.
-for(let i=0;i<11;i++)box(-.2,.14,4+i*.16,1,.09,.13,M.wood);for(const x of [-.61,.21])for(const z of [4,5.5])box(x,-.1,z,.1,.9,.1,M.wood);const boat=mesh(new T.CylinderGeometry(.33,.18,1.25,5),M.roof,.85,-.06,5.2);boat.rotation.x=Math.PI/2;box(.85,.08,5.2,.46,.05,.6,M.cream);
 const stilt=house(6.6,1.8,.65);stilt.position.y=.45;for(const x of [6.15,7.05])for(const z of [1.4,2.2])box(x,.05,z,.09,1,.09,M.wood);box(6.6,.45,1.8,1.5,.12,1.45,M.wood);
 // Small pale ripples on the water.
 const rippleMat=mat('#b8d5db');for(let i=0;i<65;i++){const a=i*2.399,r=7+(i%9)*1.1;box(Math.cos(a)*r,-.305,Math.sin(a)*r,.25+(i%3)*.15,.006,.022,rippleMat).castShadow=false}
