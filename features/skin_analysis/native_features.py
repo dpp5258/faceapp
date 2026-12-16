@@ -18,6 +18,7 @@ RED_BINS = [-128, -8, -4, -2, 0, 2, 4, 6, 10, 16, 128]
 MAP_LIMIT = 1100
 TILE = 640
 HALO = 96
+ACNE_CONFIDENCE = .4
 
 
 def _tiles(shape):
@@ -32,7 +33,7 @@ def _tiles(shape):
             yield left, top, outer, core
 
 
-def _objects_from_model(image, path):
+def _objects_from_model(image, path, confidence=ACNE_CONFIDENCE):
     h, w = image.shape[:2]
     square = np.full((TILE, TILE, 3), 114, np.uint8)
     square[:h, :w] = image
@@ -40,12 +41,47 @@ def _objects_from_model(image, path):
     prediction = native_skin.infer(path, tensor)
     if prediction.ndim != 3 or prediction.shape[0] != 1 or prediction.shape[1] != 5:
         raise ValueError(f'Expected one-class YOLO [1,5,N], got {prediction.shape}')
-    raw = prediction[0, :, prediction[0, 4] >= .4]
+    valid = np.isfinite(prediction[0]).all(axis=0) & (prediction[0, 4] >= confidence)
+    raw = prediction[0, :, valid]
     for cx, cy, width, height, score in raw:
-        if not (0 <= cx < w and 0 <= cy < h and 2 <= min(width, height) <= max(width, height) <= 160):
+        if not (0 <= cx < w and 0 <= cy < h and 2 <= min(width, height) <= max(width, height) <= 160
+                and confidence <= score <= 1):
             continue
         x, y = max(0, cx-width/2), max(0, cy-height/2)
         yield [float(x), float(y), float(min(w, cx+width/2)-x), float(min(h, cy+height/2)-y)], float(score)
+
+
+def _object_tiles(shape):
+    """Use full windows at photo edges so overlapping windows retain their native scale."""
+    def starts(length):
+        edge = max(0, length - TILE)
+        return (*range(0, edge, TILE - 2*HALO), edge)
+
+    height, width = shape
+    for top in starts(height):
+        for left in starts(width):
+            yield left, top, np.s_[top:top+TILE, left:left+TILE]
+
+
+def detect_acne_objects(image, labels, path, confidence=ACNE_CONFIDENCE):
+    """Run the same native tiling, skin filtering and suppression used by reporting."""
+    boxes, scores = [], []
+    for x, y, window in _object_tiles(labels.shape):
+        mask = labels[window] > 0
+        if not mask.any():
+            continue
+        for (left, top, width, height), score in _objects_from_model(image[window], path, confidence):
+            cx, cy = int(left+width/2), int(top+height/2)
+            supported = mask[int(top):int(np.ceil(top+height)), int(left):int(np.ceil(left+width))]
+            if mask[cy, cx] and supported.size and supported.mean() >= .7:
+                boxes.append([x+left, y+top, width, height])
+                scores.append(score)
+    kept = cv2.dnn.NMSBoxes(boxes, scores, confidence, .30) if boxes else []
+    return [
+        {'xy': [round(boxes[i][0]+boxes[i][2]/2, 1), round(boxes[i][1]+boxes[i][3]/2, 1)],
+         'box': [round(p, 1) for p in boxes[i]], 'confidence': round(scores[i], 4)}
+        for i in np.asarray(kept, dtype=int).reshape(-1)
+    ]
 
 
 def _acne(image, labels, width, quality):
@@ -54,34 +90,22 @@ def _acne(image, labels, width, quality):
     path = os.environ.get('SKINSCOPE_ACNE_ONNX')
     reasons = []
     if path:
-        boxes, scores = [], []
         try:
+            path = str((native_skin.PROJECT / Path(path).expanduser()).resolve())
             identity = native_skin.model_identity(path)
             manifest = json.loads(Path(path + '.json').read_text(encoding='utf-8'))
             if (manifest.get('target') != 'acne' or manifest.get('sha256') != identity
                     or manifest.get('validation_only')
                     or not manifest.get('dataset') or not manifest.get('license')):
                 raise ValueError('Acne model is validation-only or its provenance is missing or does not match')
-            for x, y, outer, _ in _tiles(labels.shape):
-                mask = labels[outer] > 0
-                if not mask.any():
-                    continue
-                for (left, top, w, h), confidence in _objects_from_model(image[outer], path):
-                    cx, cy = int(left+w/2), int(top+h/2)
-                    region = mask[int(top):int(np.ceil(top+h)), int(left):int(np.ceil(left+w))]
-                    if not mask[cy, cx] or not region.size or np.mean(region) < .7:
-                        continue
-                    boxes.append([x+left, y+top, w, h])
-                    scores.append(confidence)
-            kept = cv2.dnn.NMSBoxes(boxes, scores, .4, .30) if boxes else []
-            return 'acne-yolo:' + identity, [
-                {'xy': [round(boxes[i][0]+boxes[i][2]/2, 1), round(boxes[i][1]+boxes[i][3]/2, 1)],
-                 'box': [round(p, 1) for p in boxes[i]], 'confidence': round(scores[i], 4)}
-                for i in np.asarray(kept, dtype=int).reshape(-1)
-            ], []
+            return 'acne-yolo-v2:' + identity, detect_acne_objects(image, labels, path), []
         except Exception as error:
             LOG.warning('Acne model unavailable: %s', error)
             reasons.append('acne_model_error')
+    return 'cv-candidates', acne_candidates(image, labels, width), reasons
+
+
+def acne_candidates(image, labels, width):
     # Legacy candidate method receives unscaled native tiles. A blob has no model confidence.
     points = []
     for x, y, outer, core in _tiles(labels.shape):
@@ -92,7 +116,7 @@ def _acne(image, labels, width, quality):
         for px, py in acne_visual.candidate_points(image[outer], mask, min(width, 1350)):
             if tx <= px < core[1].stop and ty <= py < core[0].stop:
                 points.append({'xy': [x+px, y+py]})
-    return 'cv-candidates', points, reasons
+    return points
 
 
 def _pores(image, labels):

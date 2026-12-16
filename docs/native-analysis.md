@@ -33,15 +33,17 @@ SKINSCOPE_FACE_PARSER_SHA256=4054872cbc2e7a3c3c7249ecc5339ea3ee0781df20bf6a9210b
 
 公开候选中，`Jasnk/yolo-acne-detector` 的卡片有 Apache-2.0 声明，但缺少训练集和独立测试记录。Tinny-Robot 声明用 YOLOv8 检测深肤色痘痘，其卡片没有可核验的训练集、拆分或测试指标，所链接源码当前无法访问。GitHub 的 ACNE04 滑窗项目展示了训练流程，发布页没有模型制品。这些候选未达到正式启用所需的来源和验证条件。[Jasnk](https://huggingface.co/Jasnk/yolo-acne-detector) · [Tinny-Robot](https://huggingface.co/Tinny-Robot/acne) · [ACNE04 滑窗项目](https://github.com/reqmd/yolov8_acne04)
 
-1. 从作者提供的 Google Drive 下载 `Classification.tar` 原照（约 1.13 GB）和 `Detection.tar` 边界框及五折拆分（约 6.1 MB）。本轮已验证两个下载端点，并实际读取 Detection 压缩包中的 VOC 标注和拆分。作者允许学术用途，其他用途需联系作者。可另行审查 ACNE04-v2 的补充标注及使用范围，本轮已读取其 1,204 张图和 32,443 个专家标注的索引。[ACNE04 作者发布页](https://github.com/xpwu95/LDL) · [原照](https://drive.google.com/file/d/1ysutxP3IHKhQA8brdwPlhwbduo-kYt1x/view) · [检测标注](https://drive.google.com/file/d/1NqsL5mlI3iTsPmjvVX7y6GUileM7oL5v/view) · [ACNE04-v2](https://github.com/AIpourlapeau/acne04v2)
+1. 从作者提供的 Google Drive 下载 `Classification.tar` 原照（约 1.13 GB）和 `Detection.tar` 边界框及五折拆分（约 6.1 MB），保存在 Git 忽略的本地目录。作者允许学术用途，其他用途需联系作者。可另行审查 ACNE04-v2 的补充标注及使用范围，本轮已读取其 1,204 张图和 32,443 个专家标注的索引。[ACNE04 作者发布页](https://github.com/xpwu95/LDL) · [原照](https://drive.google.com/file/d/1ysutxP3IHKhQA8brdwPlhwbduo-kYt1x/view) · [检测标注](https://drive.google.com/file/d/1NqsL5mlI3iTsPmjvVX7y6GUileM7oL5v/view) · [ACNE04-v2](https://github.com/AIpourlapeau/acne04v2)
 2. 按原图文件名连接 VOC 与 JPEG，检查解码后尺寸、EXIF 方向和框边界。将检测框裁切到原像素 640×640 窗口，换算为归一化中心坐标和宽高，记录原照哈希、裁区坐标、框来源。先拆分原照再裁片。ACNE04 发布的拆分不提供可核验的受试者 ID，因此还需有知情授权、按参与者分组的外部测试集。招募时纳入接近零候选的照片和镜框、毛发、痣、反光、唇线等困难负例。
 3. 在独立环境以 Ultralytics YOLOv8n 或 YOLO11n 初始化，训练 640 像素单类模型。初始权重和训练框架按其授权使用。正式训练可先用具备 8 GB 显存的 CUDA 设备、批量 8、80 轮作为资源和超参起点，再根据收敛、显存及按人划分的验证集调整。本机 Intel i5-1135G7、16 GB 内存、Intel Iris Xe，可用于 CPU 推理和小规模训练验证。
 
 ```powershell
-python scripts/train_acne.py --data path/to/data.yaml --initial path/to/yolo11n.pt --dataset acne-dataset-version --license license-reference --device 0
+python scripts/prepare_acne04.py --photos temp/Classification.tar --detections temp/Detection.tar --output temp/acne04-yolo
+python scripts/train_acne.py --data temp/acne04-yolo/dataset.yaml --initial path/to/yolov8n.pt --dataset acne04-voc-fold0 --license license-reference --device 0 --validation-only-export
+python scripts/evaluate_acne.py --photos temp/Classification.tar --detections temp/Detection.tar --split-manifest temp/acne04-yolo/provenance.json --model path/to/best.onnx --output temp/acne04-full-test.json --ablate
 ```
 
-脚本按测试集输出模型和测试指标清单。上线前把完整推理过程（切片、掩膜和去重）与旧候选法跑在锁定的外部测试集上。用验证集确定置信阈值，用测试集统计 Precision、Recall、mAP50、mAP50–95、每张图误检数和各区域计数 MAE，按眼镜、肤色、光照、设备、脸宽分层。对候选框做人工复核，并记录 CPU P50/P95 耗时和峰值内存。相近时间独立复拍记录新增和未检出候选的数量。
+训练脚本输出切片 mAP 和 ONNX。原照评估读取已锁定的拆分，实测生产的有效皮肤、切片、重叠去重以及准入条件。传统候选与 YOLO 都用候选中心落在真实框的同一规则匹配，YOLO 框额外记录 IoU≥0.50 的匹配。研究开关 `--research-include-rejected` 单独报告未通过门槛的影像，正式检测继续执行原有准入。上线前用新增的按人分组的正脸验证集确定置信阈值，再用锁定测试集统计 Precision、Recall、mAP50、mAP50–95、每张图误检数和各区域计数 MAE，按眼镜、肤色、光照、设备、脸宽分层。对候选框做人工复核，并记录 CPU P50/P95 耗时和峰值内存。相近时间独立复拍记录新增和未检出候选的数量。
 
 ## 历史影像
 
@@ -51,7 +53,7 @@ python scripts/train_acne.py --data path/to/data.yaml --initial path/to/yolo11n.
 
 ## 真实样本与验证条件
 
-原始照片保留拍摄时间、设备、镜头、曝光、白平衡或色卡参考、标注版本及匿名参与者 ID。使用至少两款手机，保留全分辨率及自然肤色，关闭美颜、滤镜和人像虚化。参与者级划分在裁片之前锁定。下表的样本量是第一轮验证的起点。
+原始照片保留拍摄时间、设备、镜头、曝光、白平衡或色卡参考、标注版本及匿名参与者 ID。使用至少两款手机，保留全分辨率及自然肤色，关闭美颜、滤镜和人像虚化。参与者级划分在裁片之前锁定。正脸基准照用均匀漫射光，让左右脸颊都入镜，原照有效脸宽至少 800 像素以覆盖毛孔条件。下表样本量是第一轮验证的起点。
 
 | 项目 | 真实照片与标注 | 对照条件与读数 |
 | --- | --- | --- |
@@ -62,7 +64,7 @@ python scripts/train_acne.py --data path/to/data.yaml --initial path/to/yolo11n.
 
 ## 实测与限制
 
-环境为 Windows、Intel Core i5-1135G7、OpenCV 4.13.0、CPU。现有五条真实历史记录的原照字节相同，实际独立拍摄样本仅一张（2316×3088，佩戴眼镜）。对照扰动从这张照片生成，仅用于验证处理链和测量对拍摄变化的敏感性。
+环境为 Windows、Intel Core i5-1135G7、OpenCV 4.13.0、CPU。六条现有历史记录的原照字节相同，实际独立拍摄样本仅一张（2316×3088，佩戴眼镜）。对照扰动从这张照片生成，用于验证处理链和测量对拍摄变化的敏感性。
 
 ```powershell
 python -X utf8 scripts/native_experiment.py path/to/consented-original.jpg --output temp/native-experiment.json
@@ -87,4 +89,17 @@ python -X utf8 scripts/native_experiment.py path/to/consented-original.jpg --out
 
 本地分割实验使用 `segformer_b0.onnx`（15,708,210 字节，SHA-256 `4054872cbc2e7a3c3c7249ecc5339ea3ee0781df20bf6a9210ba2cd26d42c04a`）。原照现场评估的高清阶段含模型加载用时 2.858 s，区域标签保留 57.24%，传统法剩余四处候选。此实验没有启用痘痘深度模型。
 
-单张照片与其衍生对照无法提供痘痘或毛孔检测准确率，也无法验证真实皮肤变化。要完成这一部分需提供具有使用权限的标注集，以及同一人的独立近时复拍和可观察变化原照。
+### 专用模型本机训练
+
+用 Ultralytics 8.3.200 和 PyTorch 2.6.0 CPU 训练，使用原版 YOLOv8n 作为初始化，监督标签来自 ACNE04 VOC 痘痘框。扩展实验从官方原图压缩包取 339 张完整原照作为候选样本，依官方第 0 折留出测试，训练和验证按严重度拆分。最终使用 89 张训练、22 张验证和 32 张留出照片，每张生成一个有标注的原像素 640×640 切片。原照 SHA-256 跨集合去重。已知患者 ID 缺失，切片均含病灶标注，暂无可核验的无病灶对照。
+
+| CPU 迁移训练 | 留出切片 / 参考框 | Precision | Recall | mAP50 | mAP50–95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 48 张试验，640 输入，20 轮 | 12 / 94 | 24.2% | 7.4% | 5.73% | 1.76% |
+| 143 张扩展试验，512 输入，12 轮 | 32 / 206 | 19.8% | 20.4% | 13.33% | 3.43% |
+
+两组试验的留出照片不同。扩展试验 CPU 训练约 259 秒，导出 640×640 静态 ONNX，实际输出 `[1,5,8400]`。保存的权重 SHA-256 为 `a561ebab6eef64c5cc60a3aafc16f6ae9d0dd4be50a44d953478fc1a8d8cd3ce`，配置标记为研究验证用。完整原照测试的 32 张中，5 张未获得单张可用人脸，其余 27 张均受姿态和两颊光照均匀性限制。该数据集的侧脸或局部拍摄与产品正式输入条件有差异，当前没有可报告的正式原照准确率。线上仍使用满足质量条件的传统疑似候选，专用模型继续在本地验证。
+
+离线消融单独运行了那 27 张有可用几何和语义掩膜、但未通过质量门槛的照片。在 0.40 阈值下，带掩膜的 YOLO 输出 0 个框，去除掩膜后仅输出 1 个未匹配的框。传统候选从同一掩膜产生 2,050 个点，其中 106 个命中 122 个可见参考框，显示低条件影像会带来大量额外候选。VOC 标注也可能遗漏病灶，未匹配点仍需人工复核。这组数据用于诊断准入与阈值，不能作为合格正脸的检测性能。YOLO 推理 P50 为 1.36 秒，P95 为 2.01 秒，整个实验进程峰值工作集约 767 MiB。
+
+程序在正式服务上启用 SegFormer-B0。该模型也在上述 27 张照片上完成分割，在留存正脸原照上通过真实上传与图层读取验证。正脸原照的有效区域标签保留率为 57.24%，透明叠加图在掩膜以外的像素 α 均为 0。未获得人工皮肤轮廓前，覆盖比例只用于检查输出，无法说明分割准确率。

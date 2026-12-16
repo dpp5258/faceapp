@@ -119,12 +119,33 @@ def test_semantic_parser_checks_digest_and_keeps_only_skin_and_nose(tmp_path, mo
 
 
 def test_yolo_one_class_boxes_are_parsed_without_fake_confidence(monkeypatch):
-    weights = np.array([[[230, 100], [220, 100], [18, 24], [14, 24], [.85, .13]]], np.float32)
+    weights = np.array(
+        [[[230, 100, 170], [220, 100, 140], [18, 24, 22], [14, 24, np.nan], [.85, .13, .98]]],
+        np.float32)
     monkeypatch.setattr(native_skin, 'infer', lambda *args: weights)
     objects = list(native_features._objects_from_model(np.zeros((440, 440, 3), np.uint8), 'test-model'))
     assert len(objects) == 1
     assert objects[0][0] == [221, 213, 18, 14]
     assert objects[0][1] == pytest.approx(.85)
+
+
+def test_yolo_uses_native_edge_windows_and_filters_before_global_nms(monkeypatch):
+    labels = np.ones((640, 820), np.uint8)
+    labels[180:230, 520:590] = 0
+    image = np.zeros((640, 820, 3), np.uint8)
+    image[:, 180:, 0] = 1
+    calls = []
+
+    def detections(tile, path, threshold):
+        assert tile.shape == (640, 640, 3)
+        offset = 180 * int(tile[0, 0, 0])
+        calls.append(offset)
+        return [([280-offset, 200, 40, 24], .85), ([530-offset, 194, 35, 27], .93)]
+
+    monkeypatch.setattr(native_features, '_objects_from_model', detections)
+    result = native_features.detect_acne_objects(image, labels, 'mock-model')
+    assert calls == [0, 180]
+    assert result == [{'xy': [300., 212.], 'box': [280., 200., 40., 24.], 'confidence': .85}]
 
 
 def test_acne_validation_model_keeps_traditional_candidates(tmp_path, monkeypatch):
