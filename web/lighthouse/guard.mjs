@@ -218,7 +218,7 @@ function exitToIsland() {
   leaving = true;
   release();
   sessionStorage.removeItem(key);
-  location.replace('/web/');
+  location.replace('/');
 }
 el('logout').onclick = () => {
   leaving = true;

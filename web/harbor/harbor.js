@@ -199,11 +199,11 @@ function createHarbor(){
     const canvas=renderer.domElement;
     let tap=null;
     canvas.addEventListener('pointerdown',e=>{
-      tap=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+      tap=!root.dataset.viewing&&e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
     });
     canvas.addEventListener('pointermove',e=>{
       if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>5)tap=null;
-      if(!e.buttons)canvas.style.cursor=scene.hit(e)?'pointer':'';
+      if(!e.buttons)canvas.style.cursor=!root.dataset.viewing&&scene.hit(e)?'pointer':'';
     });
     canvas.addEventListener('pointercancel',()=>{tap=null});
     canvas.addEventListener('pointerup',e=>{

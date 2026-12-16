@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="可探索的三维肌肤健康小岛与卡通医院交互原型">
 <title>肌肤小岛 · 皮肤观察与护理</title>
+<link rel="icon" href="data:,">
 <script src="lighthouse/gate.js"></script>
 <script src="office/preferences.js"></script>
 <link rel="stylesheet" href="office/office.css">
@@ -101,6 +102,7 @@
   background:#fff9eb; box-shadow:0 2px 7px #1d43641c;
 }
 #storybook-island [data-climate="sunny"] svg {color:#b36a17}
+#storybook-island [data-climate="rainy"] svg {color:#276eac}
 #storybook-island [data-climate="sunset"] svg {color:#b74a35}
 #storybook-island [data-climate="night"] svg {color:#485392}
 #storybook-island .climate-footer {
@@ -117,7 +119,7 @@
 }
 #storybook-island .climate-auto[aria-checked="true"] i {background:#267564}
 #storybook-island .climate-auto[aria-checked="true"] i::before {transform:translateX(10px)}
-#storybook-island:is([data-climate="night"],[data-climate="cloudy"],[data-climate="sunset"])
+#storybook-island:is([data-climate="night"],[data-climate="rainy"],[data-climate="sunset"])
   :is(.skin-overview,.brand,.status,.skin-actions,.tools) {
   background:linear-gradient(135deg,#f3f9f6d9,#dfefefb8);
 }
@@ -322,7 +324,7 @@
 
 
 #storybook-island .clinic-interior{position:absolute;inset:0;z-index:8;background:radial-gradient(ellipse at 45% 34%,#fff7d9,#bbded3 75%,#91c4bf);overflow:hidden}
-#storybook-island .clinic-interior[data-sky="cloudy"]{background:radial-gradient(ellipse at 45% 34%,#e7edeb,#a5c2ce)}
+#storybook-island .clinic-interior[data-sky="rainy"]{background:radial-gradient(ellipse at 45% 34%,#e7edeb,#a5c2ce)}
 #storybook-island .clinic-interior[data-sky="sunset"]{background:radial-gradient(ellipse at 45% 34%,#fff0be,#efb5a4)}
 #storybook-island .clinic-interior[data-sky="night"]{background:radial-gradient(ellipse at 45% 34%,#507586,#18354d)}
 #storybook-island .clinic-interior[data-sky="night"] .interior-footnote{color:#fff5dd}
@@ -341,6 +343,61 @@
 #storybook-island .interior-controls button{font-size:22px}
 #storybook-island .interior-footnote{position:absolute;left:28px;bottom:30px;font-size:11px;color:#345e56;pointer-events:none}
 @media(max-width:600px){#storybook-island .interior-top{top:18px;left:16px;right:16px}#storybook-island .interior-brand{padding:10px 12px;font-size:16px;gap:8px}#storybook-island .interior-exit{font-size:12px;padding:8px 12px}#storybook-island .interior-spot{font-size:11px;padding:7px 9px;min-height:34px}#storybook-island .interior-footnote{left:18px;right:90px;bottom:24px;font-size:10px}#storybook-island .interior-controls{right:18px;bottom:18px}}
+
+
+/* Only fade island navigation. Guard alerts and the lock screen live outside it. */
+#storybook-island {
+  & > .status {right:158px}
+  & > button.view-enter {
+    position:absolute;top:26px;right:28px;z-index:5;display:flex;align-items:center;justify-content:center;
+    gap:8px;padding:9px 16px;color:#f6fff4;background:#174f54ed;border:1px solid #ffffffa8;
+    border-radius:24px;font-weight:600;box-shadow:0 5px 18px #13445529;backdrop-filter:blur(15px)
+  }
+  & > button.view-enter:hover {background:#206b64}
+  & > :is(.brand,.status,.skin-overview,.skin-actions,.island-climate,.tools,.view-enter,.district-marker) {
+    transition:opacity .38s,visibility 0s,background .2s,transform .2s
+  }
+  &[data-viewing] > :is(.brand,.status,.skin-overview,.skin-actions,.island-climate,.tools,.view-enter,.district-marker) {
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .38s,visibility 0s .38s
+  }
+  &:is([data-harbor],[data-inside-clinic=true]) > .view-enter {visibility:hidden;pointer-events:none}
+  & .view-strip {
+    position:absolute;z-index:8;bottom:30px;left:50%;display:flex;align-items:center;
+    gap:5px;padding:7px;border-radius:30px;color:#eefaf2;
+    background:#103f47e6;border:1px solid #dfefe673;box-shadow:0 9px 32px #102c3c47;
+    backdrop-filter:blur(16px);visibility:hidden;opacity:0;pointer-events:none;
+    transform:translate(-50%,15px);transition:opacity .32s,transform .35s,visibility 0s .35s
+  }
+  &[data-viewing]:not([data-view-idle]) .view-strip {
+    visibility:visible;opacity:1;pointer-events:auto;transform:translate(-50%,0);transition-delay:0s
+  }
+  &[data-view-idle] > canvas {cursor:none!important}
+  & .view-strip button {
+    color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    white-space:nowrap;min-height:42px;padding:8px 14px;border-radius:23px;font-size:14px
+  }
+  & .view-strip button[hidden] {display:none}
+  & .view-strip button:hover {background:#ffffff24}
+  & .view-strip button:focus-visible,& button.view-enter:focus-visible {outline:3px solid #ffd377;outline-offset:2px}
+  & .view-weather {display:flex;align-items:center;gap:2px;border-right:1px solid #e2fbf640;padding-right:9px;margin-right:3px}
+  & .view-weather svg {color:inherit;width:18px}
+  & .view-weather button[aria-pressed=true] {background:#ffebbc;color:#664827;font-weight:650}
+  & .view-strip [data-tour][aria-pressed=true] {background:#c3e5d3;color:#194e46}
+  & .view-strip [data-return] {background:#ffffff15}
+  & .view-strip [role=status]:not(:empty) {position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 10px);padding:8px 15px;border-radius:18px;background:#163e48;font-size:14px;white-space:nowrap}
+}
+html:is([data-guard=locked],[data-guard=covered]) #storybook-island .view-strip {display:none}
+@media(max-width:1100px){#storybook-island > .status:not(:only-child){top:80px;right:28px}}
+@media(max-width:760px){
+  #storybook-island .view-strip {width:min(95vw,407px);justify-content:center;flex-wrap:wrap;border-radius:21px}
+  #storybook-island .view-strip .view-weather {width:100%;justify-content:center;border:0;padding:0;margin:0}
+  #storybook-island .view-strip button {font-size:13px;padding:8px}
+  #storybook-island > button.view-enter {top:17px;right:16px}
+  #storybook-island > .status:not(:only-child) {display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #storybook-island > :is(.brand,.status,.district-marker,.view-enter,.view-strip,.skin-overview,.skin-actions,.island-climate,.tools) {transition:none!important}
+}
 
 
 #storybook-island .skin-overview{width:205px;padding:20px;top:100px;left:28px;border-radius:26px;pointer-events:auto;color:#234451}
@@ -386,12 +443,14 @@
   & h2 {margin:5px 0 2px; color:#294f43; font:700 clamp(28px,3.1vw,42px)/1.35 "STKaiti","KaiTi",serif; letter-spacing:3px}
   & p {margin:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
   & .cabin-stars {opacity:var(--stars)}
+  & .cabin-rain {display:none}
   & .cabin-light {opacity:var(--light)}
   & .cabin-beam {opacity:var(--beam); transform-origin:821px 47px}
   & .cabin-sun, & .cabin-gulls {opacity:var(--sun)}
   & .cabin-clouds {opacity:var(--clouds)}
 }
-#storybook-island[data-climate=cloudy] .cabin-window {
+#storybook-island[data-climate=rainy] .cabin-window {
+  & .cabin-rain {display:block}
   --wall:#eee8d9; --plaster:#cdc9b5; --sky:#638394; --horizon:#d7e4df; --deep:#27556b;
   --water:#749ca5; --ridge:#698c93; --beam:.82; --light:.45; --sun:0; --wave:3s; --tint:#37456014;
 }
@@ -752,10 +811,12 @@ M.water=new T.MeshStandardMaterial({color:new T.Color('#78adbf').convertSRGBToLi
 function createIslandOcean(T,water,scaleX=1,scaleZ=1){
 const oceanUniforms={
   uScale:{value:new T.Vector2(scaleX,scaleZ)},
+  uVillage:{value:0},uCoast:{value:null},
+  uFlash:{value:0},uBolt:{value:null},uStrikeX:{value:0},
   uTime:{value:0}, uHeight:{value:1}, uGlint:{value:1}, uFoam:{value:1},
   uDeep:{value:new T.Color()}, uShallow:{value:new T.Color()}, uSky:{value:new T.Color()},
   uReflection:{value:new T.Color()}, uMix:{value:new T.Vector4(1,0,0,0)},
-  uSunny:{value:null},uCloudy:{value:null},uSunset:{value:null},uNight:{value:null}
+  uSunny:{value:null},uRainy:{value:null},uSunset:{value:null},uNight:{value:null}
 };
 const oceanMaterial=new T.ShaderMaterial({
   uniforms:oceanUniforms,
@@ -779,9 +840,13 @@ const oceanMaterial=new T.ShaderMaterial({
   `,
   fragmentShader:`
     uniform float uTime,uHeight,uGlint,uFoam;
+    uniform float uVillage;
+    uniform sampler2D uCoast;
     uniform vec3 uDeep,uShallow,uSky,uReflection;
     uniform vec4 uMix;
-    uniform sampler2D uSunny,uCloudy,uSunset,uNight;
+    uniform sampler2D uSunny,uRainy,uSunset,uNight;
+    uniform sampler2D uBolt;
+    uniform float uFlash,uStrikeX;
     varying vec3 vWorld,vScreen;
     float wave(vec2 p){
       return sin(p.x*2.7+p.y*.8+uTime*.9)*.055
@@ -828,9 +893,32 @@ const oceanMaterial=new T.ShaderMaterial({
       // Low foam bands immediately outside the island's irregular coastline.
       float irregular=.035*sin(atan(p.y,p.x)*5.0)+.018*cos(atan(p.y,p.x)*9.0);
       float shoreDistance=coast-1.0-irregular;
+      if(uVillage>.5){
+        vec2 polar=vWorld.xz/vec2(7.22,5.08);
+        float a=atan(polar.y,polar.x);
+        float radius=.8+texture2D(uCoast,vec2(a/6.2831853,.5)).r*.425;
+        shoreDistance=length(polar)-radius+.013*sin(a*19.+uTime*1.6)+h*.16;
+      }
       float band=sin(shoreDistance*45.0+uTime*2.8);
       float foam=smoothstep(.72,1.0,band)*smoothstep(-.02,.04,shoreDistance)*(1.0-smoothstep(.05,.23,shoreDistance));
+      if(uVillage>.5){
+        float brokenSurf=.5+.5*sin(p.x*3.2+h*14.)*cos(p.y*3.8+uTime);
+        foam*=smoothstep(.18,.8,brokenSurf);
+        foam+=.65*smoothstep(.32,.82,brokenSurf)*(1.-smoothstep(.0,.04,abs(shoreDistance)));
+        color=mix(color,uShallow, .48*(1.-smoothstep(0.,.21,shoreDistance)));
+      }
       color=mix(color,vec3(.8,.94,.93),foam*.59*uFoam);
+      // A short-lived ring at each impact, anchored to the sea, not the camera.
+      if(uMix.y>.001){
+        vec2 grid=vWorld.xz*1.45;
+        vec3 seed=fract(floor(grid).xyx*vec3(.1031,.11369,.13787));
+        seed+=dot(seed,seed.yzx+19.19);
+        vec3 rnd=fract((seed.xxy+seed.yzz)*seed.zyx);
+        float age=fract(uTime*.66+rnd.z);
+        float d=length(fract(grid)-.26-.48*rnd.xy);
+        float ring=1.-smoothstep(.007,.034,abs(d-.23*age));
+        color+=vec3(.29,.47,.56)*ring*(1.-age)*uMix.y*.36;
+      }
       float fog=smoothstep(35.0,80.0,length(cameraPosition-vWorld));
       gl_FragColor=vec4(mix(color,uSky,fog),1.0);
       #include <tonemapping_fragment>
@@ -838,7 +926,7 @@ const oceanMaterial=new T.ShaderMaterial({
       // Canvas skies are already in display colour space.
       if(y<.46){
         vec2 uv=vec2(.5+x/2.4,1.-y/.46);
-        vec3 sky=texture2D(uSunny,uv).rgb*uMix.x+texture2D(uCloudy,uv).rgb*uMix.y
+        vec3 sky=texture2D(uSunny,uv).rgb*uMix.x+texture2D(uRainy,uv).rgb*uMix.y
           +texture2D(uSunset,uv).rgb*uMix.z;
         vec3 night=texture2D(uNight,uv).rgb;
         float starField=smoothstep(.035,.085,length(vec2(x+.044,y-.073)));
@@ -847,6 +935,17 @@ const oceanMaterial=new T.ShaderMaterial({
         float horizon=1.-smoothstep(.088,.25+h*.10,y);
         float stars=uMix.w*smoothstep(.54,.92,night.b)*(1.-smoothstep(.26,.46,y));
         gl_FragColor.rgb=mix(gl_FragColor.rgb,sky,max(horizon,stars));
+      }
+      if(uFlash>.001){
+        float offset=x-uStrikeX;
+        float halo=exp(-13.*offset*offset-9.*y*y);
+        float reflection=exp(-abs(offset+dx*.06)*13.)*(.12+.2*ribbons);
+        gl_FragColor.rgb+=vec3(.63,.79,1.)*uFlash*(.4*halo+reflection);
+        vec2 uv=vec2(.5+offset/.32,1.-(y-.015)/.245);
+        if(uv.x>0.&&uv.x<1.&&uv.y>0.&&uv.y<1.){
+          vec4 bolt=texture2D(uBolt,uv);
+          gl_FragColor.rgb=mix(gl_FragColor.rgb,bolt.rgb,bolt.a*min(1.,uFlash*1.7)*smoothstep(0.,.19,uv.y));
+        }
       }
     }
   `
@@ -858,6 +957,9 @@ water.scale.set(scaleX,scaleZ,1);
 water.receiveShadow=false;
 return oceanUniforms;
 }
+// Keep previously pinned cloudy days in the same weather slot.
+function islandClimateId(id){return id==='cloudy'?'rainy':id}
+
 // Shared by the generated island and the standalone Three.js fair.
 function createIslandSky(T, oceanUniforms){
   const presets=[
@@ -865,10 +967,10 @@ function createIslandSky(T, oceanUniforms){
       sky:['#78c6e8','#d8eff3','#fff1c4'], deep:'#3386a6', shallow:'#89dcca', waterLight:'#e6bc72',
       sunlight:'#ffe3af', ambient:'#fff5df', sunPower:1.28, fill:.65, exposure:.92,
       height:.85, speed:1, glint:.85, foam:.88, beacon:0, windows:0},
-    {id:'cloudy', name:'阴天', icon:'<path d="M6 18a4.5 4.5 0 0 1-.3-9 6.5 6.5 0 0 1 12.1 1 4 4 0 1 1 .2 8Z"/><path d="M5 21h9"/>',
-      sky:['#61798f','#95abb9','#c6d5da'], deep:'#214458', shallow:'#528c93', waterLight:'#31404a',
-      sunlight:'#bfd9ec', ambient:'#c0d7ed', sunPower:.49, fill:.77, exposure:.83,
-      height:2.5, speed:1.65, glint:.18, foam:.79, beacon:.88, windows:.27},
+    {id:'rainy', name:'雨天', icon:'<path d="M5 14a4 4 0 0 1 .1-8 6 6 0 0 1 11.5 1 3.6 3.6 0 1 1 1.3 7H5Z"/><path d="m8 17-1.6 3m6.6-3-2.5 5m7.5-5-1.6 3"/>',
+      sky:['#40536f','#647d99','#a3bfcb'], deep:'#193b56', shallow:'#40818c', waterLight:'#4a718b',
+      sunlight:'#abc9ea', ambient:'#accce5', sunPower:.42, fill:.68, exposure:.81,
+      height:2.5, speed:1.65, glint:.18, foam:.86, beacon:1, windows:.42},
     {id:'sunset', name:'晚霞', icon:'<path d="M2 16h20M5 20h14M7 16a5 5 0 0 1 10 0M12 4v3M3 9l2 2m14 0 2-2"/>',
       sky:['#906fa4','#fc967c','#ffdd92'], deep:'#805678', shallow:'#ec9771', waterLight:'#ffad50',
       sunlight:'#ff9b4c', ambient:'#ffafa5', sunPower:1.14, fill:.55, exposure:.81,
@@ -907,7 +1009,7 @@ function createIslandSky(T, oceanUniforms){
       }
       ctx.globalAlpha=1;
     }
-    if(preset.id!=='cloudy'){
+    if(preset.id!=='rainy'){
       const x=1156, y=dusk?105:73, radius=dusk?40:night?29:27;
       const halo=ctx.createRadialGradient(x,y,5,x,y,dusk?340:185);
       halo.addColorStop(0,night?'#ebfaffdd':'#fffdddeb');
@@ -933,10 +1035,10 @@ function createIslandSky(T, oceanUniforms){
       ctx.fill(new Path2D('M-4 85L42 68 92 70 111 53 154 56 179 39 205 53 236 52 264 72 302 69 302 90 -4 90Z'));
       ctx.restore();
     }
-    if(preset.id==='cloudy'){
-      for(let i=0;i<14;i++)cloud(i*210-160,25+random()*61,255+random()*230,52,'#c2d0d977','#869dab88');
-      for(let i=0;i<11;i++)cloud(i*258-118,-41+random()*39,310+random()*210,98,'#a0b5c3','#8197a9');
-      for(let i=0;i<6;i++)cloud(i*470-130,-94,620,110+random()*41,'#8195a9','#61788f');
+    if(preset.id==='rainy'){
+      for(let i=0;i<14;i++)cloud(i*210-160,25+random()*61,255+random()*230,52,'#a6bed177','#698297aa');
+      for(let i=0;i<11;i++)cloud(i*258-118,-41+random()*39,310+random()*210,98,'#8099b3','#596f89');
+      for(let i=0;i<6;i++)cloud(i*470-130,-94,620,110+random()*41,'#5d7690','#40536f');
     }else if(!night){
       for(const [x,y,w,h] of [[120,58,295,55],[497,82,204,30],[730,31,245,45],
         [975,112,124,17],[1232,65,207,34],[1564,89,335,56],[1844,11,236,39],[2150,70,209,38]]){
@@ -962,11 +1064,411 @@ function createIslandSky(T, oceanUniforms){
 }
 
 const oceanUniforms=createIslandOcean(T,water);
-const heights=(x,z)=>.62+1.15*Math.exp(-((x-2.6)**2+(z+2.2)**2)/10)+.43*Math.exp(-((x+3)**2+(z+1)**2)/6);
-const ringN=36,rings=7,vertices=[],indices=[];vertices.push(0,heights(0,0),0);for(let r=1;r<=rings;r++)for(let i=0;i<ringN;i++){const a=i/ringN*Math.PI*2,f=r/rings,edge=1+.06*Math.sin(a*5)+.035*Math.cos(a*9),x=Math.cos(a)*7.4*f*edge,z=Math.sin(a)*5.2*f*edge;vertices.push(x,r===rings?.3:heights(x,z),z)}for(let i=0;i<ringN;i++)indices.push(0,1+i,1+(i+1)%ringN);for(let r=1;r<rings;r++)for(let i=0;i<ringN;i++){const a=1+(r-1)*ringN+i,b=1+(r-1)*ringN+(i+1)%ringN,c=a+ringN,d=b+ringN;indices.push(a,c,b,b,c,d)}const groundGeo=new T.BufferGeometry();groundGeo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));groundGeo.setIndex(indices);groundGeo.computeVertexNormals();const ground=mesh(groundGeo,M.grass);ground.material.side=T.DoubleSide;
-const shore=[];for(let i=0;i<ringN;i++){const idx=1+(rings-1)*ringN+i,j=1+(rings-1)*ringN+(i+1)%ringN;let x=vertices[idx*3],z=vertices[idx*3+2],xx=vertices[j*3],zz=vertices[j*3+2];shore.push(x,.31,z,xx,.31,zz,x*.94,-.3,z*.94,xx,.31,zz,xx*.94,-.3,zz*.94,x*.94,-.3,z*.94)}const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(shore,3));sg.computeVertexNormals();mesh(sg,M.earth);
-function ribbon(points,width,material){const v=[];for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz),nx=-dz/l*width/2,nz=dx/l*width/2;for(const p of [[a[0]+nx,a[1]+nz],[a[0]-nx,a[1]-nz],[b[0]+nx,b[1]+nz],[b[0]+nx,b[1]+nz],[a[0]-nx,a[1]-nz],[b[0]-nx,b[1]-nz]])v.push(p[0],heights(p[0],p[1])+.16,p[1])}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();mesh(g,material).material.side=T.DoubleSide}
-ribbon([[1,-3],[.8,-2],[1.3,-1],[.9,0],[1.5,1],[1.1,2],[1.6,3],[1.9,4.1]],.46,mat('#70afbf'));ribbon([[-3,-2],[-2.8,-1],[-2,0],[-2.5,1],[-1.2,2],[0,2.7],[.3,3.8]],.42,M.path);
+// Coordinates are shared by the terrain mesh, buildings, wildlife and paths.
+// Positive Z faces the pier. Heights are measured from the same sea datum as the ferry.
+function islandRelief(){
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const smooth=(a,b,x)=>{
+    const t=Math.max(0,Math.min(1,(x-a)/(b-a)));
+    return t*t*(3-2*t);
+  };
+  const bump=(x,z,w,d)=>Math.exp(-x*x/(w*w)-z*z/(d*d));
+  const radius=a=>1+.041*Math.sin(a*5)+.032*Math.cos(a*8+.7)+.019*Math.sin(a*13);
+  function inland(x,z){
+    const u=x/7.22,v=z/5.08;
+    return (radius(Math.atan2(v,u))-Math.hypot(u,v))*5.08;
+  }
+  const center=z=>1.25+.25*Math.sin(1.57*z+.8)+.17*Math.sin(2.26*z-1)+.63*smooth(2,4.8,z);
+  const width=z=>.30+.04*Math.cos(z*3)+.34*bump(0,z+3.04,1,.53)+.42*smooth(3.6,5.1,z);
+  const level=z=>1.55-.12*smooth(-3.5,-2.44,z)-.53*smooth(-2.44,-2.09,z)
+    -.54*smooth(-2.12,3.76,z)-1.02*smooth(3.66,5.06,z);
+  const channel=(x,z)=>Math.hypot(x-center(z),Math.max(-3.12-z,0))-width(z);
+  // Keep level pads under foundations and a shallow grade on the approaches.
+  // [centre x,z, half extents, elevation, blend margin, rotation]
+  const pads=[
+    [-3.9,-.85,1.36,1.07,1.01,.69,.28],[-3,-2.9,.47,.47,1.19,.42,-.45],
+    [-.7,-2,.86,.87,1.32,.78,0],[3,-2.2,.86,.88,1.88,.88,0],
+    [5.5,-.4,.56,.52,.92,.59,-.85],[-3.35,2.55,1.06,1.04,.76,.5,0],
+    [-.35,.8,1.03,.77,.82,.56,.65],[3.65,2.55,1.02,.79,.69,.54,-.55],
+    [-.55,2.5,.77,.77,.76,.46,0],[-.26,4.18,.7,.16,.655,.55,0],
+    [center(2.17),2.17,1.04,.46,.735,.5,0],[center(-.94),-.94,1,.32,1.19,.45,0]
+  ].map(([x,z,w,d,y,r,a])=>({x,z,w,d,y,r,s:Math.sin(a),c:Math.cos(a)}));
+  function heights(x,z){
+    const edge=inland(x,z);
+    const shore=smooth(-.22,1.36,edge);
+    let h=.68+1.34*bump(x-3.15,z+2.52,2.15,2.39)+.75*bump(x+.72,z+2.88,2.98,1.87)
+      +.39*bump(x+4.37,z+1.62,2.46,2.95)+.25*bump(x+5.6,z-1.4,1,1.6)
+      +.075*Math.sin(2*x+.6*z)*Math.cos(1.7*z)+.04*Math.sin(4*z-x);
+    for(const p of pads){
+      const dx=x-p.x,dz=z-p.z;
+      const dist=Math.max(Math.abs(dx*p.c-dz*p.s)-p.w,Math.abs(dx*p.s+dz*p.c)-p.d);
+      if(dist<p.r)h=mix(p.y,h,smooth(0,p.r,dist));
+    }
+    // A broad sloping beach at the front, cut rock shelves along the northern rim.
+    const beach=smooth(-.4,2.82,z);
+    const sand=mix(-.84,.54,smooth(-.46,.95,edge));
+    const cliff=mix(-.87,h-.14*(1-shore),smooth(-.31,.48,edge));
+    h=mix(cliff,mix(sand,h,shore),beach);
+    // Flat apron for the first board and the game stall, above storm tide.
+    const apron=Math.hypot(Math.max(0,Math.abs(x-3.87)-.47),Math.max(0,Math.abs(z-3.24)-.11));
+    h=mix(.67,h,smooth(.47,.98,apron));
+    h=mix(.76,h,smooth(.96,1.39,Math.hypot(x+3.35,z-2.55)));
+    const promenade=Math.hypot(Math.max(0,Math.abs(x+1.96)-1.14),z-3.86);
+    h=mix(h,.68,(1-smooth(.31,.72,promenade))*smooth(3.1,3.75,z));
+    if(z>3.83&&z<4.68)h=mix(h,.655,(1-smooth(.43,.82,Math.abs(x+.26)))*smooth(3.83,4.14,z)*(1-smooth(4.24,4.68,z)));
+    // Recess the cabin shore so the stilts stay visible at every tide.
+    h-=.83*bump(x-6.69,z-1.96,.88,1.04);
+    h+=.38*bump(x-1.19,z+3.67,1.04,.49);
+    const bank=channel(x,z);
+    if(bank<.48){
+      const bed=level(z)-.19+.26*smooth(-.14,.075,bank);
+      h=mix(bed,h,smooth(.05,.48,bank));
+    }
+    // Level the abutments all the way across each deck even on the outer bend.
+    for(const b of crossings){
+      const offset=Math.abs(x-b.x)-b.span/2;
+      const blend=Math.max(Math.abs(z-b.z)-b.depth/2,Math.abs(offset)-.045);
+      if(blend<.18)h=mix(b.deck,h,smooth(0,.18,blend));
+    }
+    return h;
+  }
+  const crossings=[
+    {x:center(2.17),z:2.17,span:1.69,depth:.76,deck:.735},
+    {x:center(-.94),z:-.94,span:1.52,depth:.58,deck:1.19}
+  ];
+  return {heights,inland,radius,center,level,width,channel,smooth,crossings};
+}
+
+const relief=islandRelief();
+const heights=relief.heights;
+
+function buildIslandLandscape(){
+  const {inland,channel,smooth,center,width,level}=relief;
+  let seed=3629;
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+  const color=hex=>new T.Color(hex).convertSRGBToLinear();
+  const grass=color('#82b35a'),lime=color('#baca60'),pine=color('#4e9260');
+  const sand=color('#f6cd87'),wet=color('#bb9371'),stone=color('#897f73'),bank=color('#639a76');
+  const ground=new T.BufferGeometry(),pos=[],rgb=[],uv=[],indices=[];
+  const paint=new T.Color(),coast=new T.Color();
+  const nx=200,nz=150;
+  // Build a single continuous surface. The border descends below the lowest wave.
+  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
+    const x=(i-nx/2)*.08,z=(j-nz/2)*.08;
+    const edge=inland(x,z),stream=channel(x,z),y=heights(x,z);
+    pos.push(x,y,z);uv.push(i/nx,1-j/nz);
+    const patch=.45*Math.sin(1.92*x+.76*z)+.34*Math.cos(z*3.16-.92*x)+.21*Math.sin(4*x+5*z);
+    paint.copy(grass).lerp(lime,Math.max(0,.26+patch*.61))
+      .lerp(pine,Math.max(0,.16-.48*patch+.12*y));
+    paint.lerp(bank,1-smooth(.08,.52,stream));
+    coast.copy(stone).lerp(sand,smooth(-.75,2.05,z)).lerp(wet,1-smooth(-.31,.08,y));
+    const beachWidth=.48+.53*smooth(0,2.8,z)+.1*patch;
+    paint.lerp(coast,1-smooth(beachWidth-.25,beachWidth+.06,edge));
+    paint.multiplyScalar(.94+.09*rand());
+    rgb.push(paint.r,paint.g,paint.b);
+    if(j&&i){
+      const d=j*(nx+1)+i,a=d-nx-2,b=a+1,c=d-1;
+      if(edge>-.63)indices.push(a,c,b,b,c,d);
+    }
+  }
+  ground.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  ground.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
+  ground.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  ground.setIndex(indices);
+  ground.computeVertexNormals();
+  const terrain=mat('#ffffff');
+  terrain.vertexColors=true;
+  terrain.map=islandPaving(rand);
+  // Blend the transparent path atlas into the grass in the same draw call.
+  terrain.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','')
+      .replace('#include <color_fragment>',`
+        vec4 pavement=mapTexelToLinear(texture2D(map,vUv));
+        diffuseColor.rgb*=mix(vColor.rgb,pavement.rgb,pavement.a);
+      `);
+  };
+  mesh(ground,terrain).name='Village terrain';
+
+  // Set the ocean shader's coastline from the actual polar profile.
+  const profile=new Uint8Array(512*4);
+  for(let i=0;i<512;i++)profile[i*4]=Math.round((relief.radius((i+.5)*Math.PI/256)-.8)*600);
+  const shore=new T.DataTexture(profile,512,1,T.RGBAFormat);
+  shore.wrapS=T.RepeatWrapping;shore.magFilter=shore.minFilter=T.LinearFilter;shore.needsUpdate=true;
+  oceanUniforms.uCoast.value=shore;
+  oceanUniforms.uVillage.value=1;
+
+  // Faceted outcrops break the cliffs into shelves. Instance one irregular stone mesh.
+  const rocks=[],dummy=new T.Object3D();
+  function outcrop(x,y,z,w,h,d,tint){
+    dummy.position.set(x,y,z);
+    dummy.scale.set(w,h,d);
+    dummy.rotation.set(rand()*.35,rand()*Math.PI,rand()*.42);
+    dummy.updateMatrix();
+    rocks.push([dummy.matrix.clone(),color(tint).multiplyScalar(.83+.25*rand())]);
+  }
+  for(let i=0;i<79;i++){
+    const a=2*Math.PI*(i+rand()*.63)/79,r=relief.radius(a);
+    const x=Math.cos(a)*7.22*r,z=Math.sin(a)*5.08*r;
+    if(z>3.7&&x>-3.5&&x<3.2||z>1&&x>5.6)continue;
+    const high=z<.1,sz=high?.36+rand()*.36:.13+rand()*.24;
+    const h=high?(.35+.48*heights(x*.917,z*.917))*(.66+rand()*.46):sz*.78;
+    outcrop(x*.977,h*.32-.16,z*.977,sz,h,sz*.94,high?'#968f83':'#c5ae88');
+    outcrop(x*1.033,-.22,z*1.033,sz*.72,sz*.54,sz*.68,'#807e75');
+    if(high&&i%3===0)outcrop(x*.94,h*.87-.23,z*.94,sz*.97,h*.56,sz*.81,'#b2a38f');
+  }
+  for(let i=0;i<94;i++){
+    const z=-3.58+rand()*7.95,s=rand()*.1+.042,x=center(z)+(width(z)+rand()*.12)*(i%2?1:-1);
+    if(Math.abs(z-2.17)<.43||Math.abs(z+.94)<.36)continue;
+    outcrop(x,heights(x,z),z,s*1.35,s*.92,s,i%3?'#b6b6a0':'#84948a');
+  }
+  const rockGeo=new T.DodecahedronGeometry(1,0);
+  const stoneField=new T.InstancedMesh(rockGeo,mat('#ffffff'),rocks.length);
+  rocks.forEach(([matrix,tint],i)=>{stoneField.setMatrixAt(i,matrix);stoneField.setColorAt(i,tint)});
+  stoneField.castShadow=stoneField.receiveShadow=true;
+  world.add(stoneField);
+  islandMeadow(rand);
+  islandStream();
+}
+
+// Sparse low grass and waterside reeds in a single mesh, away from doorways.
+function islandMeadow(rand){
+  const vertices=[],colors=[];
+  const blades=[new T.Color('#577c3e'),new T.Color('#65954c'),new T.Color('#a8bb56')];
+  for(const c of blades)c.convertSRGBToLinear();
+  function tuft(x,z,h){
+    const y=heights(x,z)-.026;
+    for(let j=0;j<5;j++){
+      const phi=j*2.4+rand(),dx=Math.cos(phi),dz=Math.sin(phi);
+      const v=h*(.6+rand()*.55),r=.034+rand()*.025;
+      vertices.push(x+r*dx,y,z+r*dz,x-r*dz,y,z+r*dx,x+dx*v*.52,y+v,z+dz*v*.52);
+      const col=blades[j%3];
+      colors.push(col.r,col.g,col.b,col.r,col.g,col.b,col.r*1.4,col.g*1.4,col.b*1.4);
+    }
+  }
+  for(const [cx,cz,r] of [[-6,.02,.5],[-5.3,-1.75,.48],[-2.3,-3.4,.54],[.04,-3.61,.51],
+    [3.22,-3.26,.52],[4.33,-1.3,.72],[3.25,.9,.28],[-1.63,3.2,.34],[-4.1,1.25,.3],[4.97,1.76,.42]]){
+    for(let j=0;j<14;j++)tuft(cx+(rand()*2-1)*r,cz+(rand()*2-1)*r,.09+rand()*.1);
+  }
+  for(const z of [-3.22,-2.76,-1.6,-.23,.26,1.34,2.84,3.36]){
+    for(let j=0;j<6;j++){
+      const v=z+.27*rand();
+      tuft(relief.center(v)-(relief.width(v)+.072+rand()*.085),v,.17+rand()*.19);
+    }
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geometry.computeVertexNormals();
+  const material=mat('#ffffff');material.vertexColors=true;material.side=T.DoubleSide;
+  mesh(geometry,material).castShadow=false;
+}
+
+
+// All roads share this world-space atlas. Stroke every border before the fills so
+// intersections merge cleanly, including on sloped and strongly curved ground.
+function islandPaving(rand){
+  const c=document.createElement('canvas');
+  c.width=2048;c.height=1536;
+  const g=c.getContext('2d');
+  g.setTransform(128,0,0,128,1024,768);
+  g.lineCap='round';g.lineJoin='round';
+  const routes=[];
+  const lower=relief.center(2.17),upper=relief.center(-.94);
+  function lane(w,points){
+    const curve=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)));
+    const path=new Path2D();
+    for(const p of curve.getPoints(points.length*12))path.lineTo(p.x,p.z);
+    routes.push({path,w,curve});
+  }
+  const plaza=[-.55,2.5],crossing=[-2.07,1.08];
+  lane(.61,[[-.26,4.29],[-.34,3.72],[-.61,3.14],plaza]);
+  lane(.46,[plaza,[-1.37,1.88],crossing,[-2.92,.72],[-3.72,.18],[-3.93,-.12]]);
+  lane(.38,[crossing,[-2.12,.18],[-1.97,-.65],[-1.34,-1.03],[-.7,-1.24]]);
+  lane(.31,[[-1.97,-.65],[-2.25,-1.47],[-2.51,-2.06],[-3.25,-2.4]]);
+  lane(.42,[plaza,[-.12,1.99],[.12,1.56],[-.055,1.18]]);
+  lane(.35,[[-.34,3.72],[-1.27,3.83],[-2.28,4.03],[-3.05,3.94],[-3.35,3.46]]);
+  lane(.32,[[-2.92,.72],[-3.28,1.1],[-3.35,1.64]]);
+  lane(.48,[plaza,[.03,2.28],[lower-.75,2.17]]);
+  lane(.44,[[lower+.76,2.17],[2.37,2.34],[2.73,3.06],[3.24,3.35]]);
+  lane(.39,[[3.24,3.35],[3.4,2.94]]);
+  lane(.36,[[3.24,3.35],[3.76,3.65],[4.37,3.47],[4.64,3.21]]);
+  lane(.37,[[lower+.76,2.17],[2.19,1.6],[2.04,.83],[2.38,.1],[2.92,-.73],[3,-1.49]]);
+  lane(.33,[[2.38,.1],[3.27,.31],[4.17,.16],[4.99,.06]]);
+  lane(.36,[[-.7,-1.24],[-.17,-1.06],[upper-.72,-.94]]);
+  lane(.35,[[upper+.72,-.94],[2.38,-.93],[2.92,-.73]]);
+  for(const [extra,ink] of [[.105,'#729252'],[.064,'#ab895c'],[.03,'#f7d997'],[0,'#d7b077']]){
+    g.strokeStyle=ink;
+    for(const {path,w} of routes){g.lineWidth=w+extra;g.stroke(path)}
+  }
+  for(const {w,curve} of routes){
+    const length=curve.getLength();
+    for(let i=0;i<length*23;i++){
+      const t=rand(),p=curve.getPointAt(t),v=curve.getTangentAt(t);
+      const offset=w*(rand()-.5)*.87;
+      g.fillStyle=i%3?'#f9e1af':'#cda56f';g.beginPath();
+      g.ellipse(p.x+offset*v.z,p.z-offset*v.x,.012+rand()*.025,.012,rand()*3,0,Math.PI*2);g.fill();
+    }
+  }
+  // Local stone treads up the ridge and a compass mosaic at the arrival plaza.
+  for(let i=0;i<7;i++){
+    const t=i/7;
+    g.save();g.translate(2.39+.52*t,.08-.79*t);g.rotate(.58);
+    g.fillStyle='#b19778';g.fillRect(-.235,-.064,.47,.13);
+    g.fillStyle=i%2?'#f8dfa9':'#ffebbc';g.fillRect(-.22,-.06,.44,.098);g.restore();
+  }
+  g.translate(...plaza);
+  function circle(r,fill){
+    g.fillStyle=fill;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill();
+  }
+  circle(.82,'#b58c5a');circle(.79,'#ffe6b2');circle(.65,'#c29a69');circle(.625,'#efcf98');
+  g.lineWidth=.015;g.strokeStyle='#ceaa79';
+  for(let i=0;i<26;i++){
+    g.rotate(Math.PI/13);g.beginPath();g.moveTo(.65,0);g.lineTo(.795,0);g.stroke();
+  }
+  circle(.49,'#cb9761');circle(.46,'#fff0c5');
+  for(let i=0;i<8;i++){
+    g.rotate(Math.PI/4);
+    const point=i%2?.48:.32;
+    for(const s of [-1,1]){
+      g.beginPath();g.moveTo(0,0);g.lineTo(point,0);g.lineTo(.11,.11*s);g.closePath();
+      g.fillStyle=s>0?'#579b8e':'#336f69';g.fill();
+    }
+  }
+  circle(.087,'#e39846');
+  const map=new T.CanvasTexture(c);
+  map.encoding=T.sRGBEncoding;map.anisotropy=4;
+  return map;
+}
+
+function islandStream(){
+  const {level,center,width}=relief;
+  const geometry=new T.BufferGeometry(),positions=[],indices=[],coords=[];
+  const rows=240,columns=8;
+  for(let j=0;j<=rows;j++){
+    const z=-3.69+j*9.08/rows;
+    for(let i=0;i<=columns;i++){
+      const side=2*i/columns-1;
+      positions.push(center(z)+side*(width(z)+.1),level(z),z);
+      coords.push(side,z);
+      if(j&&i){
+        const d=j*(columns+1)+i,b=d-columns-1;
+        indices.push(b-1,d-1,b,b,d-1,d);
+      }
+    }
+  }
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(coords,2));
+  geometry.setIndex(indices);
+  const material=new T.ShaderMaterial({
+    uniforms:{time:oceanUniforms.uTime,weather:oceanUniforms.uMix,flash:oceanUniforms.uFlash,
+      shallow:oceanUniforms.uShallow,deep:oceanUniforms.uDeep},
+    side:T.DoubleSide,
+    vertexShader:`varying vec2 stream;
+      void main(){
+        stream=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      uniform float time,flash;
+      uniform vec4 weather;
+      uniform vec3 shallow,deep;
+      varying vec2 stream;
+      void main(){
+        float x=stream.x,z=stream.y,t=time*.7;
+        float falls=smoothstep(-2.49,-2.34,z)*(1.-smoothstep(-2.12,-1.83,z));
+        float crest=sin(z*24.-t*12.+1.35*sin(x*4.+z*2.7)+.63*sin(x*9.-t));
+        float glint=smoothstep(.91,1.,crest)*smoothstep(.1,.86,sin(x*10.+z*5.-t));
+        float bank=smoothstep(.47,.88,abs(x));
+        vec3 water=mix(vec3(.044,.36,.40),vec3(.23,.67,.57),bank);
+        float froth=falls*(.41+.25*sin(x*32.+z*9.-t*11.)+.12*crest);
+        water+=vec3(.65,.8,.8)*(froth+.21*glint+.013*crest+.20*flash);
+        water*=1.-.55*weather.w-.30*weather.y-.18*weather.z;
+        water=mix(water,mix(deep,shallow,.83),smoothstep(3.7,4.61,z));
+        gl_FragColor=vec4(water,1.);
+        #include <tonemapping_fragment>
+        #include <encodings_fragment>
+      }`
+  });
+  const stream=mesh(geometry,material);
+  stream.castShadow=false;
+  stream.name='Spring to sea';
+}
+
+
+function islandCrossings(){
+  const timber=mat('#b07243'),gold=mat('#d89a59'),rail=mat('#855232'),post=mat('#fff0bb');
+  post.emissive.set('#ffae43').convertSRGBToLinear();
+  post.emissiveIntensity=0;
+  function bridge(z,span,depth,deck){
+    const x=relief.center(z);
+    const y=f=>deck+.025+.135*Math.sin(Math.PI*f);
+    const n=13;
+    for(let i=0;i<n;i++){
+      const f=(i+.5)/n;
+      const plank=box(x+span*(f-.5),y(f)-.053,z,span/n-.006,.105,depth,i%3?gold:timber);
+      plank.rotation.z=Math.atan(.135*Math.PI/span*Math.cos(f*Math.PI));
+    }
+    for(const sign of [-1,1]){
+      const side=z+sign*(depth/2-.028);
+      for(let j=0;j<=4;j++){
+        const f=j/4,u=x+(f-.5)*span,v=y(f);
+        box(u,v+.134,side,.064,.52,.064,rail);
+        cyl(u,v+.416,side,.051,.055,.062,post,6);
+        if(!j)continue;
+        for(const h of [.33,-.085])beam([u-span/4,y(f-.25)+h,side],[u,v+h,side],h>0?.049:.096,rail);
+      }
+    }
+  }
+  for(const b of relief.crossings)bridge(b.z,b.span,b.depth,b.deck);
+
+  // A curved, pile-supported boardwalk follows the eastern beach to the cabin door.
+  const walk=new T.CatmullRomCurve3([[4.5,.69,3.38],[5.05,.61,3.18],[5.74,.54,3.17],
+    [6.44,.51,2.98],[6.6,.51,2.46]].map(p=>new T.Vector3(...p)));
+  const count=19,steps=walk.getSpacedPoints(count);
+  const railEnds=new Map(),boardVertices=[],boardColors=[];
+  let previous;
+  for(let i=0;i<=count;i++){
+    const f=i/count,p=steps[i],dir=walk.getTangentAt(f).setY(0).normalize();
+    const across=new T.Vector3(dir.z,0,-dir.x);
+    // Adjacent planks reuse the same two edge points, including the curved corner.
+    const section=[-.308,.308].map(d=>p.clone().addScaledVector(across,d));
+    if(previous){
+      const [a,b]=previous,[c,d]=section;
+      const down=new T.Vector3(0,-.099,0);
+      function face(u,v,w,r,material){
+        for(const vertex of [u,v,w,v,r,w]){
+          boardVertices.push(vertex.x,vertex.y,vertex.z);
+          boardColors.push(...material.color.toArray());
+        }
+      }
+      face(a,b,c,d,i%3?gold:timber);
+      face(a,c,a.clone().add(down),c.clone().add(down),rail);
+      face(b,d,b.clone().add(down),d.clone().add(down),rail);
+    }
+    previous=section;
+    if(i%3===0||i===count){
+      for(const side of [-1,1]){
+        const a=p.clone().addScaledVector(across,.274*side);
+        const height=a.y+.99;
+        cyl(a.x,height/2-.69,a.z,.045,.06,height,rail,7);
+        cyl(a.x,a.y+.309,a.z,.052,.052,.048,post,7);
+        const top=[a.x,a.y+.23,a.z];
+        if(railEnds.has(side))beam(railEnds.get(side),top,.038,timber);
+        railEnds.set(side,top);
+      }
+    }
+  }
+  const panels=new T.BufferGeometry();
+  panels.setAttribute('position',new T.Float32BufferAttribute(boardVertices,3));
+  panels.setAttribute('color',new T.Float32BufferAttribute(boardColors,3));
+  panels.computeVertexNormals();
+  const finish=mat('#ffffff');finish.side=T.DoubleSide;finish.vertexColors=true;
+  mesh(panels,finish).name='Cabin boardwalk';
+  return post;
+}
+
+buildIslandLandscape();
+const crossingCaps=islandCrossings();
 
 const trim=mat('#d6c9ad'),tileLight=mat('#cb8a64'),darkWood=mat('#665c51'),leaf=mat('#6a8461'),glass=mat('#638e9a');
 function beam(a,b,w,m,parent=world){const av=new T.Vector3(...a),bv=new T.Vector3(...b),mid=av.clone().add(bv).multiplyScalar(.5),o=mesh(new T.BoxGeometry(w,av.distanceTo(bv),w),m,...mid.toArray(),parent);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),bv.sub(av).normalize());return o}
@@ -996,9 +1498,8 @@ const lx=3,lz=-2.2,ly=heights(lx,lz);for(let i=0;i<6;i++)cyl(lx,ly+.31+i*.6,lz,.
 // Windmill rotor faces the front of the island.
 const wx=-.7,wz=-2,wy=heights(wx,wz);cyl(wx,wy+1,wz,.5,.75,2,M.cream,8);cyl(wx,wy+2.25,wz,0,.8,.65,M.roof,8);const rotor=new T.Group();rotor.position.set(wx,wy+1.9,wz+.58);world.add(rotor);for(let i=0;i<4;i++){const arm=new T.Group();arm.rotation.z=i*Math.PI/2;rotor.add(arm);box(0,.73,0,.08,1.65,.08,M.wood,arm);box(.12,1.05,.02,.4,.82,.055,M.cream,arm);for(const yy of [.7,.95,1.2,1.45])box(.12,yy,.058,.43,.025,.025,M.wood,arm)}cyl(wx,wy+1.9,wz+.64,.14,.14,.2,M.wood,8).rotation.x=Math.PI/2;
 function tree(x,z,s,type){const y=heights(x,z);cyl(x,y+.45*s,z,.06*s,.09*s,.9*s,M.wood,5);if(type===0){cyl(x,y+1*s,z,0,.55*s,1.5*s,M.pine,7);cyl(x,y+1.55*s,z,0,.4*s,1.15*s,M.pine,7)}else{const o=mesh(new T.IcosahedronGeometry(.66*s,0),type===1?M.gold:M.orange,x,y+1.15*s,z);o.scale.set(1,1.15,.85)}}
-[[-5,.3,.85,1],[-4.7,1.5,.9,1],[-4,-2.8,.9,2],[-2,-3.3,1,0],[.5,-3.4,1.1,2],[4,-2.3,.9,0],[4.8,-1,.95,1],[-3.4,2.5,.65,1],[2.5,-3.6,.8,0],[5.3,.5,.7,1]].forEach(v=>tree(...v));
-for(let i=0;i<20;i++){const a=i*2.399,x=Math.cos(a)*(6.1+(i%3)*.65),z=Math.sin(a)*(4.7+(i%2)*.3),r=mesh(new T.IcosahedronGeometry(.2+(i%4)*.1,0),M.rock,x,-.13,z);r.scale.y=.7}
-const stilt=house(6.6,1.8,.65);stilt.position.y=.45;for(const x of [6.15,7.05])for(const z of [1.4,2.2])box(x,.05,z,.09,1,.09,M.wood);box(6.6,.45,1.8,1.5,.12,1.45,M.wood);
+[[-5,.3,.85,1],[-5.15,1.54,.72,1],[-4,-2.8,.9,2],[-2,-3.3,1,0],[-.14,-3.45,.78,2],[4,-2.3,.9,0],[4.8,-1,.95,1],[2.5,-3.6,.8,0],[5.7,.63,.6,1]].forEach(v=>tree(...v));
+const stilt=house(6.6,1.8,.65);stilt.position.y=.45;for(const x of [6.15,7.05])for(const z of [1.4,2.2])box(x,-.22,z,.11,1.44,.11,M.wood);box(6.6,.45,1.8,1.5,.12,1.45,M.wood);
 
 // Lighthouse balcony railings, doorway arch, windows and a paved base.
 cyl(lx,ly+.045,lz,.78,.83,.09,M.rock,14);
@@ -1008,14 +1509,12 @@ for(let i=0;i<3;i++){const yy=ly+1+i*.82,rad=.42-i*.03;box(lx,yy,lz+rad,.19,.3,.
 cyl(wx,wy+.04,wz,.83,.9,.09,M.rock,10);box(wx,wy+.36,wz+.72,.3,.68,.06,darkWood);box(wx-.37,wy+.91,wz+.61,.23,.29,.05,glass);box(wx-.52,wy+.91,wz+.61,.06,.33,.06,M.pine);box(wx-.22,wy+.91,wz+.61,.06,.33,.06,M.pine);
 // Cottage garden fences with two rails and caps.
 function fence(ax,az,bx,bz,count){for(let i=0;i<=count;i++){const f=i/count,x=ax+(bx-ax)*f,z=az+(bz-az)*f,y=heights(x,z);box(x,y+.31,z,.075,.62,.075,M.wood);cyl(x,y+.66,z,0,.07,.1,M.cream,4);if(i<count){const ff=(i+1)/count,xx=ax+(bx-ax)*ff,zz=az+(bz-az)*ff;for(const h of [.22,.48])beam([x,y+h,z],[xx,heights(xx,zz)+h,zz],.045,M.wood)}}}
-fence(-4.7,1.5,-4.7,3.4,7);fence(-4.7,3.4,-3.8,3.8,4);fence(2.1,1.4,3.8,1.1,7);
-// Bridge over the stream, deck planks and handrails.
-const bridgeY=heights(1.1,1.8)+.15;for(let i=0;i<9;i++)box(.55+i*.14,bridgeY,1.8,.12,.09,.68,M.wood);for(const z of [1.48,2.12]){for(const x of [.55,1.11,1.67])box(x,bridgeY+.22,z,.05,.5,.05,darkWood);beam([.55,bridgeY+.43,z],[1.67,bridgeY+.43,z],.05,darkWood)}
+fence(-4.7,1.5,-4.7,3.4,7);fence(-4.7,3.4,-3.8,3.8,4);fence(2.61,1.38,3.8,1.11,5);
 const barrel=cyl(6.95,.77,2.45,.15,.15,.42,M.wood,10);for(const y of [.64,.86]){const band=mesh(new T.TorusGeometry(.155,.018,4,10),darkWood,6.95,y,2.45);band.rotation.x=Math.PI/2}
 // Benches and small lanterns along the footpath.
-for(const [x,z] of [[-1.6,1.5],[-3.4,-1]]){const y=heights(x,z);for(const zz of [-.12,.02,.16])box(x,y+.33,z+zz,.67,.06,.11,M.wood);box(x,y+.6,z-.2,.7,.25,.05,M.wood);for(const xx of [-.25,.25])box(x+xx,y+.18,z,.06,.36,.3,darkWood)}
+for(const [x,z] of [[-1.76,2.67],[3.65,.73]]){const y=heights(x,z);for(const zz of [-.12,.02,.16])box(x,y+.33,z+zz,.67,.06,.11,M.wood);box(x,y+.6,z-.2,.7,.25,.05,M.wood);for(const xx of [-.25,.25])box(x+xx,y+.18,z,.06,.36,.3,darkWood)}
 const pathBulb=mat('#d1ae63'), pathLights=[];
-for(const [x,z] of [[-2.5,1.8],[-1.3,-1],[.1,3.3]]){
+for(const [x,z] of [[-2.61,1.36],[-1.39,-.52],[.07,3.31]]){
   const y=heights(x,z);
   cyl(x,y+.5,z,.025,.04,1,darkWood,6);
   box(x,y+1.05,z,.16,.22,.16,pathBulb);
@@ -1026,9 +1525,7 @@ for(const [x,z] of [[-2.5,1.8],[-1.3,-1],[.1,3.3]]){
   pathLights.push(light);
 }
 // A small circular stone well beside the cottage.
-const qx=-1.25,qz=.15,qy=heights(qx,qz);cyl(qx,qy+.22,qz,.3,.34,.44,M.rock,12);cyl(qx,qy+.445,qz,.22,.22,.012,darkWood,12);for(const dx of [-.32,.32])box(qx+dx,qy+.65,qz,.055,.9,.055,M.wood);box(qx,qy+1.08,qz,.75,.07,.35,M.roof);
-// A few low garden stones and bushes, with deterministic placement.
-for(let i=0;i<22;i++){const a=i*2.399,x=-3+Math.cos(a)*1.45,z=.1+Math.sin(a)*1.15;if(Math.abs(z)<.35)continue;const b=mesh(new T.IcosahedronGeometry(.14+(i%3)*.035,0),leaf,x,heights(x,z)+.13,z);b.scale.y=.7}
+const qx=-1.46,qz=.03,qy=heights(qx,qz);cyl(qx,qy+.22,qz,.3,.34,.44,M.rock,12);cyl(qx,qy+.445,qz,.22,.22,.012,darkWood,12);for(const dx of [-.32,.32])box(qx+dx,qy+.65,qz,.055,.9,.055,M.wood);box(qx,qy+1.08,qz,.75,.07,.35,M.roof);
 
 // Small pale ripples on the water.
 
@@ -1138,8 +1635,7 @@ window.addEventListener('lighthouse-light', event => {
 function balloons(x,z,colors){const base=heights(x,z);colors.forEach((color,i)=>{const g=new T.Group();g.position.set(x+(i-1)*.32,base+2.7+(i%2)*.35,z);world.add(g);const balloon=mesh(new T.IcosahedronGeometry(.25,1),mat(color),0,0,0,g);balloon.scale.set(1,1.3,1);cyl(0,-.35,0,.04,0,.08,mat(color),5,g);const points=[new T.Vector3(0,-.36,0),new T.Vector3(.05,-1.2,.02),new T.Vector3((1-i)*.32,-2.45,0)];g.add(new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color:'#e4ddc4'})));floatingBalloons.push({g,y:g.position.y,phase:i+x})})}
 balloons(-5.3,1.3,['#e6aa94','#f4ce79','#96c7c1']);balloons(5.3,2.45,['#a89acb','#e4a29b','#f4ce79']);balloons(.25,-3.3,['#a8cdbb','#e3b2b2','#e1bf77']);
 for(const [ax,az,bx,bz] of [[-2.6,1.4,-1.5,3],[1.8,2.9,3,3.2]]){const ay=heights(ax,az)+1.4,by=heights(bx,bz)+1.4;beam([ax,ay,az],[bx,by,bz],.018,M.wood);for(let i=0;i<7;i++){const f=(i+.5)/7,x=ax+(bx-ax)*f,z=az+(bz-az)*f,y=ay+(by-ay)*f;const flag=mesh(new T.ConeGeometry(.095,.23,3),[coral,mint,M.gold,purple][i%4],x,y-.13,z);flag.rotation.z=Math.PI}}
-for(let i=0;i<14;i++){const x=-5.3+i*.72,z=3.55+.18*Math.sin(i);if(Math.abs(x-1.6)<.7)continue;const stone=mesh(new T.CylinderGeometry(.17,.18,.05,6),M.path,x,heights(x,z)+.13,z);stone.scale.z=.7}
-for(const [x,z] of [[-4.9,2.2],[1.7,.4],[5.3,1.2],[2.5,3.4]]){cyl(x,heights(x,z)+.15,z,.26,.22,.3,M.roof,7);for(let i=0;i<5;i++){const a=i*1.256;mesh(new T.IcosahedronGeometry(.1,0),[coral,M.gold,pink][i%3],x+Math.cos(a)*.18,heights(x,z)+.4,z+Math.sin(a)*.18)}}
+for(const [x,z] of [[-4.9,2.2],[2.91,.85],[5.3,1.2],[4.43,1.92]]){cyl(x,heights(x,z)+.15,z,.26,.22,.3,M.roof,7);for(let i=0;i<5;i++){const a=i*1.256;mesh(new T.IcosahedronGeometry(.1,0),[coral,M.gold,pink][i%3],x+Math.cos(a)*.18,heights(x,z)+.4,z+Math.sin(a)*.18)}}
 function updateDistrictMotion(t){
   guardLamp.rotation.y = t*.7;
   floatingBalloons.forEach(({g,y,phase})=>{g.position.y=y+Math.sin(t*1.4+phase)*.08;g.rotation.z=Math.sin(t*.8+phase)*.045})
@@ -1187,19 +1683,15 @@ function setupDistrictInteractions(){
 const foliage=[mat('#6c976d'),mat('#7fa776'),mat('#8fb281'),mat('#b0c08b')];
 const rose=mat('#d9909e'),butter=mat('#edd68a'),lilac=mat('#baabd1'),petalWhite=mat('#f3eee1');
 const animalActors=[];
-// Branching lanes connect the raised hospital, central tent and lower orchard stall.
-ribbon([[-3.45,.3],[-2.8,.9],[-2.0,1.35],[-1.2,1.65],[-.25,1.65]],.26,M.path);
-ribbon([[.1,1.5],[.6,2.0],[.8,2.7],[1.0,3.2]],.24,M.path);
-ribbon([[2.2,3.2],[2.65,3.0],[3.1,3.1],[3.5,3.1]],.25,M.path);
 function woodlandTree(x,z,s=1,kind=0){const y=heights(x,z);cyl(x,y+.43*s,z,.045*s,.08*s,.86*s,M.wood,6);if(kind===0){for(let j=0;j<3;j++)cyl(x,y+(.86+j*.33)*s,z,0,(.46-j*.075)*s,.92*s,foliage[j%3],7)}else{for(let j=0;j<3;j++){const a=j*2.094;const crown=mesh(new T.IcosahedronGeometry(.43*s,1),foliage[(kind+j)%4],x+Math.cos(a)*.23*s,y+(1.02+(j%2)*.17)*s,z+Math.sin(a)*.22*s);crown.scale.y=1.1}}}
 // Small, irregular groves wrap around the village rather than covering the entrances.
 const groves=[
   [-5.55,-1.7,.88,1],[-5.7,-.85,.72,0],[-5.35,-2.5,.9,0],[-4.7,-2.9,.92,1],[-3.65,-3.3,.82,0],[-2.85,-3.7,.86,0],[-2.05,-3.8,.72,1],[-1.2,-3.8,.85,0],
   [4.1,-3,.82,0],[4.8,-2.6,.88,1],[5.3,-1.85,.98,0],[5.8,-1.35,.76,1],[5.95,-.65,.8,0],[5.7,.3,.74,1],[5.8,1.05,.64,0],
-  [-5.8,.5,.75,1],[-5.45,1.0,.62,0],[4.8,3.0,.64,1],[5.3,2.75,.65,0],[-4.8,3.1,.58,1]
+  [-5.8,.5,.75,1],[-5.45,1.0,.62,0],[5.28,2.29,.46,0],[-4.8,3.1,.58,1]
 ];groves.forEach(v=>woodlandTree(...v));
 function hedge(x,z,s=.32){const o=mesh(new T.IcosahedronGeometry(s,1),foliage[1],x,heights(x,z)+s*.65,z);o.scale.set(1.25,.75,.9)}
-for(const [x,z] of [[-4.9,-1.0],[-4.6,-1.3],[-3,-1.6],[-2.6,-1.4],[-5.7,1.8],[5.5,.8],[5.15,1],[4.6,3.25],[-2.2,3.6],[2.5,-3.5],[2.1,-3.6]])hedge(x,z);
+for(const [x,z] of [[-4.9,-1.0],[-4.6,-1.3],[-3,-1.6],[-2.6,-1.4],[-5.7,1.8],[5.5,.8],[5.15,1],[-2.17,3.55],[2.5,-3.5],[2.1,-3.6]])hedge(x,z);
 // An actual flower garden, with soil beds, a curved path and a climbing arch.
 const garden=localGroup(-3.35,2.55);
 cyl(0,.055,0,1.13,1.16,.11,mat('#809d6d'),24,garden);
@@ -1212,26 +1704,26 @@ for(let i=0;i<7;i++){const a=i/6*Math.PI;mesh(new T.IcosahedronGeometry(.075,0),
 // Instancing adds abundant flowers without hundreds of individual draw calls.
 const flowerSites=[];
 for(let row=0;row<5;row++)for(const side of [-1,1])for(let col=0;col<2;col++)flowerSites.push({x:-3.35+side*(.35+col*.2),z:2.55-.42+row*.21,y:heights(-3.35,2.55)+.28});
-for(let i=0;i<72;i++){const a=i*2.399,r=.15+(i%7)*.07;const centers=[[-5.0,2.1],[2.65,3.6],[4.6,-.7],[-2.1,-2.2]][i%4];const x=centers[0]+Math.cos(a)*r,z=centers[1]+Math.sin(a)*r;flowerSites.push({x,z,y:heights(x,z)+.1})}
+for(let i=0;i<72;i++){const a=i*2.399,r=.15+(i%7)*.07;const centers=[[-5.0,2.1],[3.81,-.66],[4.32,-1.27],[-2.1,-2.2]][i%4];const x=centers[0]+Math.cos(a)*r,z=centers[1]+Math.sin(a)*r;if(heights(x,z)>.32&&relief.channel(x,z)>.28)flowerSites.push({x,z,y:heights(x,z)-.01})}
 const stemMesh=new T.InstancedMesh(new T.CylinderGeometry(.012,.012,.16,4),foliage[0],flowerSites.length);world.add(stemMesh);
 const flowerMeshes=[rose,butter,lilac,petalWhite].map(m=>{const inst=new T.InstancedMesh(new T.IcosahedronGeometry(.075,0),m,Math.ceil(flowerSites.length/4));inst.count=0;world.add(inst);return inst});
 const dummy=new T.Object3D();flowerSites.forEach((p,i)=>{dummy.position.set(p.x,p.y+.08,p.z);dummy.scale.set(1,1,1);dummy.updateMatrix();stemMesh.setMatrixAt(i,dummy.matrix);dummy.position.y=p.y+.18;dummy.scale.set(1,.55,1);dummy.rotation.y=i;dummy.updateMatrix();const f=flowerMeshes[i%4];f.setMatrixAt(f.count++,dummy.matrix)});stemMesh.instanceMatrix.needsUpdate=true;flowerMeshes.forEach(f=>f.instanceMatrix.needsUpdate=true);
 // A tiny orchard beside the apple stall, matching the stall's scale.
-for(const [x,z] of [[5.05,1.2],[4.9,2.2],[3.25,3.15]]){woodlandTree(x,z,.65,1);for(let i=0;i<4;i++){const a=i*1.57;apple(x+Math.cos(a)*.23,heights(x,z)+.77,z+Math.sin(a)*.23,.065,world)}}
+for(const [x,z] of [[5.05,1.2],[4.84,2.11],[4.6,1.49]]){woodlandTree(x,z,.65,1);for(let i=0;i<4;i++){const a=i*1.57;apple(x+Math.cos(a)*.23,heights(x,z)+.77,z+Math.sin(a)*.23,.065,world)}}
 // Rabbits and a corgi are deliberately much smaller than the buildings.
 function bunny(x,z,rotation=0){const g=localGroup(x,z);g.rotation.y=rotation;const fur=mat('#eee8da');const body=mesh(new T.IcosahedronGeometry(.18,1),fur,0,.17,0,g);body.scale.set(.85,1,1.3);mesh(new T.IcosahedronGeometry(.13,1),fur,0,.31,.16,g);for(const xx of [-.055,.055]){const ear=mesh(new T.IcosahedronGeometry(.055,1),fur,xx,.49,.15,g);ear.scale.set(.7,2.6,.55);const inner=mesh(new T.IcosahedronGeometry(.033,0),pink,xx,.49,.18,g);inner.scale.set(.65,2.6,.3);mesh(new T.SphereGeometry(.018,5,4),darkWood,xx,.33,.275,g)}mesh(new T.IcosahedronGeometry(.06,1),petalWhite,0,.18,-.21,g);animalActors.push({g,x,z,type:'bunny',phase:x});return g}
 bunny(-2.1,3.1,.35);bunny(-4.3,1.8,-.4);
 function corgi(x,z){const g=localGroup(x,z);g.rotation.y=-.6;const fur=mat('#c89560');const body=mesh(new T.BoxGeometry(.27,.24,.43),fur,0,.24,0,g);box(0,.22,.11,.25,.23,.22,M.cream,g);for(const xx of [-.09,.09])for(const zz of [-.12,.13])box(xx,.09,zz,.07,.17,.08,fur,g);mesh(new T.IcosahedronGeometry(.17,1),fur,0,.38,.27,g);box(0,.31,.4,.18,.1,.12,M.cream,g);for(const xx of [-.1,.1]){cyl(xx,.56,.27,0,.085,.19,fur,3,g);mesh(new T.SphereGeometry(.019,5,4),darkWood,xx*.65,.4,.405,g)}mesh(new T.SphereGeometry(.025,6,4),darkWood,0,.335,.47,g);const tail=mesh(new T.IcosahedronGeometry(.07,1),M.cream,0,.28,-.24,g);animalActors.push({g,x,z,type:'dog',phase:2,tail});return g}
-corgi(2.5,3.6);
+corgi(-1.36,3.19);
 function sheep(x,z){const g=localGroup(x,z);for(let i=0;i<4;i++)mesh(new T.IcosahedronGeometry(.12,1),petalWhite,(i%2-.5)*.15,.28,Math.floor(i/2)*.15-.08,g);mesh(new T.IcosahedronGeometry(.1,1),M.wood,0,.29,.24,g);for(const xx of [-.08,.08])for(const zz of [-.1,.12])box(xx,.09,zz,.035,.18,.035,darkWood,g);animalActors.push({g,x,z,type:'sheep',phase:x});return g}
 sheep(5.15,.45);sheep(5.45,.65);
 // Duck family floats in the existing stream instead of standing on the grass.
-for(let i=0;i<3;i++){const x=1.6+i*.1,z=3.0+i*.3,g=new T.Group();g.position.set(x,heights(x,z)+.21,z);world.add(g);const s=i===0?1:.65;g.scale.setScalar(s);const b=mesh(new T.IcosahedronGeometry(.11,1),butter,0,.065,0,g);b.scale.z=1.45;mesh(new T.IcosahedronGeometry(.075,1),butter,0,.16,.11,g);box(0,.145,.19,.075,.035,.07,M.roof,g);animalActors.push({g,x,z,type:'duck',phase:i,y:g.position.y})}
+for(let i=0;i<3;i++){const z=3.0+i*.3,x=relief.center(z),g=new T.Group();g.position.set(x,relief.level(z)+.02,z);world.add(g);const s=i===0?1:.65;g.scale.setScalar(s);const b=mesh(new T.IcosahedronGeometry(.11,1),butter,0,.065,0,g);b.scale.z=1.45;mesh(new T.IcosahedronGeometry(.075,1),butter,0,.16,.11,g);box(0,.145,.19,.075,.035,.07,M.roof,g);animalActors.push({g,x,z,type:'duck',phase:i,y:g.position.y})}
 function updateNature(t){for(const a of animalActors){
   if(a.type==='duck'){
     const u=(t*.24+a.phase*.34)%(Math.PI*2),z=3.35+Math.sin(u)*.42;
-    const x=1.6+(z-3)*.286+Math.cos(u)*.065;
-    a.g.position.set(x,heights(x,z)+.23+Math.sin(t*4+a.phase)*.025,z);
+    const x=relief.center(z)+Math.cos(u)*.105;
+    a.g.position.set(x,relief.level(z)+.018+Math.sin(t*4+a.phase)*.015,z);
     a.g.rotation.y=Math.atan2(Math.cos(u)*.12-Math.sin(u)*.065,Math.cos(u)*.42);
   }else if(a.type==='bunny'){
     const u=t*.65+a.phase,x=a.x+Math.sin(u)*.32,z=a.z+Math.cos(u)*.2;
@@ -1838,17 +2330,17 @@ function openClinicInterior(){
   }
   const climates={
     sunny:  ['#49bce5','#fff5c6','#48c9c3','#1489a7','#fffbf3',.59,.58],
-    cloudy: ['#799cb7','#e1edf0','#589fab','#356685','#e1f3ff',.42,.72],
+    rainy: ['#799cb7','#e1edf0','#589fab','#356685','#e1f3ff',.42,.72],
     sunset: ['#af77ad','#ffb95f','#ec8e7c','#565798','#ffbc86',.74,.53],
     night:  ['#19285a','#635da4','#2a6091','#153565','#ffcf99',.39,.46]
   };
   function updateWindow(){
     const weather=root.dataset.climate||'sunny';
     const [sky,horizon,sea,depth,light,direct,ambient]=climates[weather]||climates.sunny;
-    const night=weather==='night',sunset=weather==='sunset',cloudy=weather==='cloudy';
+    const night=weather==='night',sunset=weather==='sunset',rainy=weather==='rainy';
     if(shell.dataset.sky===weather)return;
     shell.dataset.sky=weather;
-    for(const glow of sconces)glow.intensity=night ? 1.25 : sunset ? .55 : cloudy ? .35 : 0;
+    for(const glow of sconces)glow.intensity=night ? 1.25 : sunset ? .55 : rainy ? .35 : 0;
     sun.color.set(light);sun.intensity=direct;fill.intensity=ambient;
     fill.color.set(night?'#c1d2ff':'#fffcf6');
     const c=view.ctx;
@@ -1867,12 +2359,12 @@ function openClinicInterior(){
     }
     band(0,275,sky,horizon);band(275,237,sea,depth);
     if(night)for(let i=0;i<41;i++)disk(i*113%960,i*i*43%220,1+i%3,'#fff9cd');
-    if(!cloudy){
+    if(!rainy){
       disk(655,sunset?199:111,56,'#fff3ad');
       if(night)disk(635,92,47,'#333972');
     }
-    for(const [x,y] of [[20,125],[376,83],[800,162],...(cloudy?[[566,138],[170,49]]:[])]){
-      const cloud=night?'#656691':sunset?'#ffd4ae':'#fffdf0';
+    for(const [x,y] of [[20,125],[376,83],[800,162],...(rainy?[[566,138],[170,49]]:[])]){
+      const cloud=night?'#656691':sunset?'#ffd4ae':rainy?'#889fb8':'#fffdf0';
       for(const [dx,r] of [[0,26],[46,47],[95,32],[130,19]])disk(x+dx,y,r,cloud);
       c.fillStyle=cloud;c.fillRect(x,y,125,20);
     }
@@ -1884,7 +2376,7 @@ function openClinicInterior(){
     c.fillStyle='#284455';c.fillRect(231,113,63,13);
     c.fillStyle='#ffdf77';c.fillRect(244,82,37,31);
     shape('#d64d3c',[229,83],[262,52],[296,83]);
-    if(night)shape('#ffec9960',[275,94],[538,63],[538,144]);
+    if(night||rainy)shape('#ffec9960',[275,94],[538,63],[538,144]);
     for(let i=0;i<60;i++){
       c.fillStyle=i%3===0?'#fffadaaa':'#ffffff55';
       c.fillRect(i*179%960,285+i*71%222,12+i%7*7,3+i%3);
@@ -1892,6 +2384,14 @@ function openClinicInterior(){
     shape('#88492d',[547,419],[708,419],[676,446],[575,446]);
     shape('#fffae3',[622,297],[622,410],[558,410]);
     shape('#ffbd58',[632,313],[693,410],[632,410]);
+    if(rainy){
+      c.strokeStyle='#e4f5ff99';c.lineWidth=2;c.beginPath();
+      for(let i=0;i<230;i++){
+        const x=i*197%960,y=i*i*17%509;
+        c.moveTo(x,y);c.lineTo(x-5,y+14+i%10);
+      }
+      c.stroke();
+    }
     view.material.map.needsUpdate=true;
   }
   rb(3.28,2.36,-3.94,4.38,2.54,.13,oak);
@@ -2114,6 +2614,116 @@ function updateRoomPets(t){const time=t*.001;for(const [i,a] of staff.entries())
   fit();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)roomFrame=requestAnimationFrame(tick);
 }
 
+// The island and the fair share the same rain field and thunder timing.
+function createIslandStorm(T,scene,ocean){
+  const prefs=window.IsleSettings;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let drops,bolt,clock=0,age=Infinity,next=2.6,thunder=0;
+  function resetStrike(){
+    next=2.6;age=Infinity;thunder=0;
+    ocean.uFlash.value=0;
+  }
+  document.addEventListener('visibilitychange',resetStrike);
+  function makeRain(){
+    // Each pair of vertices is one wind-blown streak. Depth testing hides the
+    // back half of the shower behind roofs and trees, even while orbiting.
+    const geometry=new T.BufferGeometry(),count=8200;
+    const pos=new Float32Array(count*6),tip=new Float32Array(count*2);
+    for(let i=0;i<count;i++){
+      const x=Math.random()*46-23,y=Math.random()*26,z=Math.random()*46-23;
+      pos.set([x,y,z,x,y,z],i*6);
+      tip[i*2+1]=1;
+    }
+    geometry.setAttribute('position',new T.BufferAttribute(pos,3));
+    geometry.setAttribute('tip',new T.BufferAttribute(tip,1));
+    const material=new T.ShaderMaterial({
+      transparent:true,depthWrite:false,
+      uniforms:{clock:{value:0},strength:{value:0}},
+      vertexShader:`
+        attribute float tip;
+        uniform float clock,strength;
+        varying float opacity;
+        void main(){
+          float seed=fract(position.x*12.47+position.z*7.16);
+          float y=mod(position.y-clock*(10.+5.*seed),26.);
+          vec3 p=vec3(position.x+.24*y,y-1.65,position.z+.06*y);
+          p+=vec3(.24,1.,.06)*tip*(.20+.26*seed);
+          vec4 view=modelViewMatrix*vec4(p,1.);
+          opacity=strength*(.34+.32*seed)*(1.-tip*.77)
+            *smoothstep(3.,10.,-view.z)*(1.-smoothstep(23.,43.,-view.z));
+          gl_Position=projectionMatrix*view;
+        }`,
+      fragmentShader:`
+        varying float opacity;
+        void main(){gl_FragColor=vec4(.80,.92,1.,opacity);}
+      `
+    });
+    const lines=new T.LineSegments(geometry,material);
+    lines.frustumCulled=false;
+    scene.add(lines);
+    return lines;
+  }
+  function strike(){
+    // Draw only at the start of a strike. The ocean shader places this texture
+    // on the distant sky so buildings and the island naturally occlude it.
+    if(!bolt){
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=512;
+      bolt=new T.CanvasTexture(canvas);
+      bolt.generateMipmaps=false;bolt.minFilter=T.LinearFilter;
+      ocean.uBolt.value=bolt;
+    }
+    const ctx=bolt.image.getContext('2d');
+    ctx.clearRect(0,0,512,512);
+    function branch(x,y,dx,steps,main){
+      ctx.beginPath();ctx.moveTo(x,y);
+      const forks=[];
+      for(let i=0;i<steps;i++){
+        x+=dx+(Math.random()-.5)*(main?58:32);
+        y+=main?14+Math.random()*14:8+Math.random()*12;
+        ctx.lineTo(x,y);
+        if(main&&i%5===2)forks.push([x,y]);
+      }
+      ctx.lineJoin='round';
+      ctx.shadowColor='#b3cdff';ctx.shadowBlur=16;
+      ctx.strokeStyle=main?'#a6cfff':'#9cbaff99';ctx.lineWidth=main?8:3;ctx.stroke();
+      ctx.shadowBlur=5;ctx.strokeStyle=main?'#ffffff':'#e3eeff';ctx.lineWidth=main?3:1.4;ctx.stroke();
+      for(const [i,[fx,fy]] of forks.entries())branch(fx,fy,i%2?12:-12,6+Math.random()*6,false);
+    }
+    branch(276,0,-3,24,true);
+    bolt.needsUpdate=true;
+    ocean.uStrikeX.value=(Math.random()<.5?-1:1)*(.33+Math.random()*.23);
+    age=0;thunder=.65+Math.random()*.95;next=8+Math.random()*10;
+  }
+  function update(dt,weight,running){
+    if(weight>0&&!drops)drops=makeRain();
+    if(drops){
+      drops.visible=weight>0;
+      drops.material.uniforms.strength.value=weight;
+      if(weight>0){
+        if(running)clock+=dt;
+        drops.material.uniforms.clock.value=clock;
+        drops.geometry.setDrawRange(0,{low:6400,medium:11200,high:16400}[prefs.settings.quality]);
+      }
+    }
+    const live=running&&weight>.5&&!document.hidden;
+    prefs.rain(live);
+    if(!live||reduced.matches){
+      resetStrike();
+    }else{
+      age+=dt;
+      next-=dt;
+      if(next<=0)strike();
+      if(thunder&&age>=thunder){prefs.thunder();thunder=0}
+    }
+    // A single soft pulse, with a longer tail than the visible bolt.
+    const flash=age<1?Math.min(1,age/.08)*Math.exp(-Math.max(0,age-.1)*4.8):0;
+    ocean.uFlash.value=flash;
+    return flash;
+  }
+  return {update};
+}
+
 // Island-only atmosphere. The clinic has an independent renderer and light rig.
 const motionButton=document.createElement('button');
 motionButton.type='button';
@@ -2122,6 +2732,7 @@ const islandWeather=(()=>{
   const storageKey='faceapp.island.climate.v1';
   const options=window.IsleSettings.settings;
   const presets=createIslandSky(T,oceanUniforms);
+  const storm=createIslandStorm(T,scene,oceanUniforms);
   const fill=scene.children.find(child=>child.isHemisphereLight);
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.needsUpdate=true;
@@ -2147,6 +2758,15 @@ const islandWeather=(()=>{
   bar.lastElementChild.append(motionButton);
   const toggle=bar.querySelector('.climate-auto');
   const choices=[...bar.querySelectorAll('[data-climate]')];
+  const viewerButtons=[];
+  function attachViewer(container){
+    for(const [i,btn] of choices.entries()){
+      const option=btn.cloneNode(true);
+      option.onclick=()=>choose(i,false);
+      container.append(option);
+      viewerButtons.push(option);
+    }
+  }
 
   function amount(key){
     return weights.reduce((sum,w,i)=>sum+w*presets[i][key],0);
@@ -2174,21 +2794,27 @@ const islandWeather=(()=>{
     u.uFoam.value=amount('foam');
     blend(sun.color,'sunlight');
     blend(fill.color,'ambient');
-    sun.intensity=amount('sunPower');
-    fill.intensity=amount('fill');
     renderer.toneMappingExposure=amount('exposure');
     const lamps=amount('windows');
     glass.emissiveIntensity=lamps;
     pathBulb.emissiveIntensity=lamps*2;
+    crossingCaps.emissiveIntensity=lamps*1.55;
     glowMaterial.opacity=lamps*.84;
     for(const light of pathLights)light.intensity=lamps*2.5;
     lightBeacon(amount('beacon'));
+  }
+  function updateStorm(dt){
+    const flash=storm.update(dt,weights[1],playing&&presets[index].id==='rainy'&&
+      root.dataset.insideClinic!=='true'&&!districtDialog.open);
+    sun.intensity=amount('sunPower')+flash*.48;
+    fill.intensity=amount('fill')+flash*.29;
   }
   function finish(){
     transition=null;
     weights.fill(0);
     weights[index]=1;
     apply();
+    updateStorm(0);
   }
   function select(i,animate){
     index=i;
@@ -2196,6 +2822,7 @@ const islandWeather=(()=>{
     try{sessionStorage.setItem('faceapp.climate.current',presets[i].id)}catch{}
     root.dataset.climateMode=automatic?'auto':'manual';
     choices.forEach((btn,n)=>btn.setAttribute('aria-pressed',String(n===i)));
+    viewerButtons.forEach((btn,n)=>btn.setAttribute('aria-pressed',String(n===i)));
     toggle.setAttribute('aria-checked',String(automatic));
     if(animate && playing && !reduceMotion){
       transition={start:performance.now(),from:weights.slice()};
@@ -2235,13 +2862,17 @@ const islandWeather=(()=>{
       }
     };
     window.addEventListener('island-options',event=>applyOptions(event.detail));
+    // Indoor views suspend the island's render loop. Stop storm audio on entry.
+    const indoor=new MutationObserver(()=>updateStorm(0));
+    indoor.observe(root,{attributes:true,attributeFilter:['data-inside-clinic']});
+    indoor.observe(districtDialog,{attributes:true,attributeFilter:['open']});
     applyOptions({quality:options.quality});
     let saved;
-    try{saved=localStorage.getItem(storageKey)}catch{}
+    try{saved=islandClimateId(localStorage.getItem(storageKey))}catch{}
     const fixed=presets.findIndex(p=>p.id===saved);
     automatic=fixed<0;
     let previous=0;
-    try{previous=Math.max(0,presets.findIndex(p=>p.id===sessionStorage.getItem('faceapp.climate.current')))}catch{}
+    try{previous=Math.max(0,presets.findIndex(p=>p.id===islandClimateId(sessionStorage.getItem('faceapp.climate.current'))))}catch{}
     select(automatic?previous:fixed,false);
     choices.forEach((btn,i)=>btn.onclick=()=>choose(i,false));
     toggle.onclick=()=>choose(index,!automatic);
@@ -2256,10 +2887,12 @@ const islandWeather=(()=>{
       apply();
       if(f===1)transition=null;
     }
-    oceanUniforms.uTime.value+=Math.min(.15,t-lastElapsed)*amount('speed');
+    const dt=Math.min(.15,t-lastElapsed);
+    updateStorm(dt);
+    oceanUniforms.uTime.value+=dt*amount('speed');
     lastElapsed=t;
   }
-  return {setup,update,finish,
+  return {setup,update,finish,attachViewer,
     current:()=>automatic?'auto':presets[index].id,
     set:id=>choose(id==='auto'?index:presets.findIndex(item=>item.id===id),id==='auto')};
 })();
@@ -2310,6 +2943,9 @@ function cottageHeader() {
    <path fill="currentColor" d="M-9-20h19v13H-9z"/><rect x="-5" y="-42" width="11" height="10" rx="2" fill="#93523a"/>
    <path stroke="#fff4db" stroke-width="2" d="M-5-16h9m-9 4h6"/>
  </g>
+ <pattern id="cRain" width="53" height="44" patternUnits="userSpaceOnUse">
+   <path stroke="#eefbff" opacity=".54" stroke-width="1.3" d="M10 4l-3 10m27 8-4 13m17-30-2 6"/>
+ </pattern>
 </defs>
 <!-- Horizon and the headland at the mouth of the bay. -->
 <path fill="url(#cSeaSky)" d="M0 0h1120v128H0z"/>
@@ -2336,6 +2972,7 @@ function cottageHeader() {
 <path fill="#fbe896" d="M813 42h6v10h-6zm9 0h6v10h-6z"/><path fill="#b24e2e" d="M806 41l15-12 15 12z"/><path stroke="#745443" stroke-width="2" d="M821 25v8"/>
 <path class="cabin-beam" fill="url(#cRay)" d="M565-3 821 45v4L565 92Z"/>
 <circle class="cabin-beam" cx="821" cy="47" r="19" fill="url(#cGlow)"/>
+<path class="cabin-rain" fill="url(#cRain)" d="M337 0h665v183H337z"/>
 <!-- Timber frame, curtains and writing desk. -->
 <path fill="url(#cWall)" d="M0 0h357v212H0zM997 0h123v212H997z"/>
 <path fill="#ae6b42" d="M334 0h25v181h-25zM985 0h26v181h-26zM471 0h11v165h-11zM914 0h11v165h-11z"/>
@@ -3455,6 +4092,138 @@ function setupSkinHome() {
   }
 }
 
+// Use the island's existing orbit camera. The viewing session is temporary:
+// the regular framing and any saved widget state survive a full tour.
+let panorama;
+function setupPanorama(){
+  const scenery=document.createElement('button');
+  scenery.type='button';scenery.className='view-enter';
+  const icon=path=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+  scenery.innerHTML=icon('M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M5 16l5-7 3 4 2-2 4 5M16 7h.01')+'观景模式';
+  const bar=document.createElement('section');
+  bar.className='view-strip';
+  bar.setAttribute('aria-label','观景控制');
+  bar.innerHTML=`<div class="view-weather" role="group" aria-label="切换天气"></div>
+    <button type="button" data-tour aria-pressed="false"></button>
+    <button type="button" data-full></button>
+    <button type="button" data-return>${icon('M10 5H4v14h6M8 12h13m-5-5 5 5-5 5')}退出观景</button>
+    <span role="status" aria-live="polite"></span>`;
+  root.append(scenery,bar);
+  const tour=bar.querySelector('[data-tour]'),full=bar.querySelector('[data-full]');
+  const leave=bar.querySelector('[data-return]'),notice=bar.querySelector('[role=status]');
+  islandWeather.attachViewer(bar.querySelector('.view-weather'));
+  const ui=[...root.querySelectorAll(':scope > :is(.brand,.status,.district-marker,.skin-overview,.skin-actions,.tools,.island-climate,.view-enter)')];
+  let original=null,slide=null,frame=0,last=0,mix=0,auto=false,timer=0,ownedFull=false;
+  const active=()=>!!original;
+  const cameraState=()=>({yaw,pitch,distance,mix});
+  const nearest=angle=>yaw+Math.atan2(Math.sin(angle-yaw),Math.cos(angle-yaw));
+  function move(target){
+    slide={from:cameraState(),to:{...target,yaw:nearest(target.yaw)},start:performance.now()};
+    if(reduceMotion||!playing){
+      ({yaw,pitch,distance,mix}=target);
+      slide=null;
+      draw();
+    }else startFrame();
+  }
+  function startFrame(){
+    if(!frame){last=performance.now();frame=requestAnimationFrame(step)}
+  }
+  function step(now){
+    frame=0;
+    if(!root.isConnected)return;
+    if(slide){
+      const progress=Math.min(1,Math.max(0,(now-slide.start)/760));
+      const f=progress*progress*(3-2*progress);
+      const value=k=>slide.from[k]*(1-f)+slide.to[k]*f;
+      yaw=value('yaw');pitch=value('pitch');distance=value('distance');mix=value('mix');
+      if(progress===1)slide=null;
+    }else if(auto&&!document.hidden&&!document.documentElement.dataset.guard&&!document.querySelector('dialog[open]')){
+      yaw+=Math.max(0,Math.min(100,now-last))*Math.PI*2/105000;
+    }
+    last=now;
+    if(!playing||!slide&&!auto)draw();
+    if(slide||auto)frame=requestAnimationFrame(step);
+  }
+  function cruise(on){
+    auto=on;
+    tour.setAttribute('aria-pressed',String(on));
+    tour.innerHTML=on?icon('M8 6v12m8-12v12')+'暂停巡游':icon('M9 9v6l6-3zM5 7c-5 2-4 9 5 10m-3-3 3 3-3 3M19 17c5-2 4-9-5-10m3 3-3-3 3-3')+'自动巡游';
+    if(on)startFrame();
+  }
+  function wake(){
+    if(!active())return;
+    clearTimeout(timer);
+    delete root.dataset.viewIdle;
+    timer=setTimeout(()=>{
+      if(!active()||bar.querySelector(':focus-visible'))return;
+      root.dataset.viewIdle='true';
+    },3000);
+  }
+  function enter(){
+    if(active()||root.dataset.harbor||root.dataset.insideClinic==='true'||document.querySelector('dialog[open]'))return;
+    original=slide?.to||cameraState();
+    root.dataset.viewing='true';
+    ui.forEach(node=>node.inert=true);
+    bar.inert=false;scenery.blur();
+    cruise(false);wake();
+    move({yaw,pitch:.68,distance:25.8,mix:1});
+  }
+  async function toggleFull(){
+    notice.textContent='';
+    try{
+      if(document.fullscreenElement){
+        ownedFull=false;
+        await document.exitFullscreen();
+      }else{
+        // Keep the privacy dialogs and notifications inside fullscreen.
+        await document.documentElement.requestFullscreen();
+        ownedFull=true;
+      }
+    }catch{notice.textContent='浏览器未允许全屏，仍可继续观景。'}
+  }
+  function syncFull(){
+    const expanded=!!document.fullscreenElement;
+    full.innerHTML=icon(expanded?'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6':'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5')+(expanded?'退出全屏':'全屏');
+    if(ownedFull&&!expanded){ownedFull=false;exit()}
+  }
+  function exit(){
+    if(!active())return;
+    const restore=original;
+    original=null;cruise(false);clearTimeout(timer);
+    delete root.dataset.viewing;delete root.dataset.viewIdle;
+    bar.inert=true;ui.forEach(node=>node.inert=false);
+    notice.textContent='';
+    if(ownedFull&&document.fullscreenElement)toggleFull();
+    move(restore);
+    scenery.focus({preventScroll:true});
+  }
+  function manual(){
+    if(slide){slide=null;mix=active()?1:0}
+    if(active()){if(auto)cruise(false);wake()}
+  }
+  scenery.onclick=enter;
+  leave.onclick=exit;
+  full.onclick=toggleFull;
+  full.hidden=!document.fullscreenEnabled;
+  tour.onclick=()=>{cruise(!auto);wake()};
+  bar.inert=true;
+  bar.addEventListener('pointerleave',wake);
+  bar.addEventListener('click',wake);
+  bar.addEventListener('focusout',wake);
+  bar.addEventListener('focusin',wake);
+  root.addEventListener('pointermove',wake);
+  renderer.domElement.addEventListener('pointerdown',manual,{capture:true});
+  renderer.domElement.addEventListener('wheel',manual,{capture:true,passive:true});
+  document.addEventListener('keydown',e=>{
+    if(!active()||document.querySelector('dialog[open]'))return;
+    wake();
+    if(e.key==='Escape'){e.preventDefault();exit()}
+  });
+  document.addEventListener('fullscreenchange',syncFull);
+  syncFull();
+  return {get mix(){return mix},get transient(){return active()||!!slide}};
+}
+
 // Keep conversation turns in memory, scoped to the account and set of reports.
 let restSession=null;
 function closeRestChat(){
@@ -3555,7 +4324,7 @@ async function openRestChat(focusRecord=null){
     api.weeklyCarePlan(careWeek().key).then(plan=>{
       if(!active()||!plan.items.length)return;
       const link=document.createElement('a');
-      link.className='rest-plan';link.href='/web/?care=plan';
+      link.className='rest-plan';link.href='/?care=plan';
       link.textContent='本周护理已完成 '+plan.items.filter(t=>t.completed).length+'/'+plan.items.length+'　回顾计划 ↗';
       q('.rest-report').append(link);
     }).catch(()=>{});
@@ -4759,11 +5528,11 @@ function createHarbor(){
     const canvas=renderer.domElement;
     let tap=null;
     canvas.addEventListener('pointerdown',e=>{
-      tap=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
+      tap=!root.dataset.viewing&&e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
     });
     canvas.addEventListener('pointermove',e=>{
       if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>5)tap=null;
-      if(!e.buttons)canvas.style.cursor=scene.hit(e)?'pointer':'';
+      if(!e.buttons)canvas.style.cursor=!root.dataset.viewing&&scene.hit(e)?'pointer':'';
     });
     canvas.addEventListener('pointercancel',()=>{tap=null});
     canvas.addEventListener('pointerup',e=>{
@@ -4787,8 +5556,8 @@ function createHarbor(){
 
 const harbor=createHarbor();
 let yaw=.1,pitch=.79,distance=27.45;const saved=window.openai?.widgetState?.privateContent;if(saved?.cameraFrameVersion===3){yaw=Number.isFinite(saved.yaw)?saved.yaw:yaw;pitch=Number.isFinite(saved.pitch)?Math.max(.35,Math.min(1.3,saved.pitch)):pitch;distance=Number.isFinite(saved.distance)?Math.max(12,Math.min(35,saved.distance)):distance}
-function view(){const narrow=root.clientWidth<600,target=new T.Vector3(narrow?0:-.9,narrow?1.5:.78,1.63),d=distance*(narrow?Math.max(1.25,560/root.clientWidth):1);camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*d,target.y+Math.sin(pitch)*d,target.z+Math.cos(yaw)*Math.cos(pitch)*d);camera.lookAt(target)}function draw(){view();harbor.frame();updateDistrictLabels();renderer.render(scene,camera)}function resize(){const w=root.clientWidth,h=root.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w<600?48:36;camera.updateProjectionMatrix();draw()}new ResizeObserver(resize).observe(root);resize();
-const save=()=>{try{window.openai?.setWidgetState?.({modelContent:{preview:'肌肤健康小岛'},privateContent:{yaw,pitch,distance,cameraFrameVersion:3}})?.catch(()=>{})}catch{}};
+function view(){const narrow=root.clientWidth<600,target=new T.Vector3(narrow?0:-.9,narrow?1.5:.78,1.63).lerp(new T.Vector3(0,1.1,.72),panorama?.mix||0),d=distance*(narrow?Math.max(1.25,560/root.clientWidth):1);camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*d,target.y+Math.sin(pitch)*d,target.z+Math.cos(yaw)*Math.cos(pitch)*d);camera.lookAt(target)}function draw(){view();harbor.frame();updateDistrictLabels();renderer.render(scene,camera)}function resize(){const w=root.clientWidth,h=root.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w<600?48:36;camera.updateProjectionMatrix();draw()}new ResizeObserver(resize).observe(root);resize();
+const save=()=>{if(panorama?.transient)return;try{window.openai?.setWidgetState?.({modelContent:{preview:'肌肤健康小岛'},privateContent:{yaw,pitch,distance,cameraFrameVersion:3}})?.catch(()=>{})}catch{}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const pointers=new Map();let previous=null;const canvas=renderer.domElement;canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});previous=null});canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const old=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){yaw-=(e.clientX-old.x)*.006;pitch=clamp(pitch+(e.clientY-old.y)*.004,.35,1.3)}else{const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(previous&&d>0)distance=clamp(distance*previous/d,12,35);previous=d}draw()});const end=e=>{pointers.delete(e.pointerId);previous=null;save()};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);let wheelTimer;canvas.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance*Math.exp(e.deltaY*.001),12,35);draw();clearTimeout(wheelTimer);wheelTimer=setTimeout(save,200)},{passive:false});root.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.action==='left')yaw-=.25;else if(b.dataset.action==='right')yaw+=.25;else distance=clamp(distance*(b.dataset.action==='in'?.85:1.18),12,35);draw();save()});window.addEventListener('openai:set_globals',e=>{const s=e.detail?.globals?.widgetState?.privateContent;if(!s)return;if(Number.isFinite(s.yaw))yaw=s.yaw;if(Number.isFinite(s.pitch))pitch=clamp(s.pitch,.35,1.3);if(Number.isFinite(s.distance))distance=clamp(s.distance,12,35);draw()});
 status.textContent='拖动旋转 · 滚轮 / 双指缩放';root.querySelectorAll('.skin-overview,.skin-actions,.tools').forEach(panel=>panel.addEventListener('pointermove',e=>{const r=panel.getBoundingClientRect();panel.style.setProperty('--glass-x',((e.clientX-r.left)/r.width*100)+'%');panel.style.setProperty('--glass-y',((e.clientY-r.top)/r.height*100)+'%')}));
 
@@ -4810,7 +5579,7 @@ function animate(t){
 }
 motionButton.onclick=()=>{playing=!playing;startTime=null;updateMotionLabel();if(playing)frame=requestAnimationFrame(animate);else {cancelAnimationFrame(frame);islandWeather.finish();draw()}if(playing!==window.IsleSettings.settings.motion)window.IsleSettings.save({motion:playing})};
 document.addEventListener('visibilitychange',()=>{startTime=null});
-setupDistrictInteractions();setupSkinHome();islandWeather.setup();harbor.start();updateMotionLabel();if(playing)frame=requestAnimationFrame(animate);
+setupDistrictInteractions();setupSkinHome();islandWeather.setup();panorama=setupPanorama();harbor.start();updateMotionLabel();if(playing)frame=requestAnimationFrame(animate);
 
 }catch(e){status.textContent='3D 场景未能加载，请稍后重试';console.error(e)}
 })();

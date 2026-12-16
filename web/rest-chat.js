@@ -98,7 +98,7 @@ async function openRestChat(focusRecord=null){
     api.weeklyCarePlan(careWeek().key).then(plan=>{
       if(!active()||!plan.items.length)return;
       const link=document.createElement('a');
-      link.className='rest-plan';link.href='/web/?care=plan';
+      link.className='rest-plan';link.href='/?care=plan';
       link.textContent='本周护理已完成 '+plan.items.filter(t=>t.completed).length+'/'+plan.items.length+'　回顾计划 ↗';
       q('.rest-report').append(link);
     }).catch(()=>{});

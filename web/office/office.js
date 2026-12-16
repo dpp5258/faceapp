@@ -1,6 +1,7 @@
 (() => {
-  const labels={card:'岛民身份卡',security:'账号安全',log:'活动纪事',sound:'留声机',display:'小岛环境',data:'数据管理'};
+  const labels={card:'岛民身份卡',security:'账号安全',log:'活动纪事',sound:'留声机',display:'小岛环境',data:'数据管理',system:'系统信息'};
   const icons={
+    system:'M3 4h18v12H3zM8 20h8m-4-4v4M8 9q4-4 8 0m-6 2q2-2 4 0m-2 2h.01',
     card:'M2 5h20v14H2zM6 15q2-4 5 0m3-6h5m-5 4h4M9 9h.1',
     security:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8 11l3 3 5-6',
     log:'M4 20V5q0-2 2-2h14v15H6a2 2 0 0 0 0 4h14M8 3v15m4-10h4m-4 4h4',
@@ -109,6 +110,19 @@
       function done(message) { if(active()) select(id,message); }
       if(id==='sound'||id==='display'){
         renderPreferences(page,id,prefs,weather,done);
+        return;
+      }
+      if(id==='system'){
+        page.innerHTML=`<h3>设备连接</h3><p>在小岛通信站查看局域网地址、复制链接或用手机扫码打开小岛。</p>
+          <a class="mill-connect" href="/connect">设备连接 ↗</a>
+          <h3>服务状态</h3><p data-health>正在检查服务…</p><small data-version></small>`;
+        try{
+          const response=await fetch('/api/ping',{cache:'no-store',signal:AbortSignal.timeout(4000)});
+          const info=await response.json();
+          if(!active())return;
+          q('[data-health]').textContent=info.ok?'服务在线':'服务未响应';
+          q('[data-version]').textContent='检测算法版本 '+info.algorithm_version;
+        }catch{if(active())q('[data-health]').textContent='服务未响应'}
         return;
       }
       if(!api.isLoggedIn()){
@@ -287,10 +301,11 @@
     if(id==='sound'){
       page.innerHTML=`<h3>海风与琴声</h3><p>为这台设备调一段小岛背景音。</p>
       ${toggle('music','背景音乐')}${toggle('sea','海浪')}${toggle('wind','风声')}${toggle('gulls','海鸥')}
+      ${toggle('storm','雨声与雷声')}
       <label class="mill-volume">总音量 <output>${s.volume}%</output>
       <input name="volume" type="range" min="0" max="100" value="${s.volume}"></label>`;
     }else{
-      page.innerHTML=`${select('climate','默认天气',{auto:'自动切换',sunny:'晴天',cloudy:'阴天',sunset:'晚霞',night:'星夜'},weather.current())}
+      page.innerHTML=`${select('climate','默认天气',{auto:'自动切换',sunny:'晴天',rainy:'雨天',sunset:'晚霞',night:'星夜'},weather.current())}
       ${select('interval','自动切换间隔',{45:'45 秒',90:'90 秒',180:'3 分钟',300:'5 分钟'})}
       ${toggle('motion','场景动画')}${toggle('voyage','登岛与离岛动画')}${select('quality','画面质量',{high:'高',medium:'中',low:'低'})}
       <p>调整首页、事务所与游乐岛的显示效果。低画质可减轻电脑负担。</p>`;

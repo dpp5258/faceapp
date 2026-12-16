@@ -1,5 +1,5 @@
 #storybook-island .clinic-interior{position:absolute;inset:0;z-index:8;background:radial-gradient(ellipse at 45% 34%,#fff7d9,#bbded3 75%,#91c4bf);overflow:hidden}
-#storybook-island .clinic-interior[data-sky="cloudy"]{background:radial-gradient(ellipse at 45% 34%,#e7edeb,#a5c2ce)}
+#storybook-island .clinic-interior[data-sky="rainy"]{background:radial-gradient(ellipse at 45% 34%,#e7edeb,#a5c2ce)}
 #storybook-island .clinic-interior[data-sky="sunset"]{background:radial-gradient(ellipse at 45% 34%,#fff0be,#efb5a4)}
 #storybook-island .clinic-interior[data-sky="night"]{background:radial-gradient(ellipse at 45% 34%,#507586,#18354d)}
 #storybook-island .clinic-interior[data-sky="night"] .interior-footnote{color:#fff5dd}

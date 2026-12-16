@@ -14,6 +14,7 @@ document = '''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="可探索的三维肌肤健康小岛与卡通医院交互原型">
 <title>肌肤小岛 · 皮肤观察与护理</title>
+<link rel="icon" href="data:,">
 <script src="lighthouse/gate.js"></script>
 <script src="office/preferences.js"></script>
 <link rel="stylesheet" href="office/office.css">

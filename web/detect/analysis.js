@@ -301,7 +301,7 @@
     adviceText.hidden = !detail;
     const planLink = $('[data-advice-plan]');
     planLink.hidden = !detail || legacy || tooLong || Boolean(record.is_demo);
-    planLink.href = '/web/?care=plan&record=' + encodeURIComponent(record.id);
+    planLink.href = '/?care=plan&record=' + encodeURIComponent(record.id);
     adviceStatus.textContent = detail
       ? (fallback ? '基础护理建议 · 可让柯基医生重看一次'
         : legacy || tooLong ? '这条旧记录的建议文本异常冗长（历史版本 AI 输出失控），仅显示开头，建议重新生成。'
@@ -428,23 +428,23 @@
       notice.textContent = '请从检测结果或「我的记录」打开一条报告。';
       return;
     }
-    $('[data-advice-chat]').href='/web/?clinic=rest&record='+id;
+    $('[data-advice-chat]').href='/?clinic=rest&record='+id;
     if(params.get('from')==='trend'){
       const state=new URLSearchParams({clinic:'trend'});
       for(const key of ['metric','days','version'])if(params.has(key))state.set(key,params.get(key));
       const back=$('.report-back');
-      back.href='/web/?'+state;
+      back.href='/?'+state;
       back.textContent='← 返回变化趋势';
     }
     if (params.get('from') === 'records') {
       const back = $('.report-back');
-      back.href = '/web/?clinic=records&record=' + encodeURIComponent(id);
+      back.href = '/?clinic=records&record=' + encodeURIComponent(id);
       back.textContent = '← 返回检测记录';
     }
     if (params.get('from') === 'care' || params.get('from') === 'plan') {
       const back = $('.report-back');
       const fromPlan = params.get('from') === 'plan';
-      back.href = '/web/?care=' + (fromPlan ? 'plan' : 'profile');
+      back.href = '/?care=' + (fromPlan ? 'plan' : 'profile');
       back.textContent = fromPlan ? '← 返回本周护理计划' : '← 返回肌肤档案';
     }
     if (!api.isLoggedIn()) {

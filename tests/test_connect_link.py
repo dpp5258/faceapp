@@ -8,13 +8,13 @@
 
 删掉了手机端遗留的深链（`faceapp://connect?...`）与「在 App 中打开」按钮：
 手机 App 已归档（tag `mobile-v0.5.0`），没有任何东西响应那个 scheme，
-扫码的人点上去只会困惑。现在二维码与落地页都直接指向 `/web/`。
+扫码的人点上去只会困惑。现在二维码与落地页都直接指向 `/`。
 
 覆盖：
   1. 内网判定读 `fixtures/private_ip_cases.json`（白名单的唯一真源）
-  2. `web_url()` 指向 `/web/`，且不含任何凭据
+  2. `web_url()` 指向 `/`，且不含任何凭据
   3. `payload()` 暴露 `web_url`，**不再**出现 `deep_link`
-  4. 根地址直接进入 `/web/`，`/connect` 保留连接信息和网页版入口
+  4. 根地址直接进入 `/`，`/connect` 保留连接信息和网页版入口
   5. `/api/connection` 与 `/api/ping` 报的地址一致
 """
 
@@ -57,14 +57,14 @@ def test_private_ipv4_rejects_public_and_garbage(cases):
 # ══════════════════════════════════════════════════════════
 def test_web_url_shape():
     from backend import qr
-    assert qr.web_url('192.168.1.5', 8000) == 'http://192.168.1.5:8000/web/'
+    assert qr.web_url('192.168.1.5', 8000) == 'http://192.168.1.5:8000/'
 
 
 def test_web_url_has_no_trailing_double_slash():
     from backend import qr
     url = qr.web_url('192.168.1.5', 8000)
-    assert '//web' not in url.replace('http://', '')
-    assert url.endswith('/web/')
+    assert '//' not in url.replace('http://', '')
+    assert url.endswith('/')
 
 
 def test_web_url_carries_no_credentials():
@@ -86,7 +86,7 @@ def test_payload_exposes_web_url_for_lan_host(monkeypatch):
     monkeypatch.setattr(qr, '_all_ipv4', lambda: ['192.168.1.5'])
 
     info = qr.payload()
-    assert info['web_url'] == 'http://192.168.1.5:8000/web/'
+    assert info['web_url'] == 'http://192.168.1.5:8000/'
     assert info['url'] == 'http://192.168.1.5:8000'
     assert info['reachable'] is True
     assert '网页版' in info['hint']
@@ -126,13 +126,14 @@ def client():
 
 
 @pytest.mark.parametrize('query', ['', '?clinic=records&record=89', '?care=plan'])
-def test_root_redirects_to_island(client, query):
-    r = client.get('/' + query, follow_redirects=False)
-    assert r.status_code == 307
-    assert r.headers['location'] == '/web/' + query
-    page = client.get(r.headers['location'], follow_redirects=False)
+def test_root_serves_island_without_redirect(client, query):
+    page = client.get('/' + query, follow_redirects=False)
     assert page.status_code == 200
+    assert 'location' not in page.headers
     assert 'id="storybook-island"' in page.text
+    assert '<base href="/web/">' in page.text
+    assert client.get('/web/').content == page.content.replace(b'<base href="/web/">', b'', 1)
+    assert client.head('/' + query).status_code == 200
 
 
 def test_connect_page_links_to_web(client, monkeypatch):
@@ -144,12 +145,14 @@ def test_connect_page_links_to_web(client, monkeypatch):
     assert r.status_code == 200
     assert r.headers['content-type'].startswith('text/html')
     body = r.text
-    assert 'href="/web/"' in body
+    assert 'href="/"' in body
     assert 'href="/api/qr.png"' in body
-    assert '打开肌肤小岛（网页版）' in body
+    assert '返回肌肤小岛' in body
+    assert '复制地址' in body
+    assert 'src="/api/qr.png"' in body
     # 地址仍然显示，手输也能用
     assert '192.168.1.5:8000' in body
-    assert 'http://192.168.1.5:8000/web/' in body
+    assert 'http://192.168.1.5:8000/' in body
 
 
 def test_connect_page_has_no_dead_deep_link(client, monkeypatch):
@@ -161,6 +164,18 @@ def test_connect_page_has_no_dead_deep_link(client, monkeypatch):
     body = client.get('/connect').text
     assert 'faceapp://' not in body
     assert '在 App 中打开' not in body
+
+
+def test_local_only_host_explains_why_scanning_is_unavailable(monkeypatch):
+    from backend import qr
+    from backend.main import app
+    from fastapi.testclient import TestClient
+    monkeypatch.setattr(qr, 'current_host', lambda: '192.168.1.5')
+    monkeypatch.setattr(qr, 'lan_listening', lambda host, port: False)
+    page = TestClient(app, base_url='http://127.0.0.1:8000').get('/connect')
+    assert '局域网地址未接通' in page.text
+    assert 'src="/api/qr.png"' not in page.text
+    assert 'http://192.168.1.5:8000/' in page.text
 
 
 def test_connect_page_warns_for_public_host(client, monkeypatch):
@@ -186,4 +201,4 @@ def test_connection_endpoint_agrees_with_ping(client):
     ping = client.get('/api/ping').json()
     assert payload['server_ip'] == ping['server_ip']
     assert payload['url'] == f"http://{payload['server_ip']}:{payload['port']}"
-    assert payload['web_url'] == payload['url'] + '/web/'
+    assert payload['web_url'] == payload['url'] + '/'

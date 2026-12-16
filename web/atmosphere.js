@@ -6,6 +6,7 @@ const islandWeather=(()=>{
   const storageKey='faceapp.island.climate.v1';
   const options=window.IsleSettings.settings;
   const presets=createIslandSky(T,oceanUniforms);
+  const storm=createIslandStorm(T,scene,oceanUniforms);
   const fill=scene.children.find(child=>child.isHemisphereLight);
   renderer.shadowMap.autoUpdate=false;
   renderer.shadowMap.needsUpdate=true;
@@ -31,6 +32,15 @@ const islandWeather=(()=>{
   bar.lastElementChild.append(motionButton);
   const toggle=bar.querySelector('.climate-auto');
   const choices=[...bar.querySelectorAll('[data-climate]')];
+  const viewerButtons=[];
+  function attachViewer(container){
+    for(const [i,btn] of choices.entries()){
+      const option=btn.cloneNode(true);
+      option.onclick=()=>choose(i,false);
+      container.append(option);
+      viewerButtons.push(option);
+    }
+  }
 
   function amount(key){
     return weights.reduce((sum,w,i)=>sum+w*presets[i][key],0);
@@ -58,21 +68,27 @@ const islandWeather=(()=>{
     u.uFoam.value=amount('foam');
     blend(sun.color,'sunlight');
     blend(fill.color,'ambient');
-    sun.intensity=amount('sunPower');
-    fill.intensity=amount('fill');
     renderer.toneMappingExposure=amount('exposure');
     const lamps=amount('windows');
     glass.emissiveIntensity=lamps;
     pathBulb.emissiveIntensity=lamps*2;
+    crossingCaps.emissiveIntensity=lamps*1.55;
     glowMaterial.opacity=lamps*.84;
     for(const light of pathLights)light.intensity=lamps*2.5;
     lightBeacon(amount('beacon'));
+  }
+  function updateStorm(dt){
+    const flash=storm.update(dt,weights[1],playing&&presets[index].id==='rainy'&&
+      root.dataset.insideClinic!=='true'&&!districtDialog.open);
+    sun.intensity=amount('sunPower')+flash*.48;
+    fill.intensity=amount('fill')+flash*.29;
   }
   function finish(){
     transition=null;
     weights.fill(0);
     weights[index]=1;
     apply();
+    updateStorm(0);
   }
   function select(i,animate){
     index=i;
@@ -80,6 +96,7 @@ const islandWeather=(()=>{
     try{sessionStorage.setItem('faceapp.climate.current',presets[i].id)}catch{}
     root.dataset.climateMode=automatic?'auto':'manual';
     choices.forEach((btn,n)=>btn.setAttribute('aria-pressed',String(n===i)));
+    viewerButtons.forEach((btn,n)=>btn.setAttribute('aria-pressed',String(n===i)));
     toggle.setAttribute('aria-checked',String(automatic));
     if(animate && playing && !reduceMotion){
       transition={start:performance.now(),from:weights.slice()};
@@ -119,13 +136,17 @@ const islandWeather=(()=>{
       }
     };
     window.addEventListener('island-options',event=>applyOptions(event.detail));
+    // Indoor views suspend the island's render loop. Stop storm audio on entry.
+    const indoor=new MutationObserver(()=>updateStorm(0));
+    indoor.observe(root,{attributes:true,attributeFilter:['data-inside-clinic']});
+    indoor.observe(districtDialog,{attributes:true,attributeFilter:['open']});
     applyOptions({quality:options.quality});
     let saved;
-    try{saved=localStorage.getItem(storageKey)}catch{}
+    try{saved=islandClimateId(localStorage.getItem(storageKey))}catch{}
     const fixed=presets.findIndex(p=>p.id===saved);
     automatic=fixed<0;
     let previous=0;
-    try{previous=Math.max(0,presets.findIndex(p=>p.id===sessionStorage.getItem('faceapp.climate.current')))}catch{}
+    try{previous=Math.max(0,presets.findIndex(p=>p.id===islandClimateId(sessionStorage.getItem('faceapp.climate.current'))))}catch{}
     select(automatic?previous:fixed,false);
     choices.forEach((btn,i)=>btn.onclick=()=>choose(i,false));
     toggle.onclick=()=>choose(index,!automatic);
@@ -140,10 +161,12 @@ const islandWeather=(()=>{
       apply();
       if(f===1)transition=null;
     }
-    oceanUniforms.uTime.value+=Math.min(.15,t-lastElapsed)*amount('speed');
+    const dt=Math.min(.15,t-lastElapsed);
+    updateStorm(dt);
+    oceanUniforms.uTime.value+=dt*amount('speed');
     lastElapsed=t;
   }
-  return {setup,update,finish,
+  return {setup,update,finish,attachViewer,
     current:()=>automatic?'auto':presets[index].id,
     set:id=>choose(id==='auto'?index:presets.findIndex(item=>item.id===id),id==='auto')};
 })();

@@ -4,7 +4,7 @@
 用户还得回来查 IP、手输。
 
 方案：
-  · 二维码内容 = `http://<当前局域网IP>:<端口>/web/`（每次请求实时计算，永远是最新 IP）
+  · 二维码内容 = `http://<当前局域网IP>:<端口>/`（每次请求实时计算，永远是最新 IP）
   · 三种呈现：终端 ASCII（启动时直接看）、PNG（网页/图片）、SVG（矢量，任意缩放）
   · 手机用**系统相机**扫 → 直接进网页版，一步到位
 
@@ -14,8 +14,7 @@
 让 Flutter App 自动填地址。手机端已归档（tag `mobile-v0.5.0`），没有任何东西会响应
 这个 scheme —— 手机上点那个按钮**毫无反应**，扫码的人只会困惑。
 
-现在前端只有网页版一种形态，所以：二维码直接指向 `/web/`，落地页也只放一个
-「打开肌肤小岛（网页版）」按钮。
+二维码直接指向 `/`，设备地址和扫码提示由 `/connect` 提供。
 
 只编码局域网地址，**不含任何令牌或密码**，所以接口不需要鉴权。
 """
@@ -24,13 +23,14 @@ from __future__ import annotations
 
 import io
 import re
+import socket
 import sys
 from typing import Optional
 
 from backend.routers.system import _all_ipv4, _primary_lan_ip
 
-# 网页版挂载点（见 backend/main.py 的 StaticFiles 挂载）
-WEB_PATH = '/web/'
+# 根地址直接展示小岛，兼容入口仍可通过 /web/ 访问。
+WEB_PATH = '/'
 
 
 def current_host() -> str:
@@ -72,6 +72,17 @@ def is_private_ipv4(host: str) -> bool:
         or (a == 100 and 64 <= b <= 127)
         or (a == 169 and b == 254)
     )
+
+
+def lan_listening(host: str, port: int) -> bool:
+    """Only check the local interface selected by this server, never a user-supplied URL."""
+    if not is_private_ipv4(host) or host != current_host():
+        return False
+    try:
+        with socket.create_connection((host, port), timeout=.45):
+            return True
+    except OSError:
+        return False
 
 
 def payload() -> dict:

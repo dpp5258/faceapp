@@ -41,12 +41,14 @@
   & h2 {margin:5px 0 2px; color:#294f43; font:700 clamp(28px,3.1vw,42px)/1.35 "STKaiti","KaiTi",serif; letter-spacing:3px}
   & p {margin:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
   & .cabin-stars {opacity:var(--stars)}
+  & .cabin-rain {display:none}
   & .cabin-light {opacity:var(--light)}
   & .cabin-beam {opacity:var(--beam); transform-origin:821px 47px}
   & .cabin-sun, & .cabin-gulls {opacity:var(--sun)}
   & .cabin-clouds {opacity:var(--clouds)}
 }
-#storybook-island[data-climate=cloudy] .cabin-window {
+#storybook-island[data-climate=rainy] .cabin-window {
+  & .cabin-rain {display:block}
   --wall:#eee8d9; --plaster:#cdc9b5; --sky:#638394; --horizon:#d7e4df; --deep:#27556b;
   --water:#749ca5; --ridge:#698c93; --beam:.82; --light:.45; --sun:0; --wave:3s; --tint:#37456014;
 }

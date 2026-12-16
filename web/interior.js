@@ -111,17 +111,17 @@ function openClinicInterior(){
   }
   const climates={
     sunny:  ['#49bce5','#fff5c6','#48c9c3','#1489a7','#fffbf3',.59,.58],
-    cloudy: ['#799cb7','#e1edf0','#589fab','#356685','#e1f3ff',.42,.72],
+    rainy: ['#799cb7','#e1edf0','#589fab','#356685','#e1f3ff',.42,.72],
     sunset: ['#af77ad','#ffb95f','#ec8e7c','#565798','#ffbc86',.74,.53],
     night:  ['#19285a','#635da4','#2a6091','#153565','#ffcf99',.39,.46]
   };
   function updateWindow(){
     const weather=root.dataset.climate||'sunny';
     const [sky,horizon,sea,depth,light,direct,ambient]=climates[weather]||climates.sunny;
-    const night=weather==='night',sunset=weather==='sunset',cloudy=weather==='cloudy';
+    const night=weather==='night',sunset=weather==='sunset',rainy=weather==='rainy';
     if(shell.dataset.sky===weather)return;
     shell.dataset.sky=weather;
-    for(const glow of sconces)glow.intensity=night ? 1.25 : sunset ? .55 : cloudy ? .35 : 0;
+    for(const glow of sconces)glow.intensity=night ? 1.25 : sunset ? .55 : rainy ? .35 : 0;
     sun.color.set(light);sun.intensity=direct;fill.intensity=ambient;
     fill.color.set(night?'#c1d2ff':'#fffcf6');
     const c=view.ctx;
@@ -140,12 +140,12 @@ function openClinicInterior(){
     }
     band(0,275,sky,horizon);band(275,237,sea,depth);
     if(night)for(let i=0;i<41;i++)disk(i*113%960,i*i*43%220,1+i%3,'#fff9cd');
-    if(!cloudy){
+    if(!rainy){
       disk(655,sunset?199:111,56,'#fff3ad');
       if(night)disk(635,92,47,'#333972');
     }
-    for(const [x,y] of [[20,125],[376,83],[800,162],...(cloudy?[[566,138],[170,49]]:[])]){
-      const cloud=night?'#656691':sunset?'#ffd4ae':'#fffdf0';
+    for(const [x,y] of [[20,125],[376,83],[800,162],...(rainy?[[566,138],[170,49]]:[])]){
+      const cloud=night?'#656691':sunset?'#ffd4ae':rainy?'#889fb8':'#fffdf0';
       for(const [dx,r] of [[0,26],[46,47],[95,32],[130,19]])disk(x+dx,y,r,cloud);
       c.fillStyle=cloud;c.fillRect(x,y,125,20);
     }
@@ -157,7 +157,7 @@ function openClinicInterior(){
     c.fillStyle='#284455';c.fillRect(231,113,63,13);
     c.fillStyle='#ffdf77';c.fillRect(244,82,37,31);
     shape('#d64d3c',[229,83],[262,52],[296,83]);
-    if(night)shape('#ffec9960',[275,94],[538,63],[538,144]);
+    if(night||rainy)shape('#ffec9960',[275,94],[538,63],[538,144]);
     for(let i=0;i<60;i++){
       c.fillStyle=i%3===0?'#fffadaaa':'#ffffff55';
       c.fillRect(i*179%960,285+i*71%222,12+i%7*7,3+i%3);
@@ -165,6 +165,14 @@ function openClinicInterior(){
     shape('#88492d',[547,419],[708,419],[676,446],[575,446]);
     shape('#fffae3',[622,297],[622,410],[558,410]);
     shape('#ffbd58',[632,313],[693,410],[632,410]);
+    if(rainy){
+      c.strokeStyle='#e4f5ff99';c.lineWidth=2;c.beginPath();
+      for(let i=0;i<230;i++){
+        const x=i*197%960,y=i*i*17%509;
+        c.moveTo(x,y);c.lineTo(x-5,y+14+i%10);
+      }
+      c.stroke();
+    }
     view.material.map.needsUpdate=true;
   }
   rb(3.28,2.36,-3.94,4.38,2.54,.13,oak);
