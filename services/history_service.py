@@ -107,7 +107,19 @@ def get_assessment_owned(record_id: int, user_id: int, *, include_visuals: bool 
         visuals = db.load_assessment_visuals(record_id)
         if visuals is not None:
             row['visuals'] = visuals
+            if _needs_redness_display_upgrade(visuals):
+                from services.assessment_service import original_photo_path
+
+                if original_photo_path(row) is not None:
+                    for kind in ('redness', 'redness_overlay'):
+                        if kind in visuals:
+                            visuals[kind].update(version=3, excludes_eyes_and_lips=True)
+                            visuals[kind].pop('relative_local', None)
     return row
+
+
+def _needs_redness_display_upgrade(visuals):
+    return bool(visuals.get('native') and visuals.get('redness', {}).get('version') == 2)
 
 
 def compare_assessments(user_id: int, first: int, second: int) -> dict | None:
@@ -131,6 +143,17 @@ def visual_asset_owned(record_id: int, user_id: int, kind: str) -> bytes | None:
     if record is None:
         return None
     image = db.load_assessment_visual_asset(record_id, kind)
+    if kind in ('redness', 'redness_overlay'):
+        visuals = db.load_assessment_visuals(record_id) or {}
+        if _needs_redness_display_upgrade(visuals):
+            mask = db.load_assessment_visual_asset(record_id, 'native_labels')
+            if mask is not None:
+                from services.assessment_service import redness_layers_for_record
+
+                record['visuals'] = visuals
+                restored = redness_layers_for_record(record, mask)
+                if kind in restored:
+                    return restored[kind]
     if image is None and kind == 'redness_overlay':
         from features.skin_analysis.report_visuals import overlay_from_redness
 

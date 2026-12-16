@@ -17,6 +17,7 @@ VERSION = 'native-1.0.0'
 VISION_LOCK = Lock()
 LOGGER = logging.getLogger(__name__)
 REGISTRATION_POINTS = (33, 133, 362, 263, 168, 6, 1, 98, 327, 234, 454, 10, 152)
+PROJECT = Path(__file__).resolve().parents[2]
 
 
 @lru_cache(maxsize=2)
@@ -24,6 +25,18 @@ def model_identity(path):
     with Path(path).open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256') if hasattr(hashlib, 'file_digest') else hashlib.sha256(stream.read())
     return digest.hexdigest()
+
+
+def configured_face_parser():
+    value = os.environ.get('SKINSCOPE_FACE_PARSER_ONNX')
+    if not value:
+        return None
+    path = str((PROJECT / Path(value).expanduser()).resolve())
+    digest = model_identity(path)
+    expected = os.environ.get('SKINSCOPE_FACE_PARSER_SHA256', '').strip().lower()
+    if expected and digest != expected:
+        raise ValueError('Face parser SHA-256 differs from its configured release digest')
+    return path, digest
 
 
 @lru_cache(maxsize=2)
@@ -54,11 +67,20 @@ def semantic_skin(image, path):
     rgb -= np.float32([.485, .456, .406])
     rgb /= np.float32([.229, .224, .225])
     logits = infer(path, np.ascontiguousarray(rgb.transpose(2, 0, 1)[None]))
-    if logits.ndim != 4 or logits.shape[:2] != (1, 19):
+    if logits.ndim != 4 or logits.shape[:2] != (1, 19) or not np.isfinite(logits).all():
         raise ValueError(f'Expected face parsing logits [1,19,H,W], got {logits.shape}')
     labels = logits[0].argmax(axis=0).astype(np.uint8)
     labels = cv2.resize(labels, image.shape[1::-1], interpolation=cv2.INTER_NEAREST)
     return np.isin(labels, (1, 10))
+
+
+def warm_up_face_parser():
+    model = configured_face_parser()
+    if model is None:
+        return 'landmark-conservative'
+    path, digest = model
+    semantic_skin(np.zeros((32, 32, 3), np.uint8), path)
+    return 'face-parsing:' + digest
 
 
 def _exclude_features(shape, points, face_width, conservative):
@@ -122,14 +144,15 @@ def prepare(native, analysis, labels, points):
     ar, ab = min(analysis.shape[1], x+w+padding), min(analysis.shape[0], y+h+padding)
     region_labels = labels[ay:ab, ax:ar].copy()
     source = 'landmark-conservative'
-    path = os.environ.get('SKINSCOPE_FACE_PARSER_ONNX')
     semantic = None
-    if path:
-        try:
+    try:
+        model = configured_face_parser()
+        if model is not None:
+            path, digest = model
             semantic = semantic_skin(analysis[ay:ab, ax:ar], path)
-            source = 'face-parsing:' + model_identity(path)
-        except Exception as error:
-            LOGGER.warning('Face parser unavailable: %s', error)
+            source = 'face-parsing:' + digest
+    except Exception as error:
+        LOGGER.warning('Face parser unavailable: %s', error)
     local_points = points - [ax, ay]
     exclusion = _exclude_features(region_labels.shape, local_points, aw, semantic is None)
     exclusion |= _near_eye_occluders(analysis[ay:ab, ax:ar], region_labels, local_points, aw)

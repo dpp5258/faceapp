@@ -226,6 +226,12 @@ def warm_up_model():
         print("[startup] FaceLandmarker 预热完成")
     except Exception as e:                       # noqa: BLE001
         print(f"[startup] ⚠️ 模型预热失败（不影响 /api/ping）: {e}")
+    try:
+        from features.skin_analysis import native_skin
+        config.load_env()
+        print(f'[startup] 有效皮肤掩膜: {native_skin.warm_up_face_parser()}')
+    except Exception as e:                       # noqa: BLE001
+        print(f'[startup] 人脸语义分割不可用，检测保留关键点掩膜: {e}')
 
 
 if __name__ == "__main__":

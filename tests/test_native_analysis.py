@@ -6,7 +6,7 @@ import pytest
 
 from backend.routers.assessment import probe_dimensions, validate_dimensions
 from features.skin_analysis import native_features, native_skin
-from services import spatial_comparison
+from services import assessment_service, history_service, spatial_comparison
 
 
 @pytest.mark.parametrize('suffix', ['.jpg', '.png', '.webp', '.bmp'])
@@ -50,6 +50,74 @@ def test_native_map_discards_non_skin():
     assert not (measurements[:, :, 0][effective > 0] >= 144).any()
 
 
+def test_redness_overlay_preserves_broad_signal_without_coloring_excluded_skin(monkeypatch):
+    image = np.full((240, 240, 3), [120, 141, 159], np.uint8)
+    labels = np.ones(image.shape[:2], np.uint8)
+    image[60:180, 60:180, 2] += 34
+    labels[108:124, 108:124] = 0
+    points = np.tile([120, 120], (478, 1))
+    gate = {kind: {'ok': False, 'reasons': ['focus']}
+            for kind in ('acne', 'pore', 'redness', 'pigment', 'texture')}
+    gate['face_width'] = 240
+    meta = {'quality': gate, 'bounds': [0, 0, 240, 240]}
+    monkeypatch.setattr(native_skin, 'prepare', lambda *args: (image, labels, meta))
+
+    evidence, assets = native_features.measure(image, image, labels, points)
+    overlay = cv2.imdecode(np.frombuffer(assets['redness_overlay'], np.uint8), cv2.IMREAD_UNCHANGED)[..., 3]
+    assert overlay[90, 90] >= 48
+    assert overlay[114, 114] == overlay[20, 20] == 0
+    assert not evidence['quality']['redness']['ok']
+    assert 'redness' not in evidence['regions']['all']
+
+
+def test_existing_native_redness_display_is_recovered_from_saved_mask(tmp_path, monkeypatch):
+    image = np.full((82, 100, 3), [120, 141, 159], np.uint8)
+    image[40:66, 36:65, 2] += 34
+    original = tmp_path / 'photo.png'
+    original.write_bytes(native_features._encode(image))
+    evidence = {'image_size': [100, 82], 'bounds': [10, 10, 80, 62], 'map_size': [40, 31]}
+    palette = {'version': 2, 'bounds': [10, 10, 80, 62], 'size': [40, 31], 'relative_local': True}
+    visuals = {'native': evidence, 'redness': palette.copy(), 'redness_overlay': palette.copy()}
+    labels = native_features._encode(np.ones((31, 40), np.uint8))
+    database = history_service.db
+    monkeypatch.setattr(history_service, 'get_assessment', lambda _: {'user_id': 7, 'image_path': str(original)})
+    monkeypatch.setattr(database, 'load_assessment_visuals', lambda _: visuals)
+    monkeypatch.setattr(database, 'load_assessment_visual_asset',
+                        lambda _, kind: labels if kind == 'native_labels' else b'old-map')
+    monkeypatch.setattr(assessment_service, 'UPLOAD_DIR', str(tmp_path))
+
+    asset = history_service.visual_asset_owned(1, 7, 'redness_overlay')
+    overlay = cv2.imdecode(np.frombuffer(asset, np.uint8), cv2.IMREAD_UNCHANGED)
+    assert overlay.shape == (31, 40, 4)
+    assert overlay[20, 20, 3] >= 48
+    assert history_service.visual_asset_owned(1, 99, 'redness_overlay') is None
+    record = history_service.get_assessment_owned(1, 7, include_visuals=True)
+    assert record['visuals']['redness']['version'] == 3
+    assert record['visuals']['redness']['bounds'] == palette['bounds']
+
+
+def test_semantic_parser_checks_digest_and_keeps_only_skin_and_nose(tmp_path, monkeypatch):
+    model = tmp_path / 'face.onnx'
+    model.write_bytes(b'verified model')
+    digest = hashlib.sha256(model.read_bytes()).hexdigest()
+    monkeypatch.setenv('SKINSCOPE_FACE_PARSER_ONNX', str(model))
+    monkeypatch.setenv('SKINSCOPE_FACE_PARSER_SHA256', digest)
+    assert native_skin.configured_face_parser() == (str(model), digest)
+
+    scores = np.zeros((1, 19, 1, 4), np.float32)
+    scores[0, [1, 10, 6, 12], 0, np.arange(4)] = 1
+    monkeypatch.setattr(native_skin, 'infer', lambda *args: scores)
+    mask = native_skin.semantic_skin(np.zeros((1, 4, 3), np.uint8), str(model))
+    assert mask.tolist() == [[True, True, False, False]]
+    scores[0, 1, 0, 0] = np.nan
+    with pytest.raises(ValueError):
+        native_skin.semantic_skin(np.zeros((1, 4, 3), np.uint8), str(model))
+
+    monkeypatch.setenv('SKINSCOPE_FACE_PARSER_SHA256', '0' * 64)
+    with pytest.raises(ValueError, match='SHA-256'):
+        native_skin.configured_face_parser()
+
+
 def test_yolo_one_class_boxes_are_parsed_without_fake_confidence(monkeypatch):
     weights = np.array([[[230, 100], [220, 100], [18, 24], [14, 24], [.85, .13]]], np.float32)
     monkeypatch.setattr(native_skin, 'infer', lambda *args: weights)
@@ -57,6 +125,21 @@ def test_yolo_one_class_boxes_are_parsed_without_fake_confidence(monkeypatch):
     assert len(objects) == 1
     assert objects[0][0] == [221, 213, 18, 14]
     assert objects[0][1] == pytest.approx(.85)
+
+
+def test_acne_validation_model_keeps_traditional_candidates(tmp_path, monkeypatch):
+    model = tmp_path / 'pilot.onnx'
+    model.write_bytes(b'pilot')
+    digest = hashlib.sha256(model.read_bytes()).hexdigest()
+    model.with_suffix('.onnx.json').write_text(
+        '{"target":"acne","dataset":"pilot","license":"research","validation_only":true,'
+        f'"sha256":"{digest}"}}', encoding='utf-8')
+    monkeypatch.setenv('SKINSCOPE_ACNE_ONNX', str(model))
+    monkeypatch.setattr(native_features.acne_visual, 'candidate_points', lambda *args: [(20, 30)])
+    image = np.zeros((80, 80, 3), np.uint8)
+    labels = np.ones(image.shape[:2], np.uint8)
+    source, points, reasons = native_features._acne(image, labels, 600, {'acne': {'ok': True}})
+    assert (source, points, reasons) == ('cv-candidates', [{'xy': [20, 30]}], ['acne_model_error'])
 
 
 def anchors():

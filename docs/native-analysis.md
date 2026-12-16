@@ -10,26 +10,55 @@
 
 ## 模型接入
 
-- 可通过 `SKINSCOPE_FACE_PARSER_ONNX` 提供本地人脸分割 ONNX。当前接口接受 [yakhyo/face-parsing](https://github.com/yakhyo/face-parsing) 的 512×512 RGB、ImageNet 归一化、19 类分割张量。只保留 skin 和 nose 类，叠加唇、眼和眉关键点及眼周暗线排除。模型身份以 SHA-256 写入检测证据。SegFormer-B0 用 ONNX Runtime 1.23.2 CPU 验证通过，OpenCV 4.13.0 的 ONNX 导入器无法读取该权重中的 Resize 节点。基于 OpenCV 的默认路径无需新增依赖。
-- Face Parsing 源码为 MIT，[CelebAMask-HQ 数据条款](https://github.com/switchablenorms/CelebAMask-HQ#license-and-citation) 对训练数据及衍生数据允许范围有限制。模型只在本地研究验证中使用，不随站点分发。公开部署采用该权重前需要核对权重使用权限。默认模型外的掩膜使用关键点、保守眼周范围及眼周暗线连通域估计遮挡。透明镜架、高反光细框及遮挡边缘仍需要验证。
-- `SKINSCOPE_ACNE_ONNX` 接受经过痘痘标注训练的单类别 YOLO 静态 ONNX，640×640，输出 `[1,5,N]`，列为中心坐标、宽高和类别置信度。相邻 `<model>.onnx.json` 必须记录 `target: acne`、`dataset`、`license` 和文件 `sha256`。运行时按原像素重叠取样，使用掩膜覆盖率过滤检测框并全局 NMS。传统候选没有模型置信度或检测框。
-- [ACNE04 的 LDL 发布页](https://github.com/xpwu95/LDL)提供数据下载链接和实验说明。本轮没有找到同时能核验权重训练来源、权重与图片的使用许可、独立验证成绩，并符合部署接口的痘痘模型。项目默认运行传统颜色形态候选。
+- 本机使用 SegFormer-B0 的发布 ONNX。接口要求 512×512 RGB、ImageNet 归一化、19 类分割张量，仅保留 skin 和 nose 类，并与唇、眼、眉关键点和眼周暗线过滤取交集。新记录保存实际使用的掩膜方法与模型 SHA-256，历史对比仍区分掩膜口径。没有配置或加载失败时使用关键点掩膜。[权重发布页](https://github.com/yakhyo/face-parsing/releases/tag/weights)
+- Face Parsing 源码使用 MIT。训练集 CelebAMask-HQ 限于非商业研究，数据条款对衍生数据的商业使用也有限制。本机权重用于非商业研究验证，存放于 Git 忽略的 `features/model_assets/local/`。公开或商业部署前需要核对模型所需许可。[CelebAMask-HQ 条款](https://github.com/switchablenorms/CelebAMask-HQ#license-and-citation)
+- `SKINSCOPE_ACNE_ONNX` 接受经过痘痘标注训练的单类别 YOLO 静态 ONNX，640×640，输出形状 `[1,5,N]`，列为中心坐标、宽高和类别置信度。相邻 `<model>.onnx.json` 必须记录训练对象、数据来源、许可和文件 SHA-256。运行时按原像素重叠取样，用皮肤掩膜覆盖率过滤检测框并全局 NMS。训练试运行导出的模型带有 `validation_only` 标记。无可用权重时仍输出有质量门槛的传统颜色形态候选。
+
+在现有 Windows Python 3.11 环境中，用以下命令额外安装 CPU 推理运行时。它保留现有 NumPy 和 protobuf 版本。下载发布权重至本地模型目录，将以下两行写入项目根目录的 `.env` 并重启。启动日志和新记录的 `visuals.native.quality.mask_source` 都会记录实际加载的模型。
+
+```powershell
+uv pip install --python ./.venv/Scripts/python.exe "onnxruntime==1.23.2" "numpy==1.26.4" "protobuf==3.20.3"
+```
+
+```dotenv
+SKINSCOPE_FACE_PARSER_ONNX=features/model_assets/local/segformer_b0.onnx
+SKINSCOPE_FACE_PARSER_SHA256=4054872cbc2e7a3c3c7249ecc5339ea3ee0781df20bf6a9210ba2cd26d42c04a
+```
+
+### 泛红图层
+
+影像叠加以当前面部有效皮肤为颜色参考，恢复大块缓变色差的可见性。透明 PNG 与单独泛红图使用同一颜色映射及坐标，遮挡处保持透明。局部 Lab 红度残差、面积、直方图、质量准入和历史比较继续使用原来的量化口径。已保存的旧版高清报告在原图和掩膜仍可读取时，使用两者重新渲染显示图层，无需重新检测或改写分数。
 
 ### 痘痘微调
 
-准备取得相应使用权限的面部照和病灶框，转换为单类 YOLO 标签。具有人物或会话 ID 时按人物拆分训练、验证、测试，同一张原照及其切片只进入一个集合。将长边高清正脸与原像素面部切片纳入训练，并标注镜框、毛发、痣、反光、唇线等困难负样本。运行训练前须准备本地初始权重、数据 YAML 及其相应许可，训练依赖安装在独立环境。
+公开候选中，`Jasnk/yolo-acne-detector` 的卡片有 Apache-2.0 声明，但缺少训练集和独立测试记录。Tinny-Robot 声明用 YOLOv8 检测深肤色痘痘，其卡片没有可核验的训练集、拆分或测试指标，所链接源码当前无法访问。GitHub 的 ACNE04 滑窗项目展示了训练流程，发布页没有模型制品。这些候选未达到正式启用所需的来源和验证条件。[Jasnk](https://huggingface.co/Jasnk/yolo-acne-detector) · [Tinny-Robot](https://huggingface.co/Tinny-Robot/acne) · [ACNE04 滑窗项目](https://github.com/reqmd/yolov8_acne04)
+
+1. 从作者提供的 Google Drive 下载 `Classification.tar` 原照（约 1.13 GB）和 `Detection.tar` 边界框及五折拆分（约 6.1 MB）。本轮已验证两个下载端点，并实际读取 Detection 压缩包中的 VOC 标注和拆分。作者允许学术用途，其他用途需联系作者。可另行审查 ACNE04-v2 的补充标注及使用范围，本轮已读取其 1,204 张图和 32,443 个专家标注的索引。[ACNE04 作者发布页](https://github.com/xpwu95/LDL) · [原照](https://drive.google.com/file/d/1ysutxP3IHKhQA8brdwPlhwbduo-kYt1x/view) · [检测标注](https://drive.google.com/file/d/1NqsL5mlI3iTsPmjvVX7y6GUileM7oL5v/view) · [ACNE04-v2](https://github.com/AIpourlapeau/acne04v2)
+2. 按原图文件名连接 VOC 与 JPEG，检查解码后尺寸、EXIF 方向和框边界。将检测框裁切到原像素 640×640 窗口，换算为归一化中心坐标和宽高，记录原照哈希、裁区坐标、框来源。先拆分原照再裁片。ACNE04 发布的拆分不提供可核验的受试者 ID，因此还需有知情授权、按参与者分组的外部测试集。招募时纳入接近零候选的照片和镜框、毛发、痣、反光、唇线等困难负例。
+3. 在独立环境以 Ultralytics YOLOv8n 或 YOLO11n 初始化，训练 640 像素单类模型。初始权重和训练框架按其授权使用。正式训练可先用具备 8 GB 显存的 CUDA 设备、批量 8、80 轮作为资源和超参起点，再根据收敛、显存及按人划分的验证集调整。本机 Intel i5-1135G7、16 GB 内存、Intel Iris Xe，可用于 CPU 推理和小规模训练验证。
 
 ```powershell
 python scripts/train_acne.py --data path/to/data.yaml --initial path/to/yolo11n.pt --dataset acne-dataset-version --license license-reference --device 0
 ```
 
-脚本按测试集输出模型和测试指标清单。应另外把成套生产推理过程（含切片、掩膜和重叠去重）与旧算法跑在同一测试照片上，记录 Precision、Recall、mAP50/mAP50–95、按区计数 MAE，按镜框、光照、设备、脸部尺度分层。模型验收应涵盖在同一人短时复拍时新增和未检出的候选数量，并报告 CPU 的延迟和内存。
+脚本按测试集输出模型和测试指标清单。上线前把完整推理过程（切片、掩膜和去重）与旧候选法跑在锁定的外部测试集上。用验证集确定置信阈值，用测试集统计 Precision、Recall、mAP50、mAP50–95、每张图误检数和各区域计数 MAE，按眼镜、肤色、光照、设备、脸宽分层。对候选框做人工复核，并记录 CPU P50/P95 耗时和峰值内存。相近时间独立复拍记录新增和未检出候选的数量。
 
 ## 历史影像
 
 两张照片分别检测。历史对比估计从较新影像到较早影像的相似变换，使用眼角、鼻部和面部轮廓关键点经 RANSAC 对齐。质量检查使用内点比例以及按脸宽归一化的 P50、P90 误差。量化使用共同区域内双侧都有效且分区一致的像素。通过门禁后可展示相对高红度面积、纹理强度、局部颜色差异、肤色不均候选面积与同口径痘痘候选的一对一位置匹配。
 
 同一原照的不同分析版本、缺少独立高清证据、光照或姿态差异、遮挡和配准超限时，工作台进入人工影像观察。原照的重复判定使用上传内容哈希，可识别相同文件及应用内保留字节的原照重算。另存或重新编码的照片不会被判为同一字节文件。
+
+## 真实样本与验证条件
+
+原始照片保留拍摄时间、设备、镜头、曝光、白平衡或色卡参考、标注版本及匿名参与者 ID。使用至少两款手机，保留全分辨率及自然肤色，关闭美颜、滤镜和人像虚化。参与者级划分在裁片之前锁定。下表的样本量是第一轮验证的起点。
+
+| 项目 | 真实照片与标注 | 对照条件与读数 |
+| --- | --- | --- |
+| 有效皮肤与痘痘 | 至少 30 人、60 张原照，包含不同肤色、眼镜材质、毛发和正常皮肤。双人标注皮肤、鼻、唇、眼、眉、发、镜框、遮挡边缘和病灶框，分歧复核。 | 同一人戴眼镜和取下眼镜各拍一组，加入反光、偏光、轻微转头。对照分割启用前后有效皮肤 IoU、唇和镜框误纳率，以及痘痘的召回与误检。 |
+| 毛孔候选 | 至少 30 人，标注左右颊、鼻部额定 ROI 中可见毛孔中心和直径。用同位 macro/皮肤镜照片辅助复核，同时标记痘痘、毛发、痣、阴影、反光和不可判定点。 | 固定光位、距离、曝光和姿态，同次独立复拍，再采较低分辨率和轻微模糊对照。按有效脸宽像素分层，记录定位容差内的匹配率、每平方像素面积的候选密度误差、像素尺度分布和不可分析比例。 |
+| 可见肤色不均 | 至少 30 人，含单个及多个可见斑、无明显色斑、化妆和阴影对照。两位标注者画轮廓，记录置信状态，现场用同平面灰卡或色卡校验。 | 恒定漫射光和白平衡作为基准，再拍侧光及色温变化。以轮廓 IoU、面积误差和同次重复漂移评估；检查亮度偏移和毛发边缘误检。 |
+| 历史配准与变化 | 至少 30 人，首次和后续两次独立拍摄，每次 3 张原照。人工标注配准检查点、共同有效皮肤、病灶对应、新出现和未检出，并标记真实可观察的颜色变化。 | 同一次拍摄评估零变化漂移，跨天或 2–4 周评估变化。再采不同角度、距离、光照和眼镜条件，及同源重编码、不同算法版本的负对照。统计按脸宽归一的 P90 配准误差、可比性拒绝率、错误变化率、候选匹配 Precision/Recall 和同次变化的重复性。 |
 
 ## 实测与限制
 

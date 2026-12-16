@@ -9,7 +9,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import acne_visual, native_skin
+from . import acne_visual, native_skin, report_visuals
 from .config import REGION_NAMES_BY_MASK_LABEL as REGIONS
 
 LOG = logging.getLogger(__name__)
@@ -52,14 +52,16 @@ def _acne(image, labels, width, quality):
     if not quality['acne']['ok']:
         return 'unavailable', [], quality['acne']['reasons']
     path = os.environ.get('SKINSCOPE_ACNE_ONNX')
+    reasons = []
     if path:
         boxes, scores = [], []
         try:
             identity = native_skin.model_identity(path)
             manifest = json.loads(Path(path + '.json').read_text(encoding='utf-8'))
             if (manifest.get('target') != 'acne' or manifest.get('sha256') != identity
+                    or manifest.get('validation_only')
                     or not manifest.get('dataset') or not manifest.get('license')):
-                raise ValueError('Acne model provenance manifest is missing or does not match the ONNX file')
+                raise ValueError('Acne model is validation-only or its provenance is missing or does not match')
             for x, y, outer, _ in _tiles(labels.shape):
                 mask = labels[outer] > 0
                 if not mask.any():
@@ -79,7 +81,7 @@ def _acne(image, labels, width, quality):
             ], []
         except Exception as error:
             LOG.warning('Acne model unavailable: %s', error)
-            return 'unavailable', [], ['acne_model_error']
+            reasons.append('acne_model_error')
     # Legacy candidate method receives unscaled native tiles. A blob has no model confidence.
     points = []
     for x, y, outer, core in _tiles(labels.shape):
@@ -90,7 +92,7 @@ def _acne(image, labels, width, quality):
         for px, py in acne_visual.candidate_points(image[outer], mask, min(width, 1350)):
             if tx <= px < core[1].stop and ty <= py < core[0].stop:
                 points.append({'xy': [x+px, y+py]})
-    return 'cv-candidates', points, []
+    return 'cv-candidates', points, reasons
 
 
 def _pores(image, labels):
@@ -152,14 +154,18 @@ def _encode(image):
     return buf.tobytes()
 
 
-def _redness_layers(preview, labels, red):
-    alpha = np.where(labels > 0, np.clip((red-.5) * 12, 0, 182), 0).astype(np.uint8)
-    color = np.broadcast_to(np.array([88, 63, 227], np.uint8), preview.shape)
-    overlay = np.dstack((color, alpha))
-    proportion = alpha[:, :, None].astype(np.float32) / 255
-    mixed = np.rint(preview * (1-proportion) + color * proportion).astype(np.uint8)
-    ok, img = cv2.imencode('.webp', mixed, [cv2.IMWRITE_WEBP_QUALITY, 93])
-    return {'redness': img.tobytes(), 'redness_overlay': _encode(overlay)} if ok else {}
+def redness_layers(preview, labels):
+    """Build visual layers; lesion-area measurements still use local Lab residuals."""
+    skin = labels > 0
+    if not skin.any():
+        return {}
+    face = cv2.convexHull(cv2.findNonZero(skin.astype(np.uint8)))
+    coverage = np.zeros(skin.shape, np.uint8)
+    cv2.fillConvexPoly(coverage, face, 1)
+    _, _, width, _ = cv2.boundingRect(face)
+    view, overlay, _ = report_visuals.render_redness(preview, coverage > 0, width, skin)
+    ok, encoded = cv2.imencode('.webp', view, [cv2.IMWRITE_WEBP_QUALITY, 93])
+    return {'redness': encoded.tobytes(), 'redness_overlay': _encode(overlay)} if ok else {}
 
 
 def measure(native, analysis, labels, points, *, save=True):
@@ -234,6 +240,6 @@ def measure(native, analysis, labels, points, *, save=True):
             for c in regions[:100]
         ]
     assets = {'native_labels': _encode(valid), 'native_maps': _encode(packed)} if save else {}
-    if save and quality['redness']['ok']:
-        assets.update(_redness_layers(preview, valid, red))
+    if save:
+        assets.update(redness_layers(preview, valid))
     return meta, assets

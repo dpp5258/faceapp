@@ -182,14 +182,19 @@ def prepare_image(img: np.ndarray) -> tuple:
     return img, int(edge)
 
 
+def original_photo_path(record: dict) -> Path | None:
+    image_path = record.get('image_path')
+    if not image_path:
+        return None
+    source = (Path(BASE_DIR) / image_path).resolve()
+    return source if source.is_relative_to(Path(UPLOAD_DIR).resolve()) and source.is_file() else None
+
+
 def full_brightness_for_record(record: dict) -> bytes | None:
     """Rebuild a missing full-face map from this record's original and saved geometry."""
     geometry = (record.get('visuals') or {}).get('acne')
-    image_path = record.get('image_path')
-    if not geometry or not geometry.get('face_bounds') or not image_path:
-        return None
-    source = (Path(BASE_DIR) / image_path).resolve()
-    if not source.is_relative_to(Path(UPLOAD_DIR).resolve()):
+    source = original_photo_path(record)
+    if not geometry or not geometry.get('face_bounds') or source is None:
         return None
     try:
         image = load_image(str(source))
@@ -199,6 +204,27 @@ def full_brightness_for_record(record: dict) -> bytes | None:
     if image.shape[1::-1] != size:
         image = cv2.resize(image, size, interpolation=cv2.INTER_AREA)
     return report_visuals.full_brightness_asset(image, geometry)
+
+
+def redness_layers_for_record(record: dict, labels: bytes) -> dict:
+    """Render a previous native report against its original photo and saved skin support."""
+    source = original_photo_path(record)
+    if source is None:
+        return {}
+    native = record['visuals']['native']
+    try:
+        photo = load_image(str(source))
+    except DecodeError:
+        return {}
+    mask = cv2.imdecode(np.frombuffer(labels, np.uint8), cv2.IMREAD_GRAYSCALE)
+    if mask is None or photo.shape[1::-1] != tuple(native['image_size']):
+        return {}
+    x, y, width, height = native['bounds']
+    cropped = photo[y:y+height, x:x+width]
+    if cropped.shape[:2] != (height, width):
+        return {}
+    preview = cv2.resize(cropped, mask.shape[::-1], interpolation=cv2.INTER_AREA)
+    return native_features.redness_layers(preview, mask)
 
 
 # ══════════════════════════════════════════════════════════
@@ -774,8 +800,8 @@ def _report_assets(img, result, save_image=True, enhanced=False):
                 x, y, w, h = evidence['bounds']
                 sx, sy = np.asarray(acne['size']) / img.shape[1::-1]
                 for kind in ('redness', 'redness_overlay'):
-                    visuals[kind] = {'version': 2, 'bounds': [x*sx,y*sy,w*sx,h*sy],
-                                     'size': evidence['map_size'], 'relative_local': True}
+                    visuals[kind] = {'version': 3, 'bounds': [x*sx,y*sy,w*sx,h*sy],
+                                     'size': evidence['map_size'], 'excludes_eyes_and_lips': True}
                     display_assets.pop(kind, None)
             assets.update(display_assets)
     face_quality = quality_service.score_face(result['image'], result['region_mask'])

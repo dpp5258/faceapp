@@ -54,6 +54,7 @@ backups/
 # ── 临时/工作目录（体积大，非源码）──
 # temp/ 曾是数据集与视频抽帧的落地区（已清空，只保留统计结论·见 CALIBRATION_NOTES.md）
 temp/
+/features/model_assets/local/
 
 # ── 测试用的真人样本照片（本仓库为 public，禁止入库）──
 # 缺失时 tests/conftest.py 的 fixture_files 会自动 skip，测试不会红。

@@ -20,7 +20,7 @@ BRIGHTNESS_PALETTE = np.array(
 )
 
 
-def _redness(image, face, face_width, skin=None):
+def render_redness(image, face, face_width, skin=None):
     skin = face if skin is None else skin
     if not skin.any():
         return None, None, None
@@ -183,7 +183,7 @@ def build(native, image, labels, geometry, landmarks=None, *, skin_mask=None):
     skin = redness_skin_mask(face, bounds, landmarks, face_width) if landmarks is not None else face
     if skin_mask is not None:
         skin &= skin_mask[window] > 0
-    redness, overlay, reference = _redness(crop, face, face_width, skin)
+    redness, overlay, reference = render_redness(crop, face, face_width, skin)
     brightness, samples = _brightness(crop, labels[window], face, face_width)
     full_brightness, full_samples = _brightness(crop, face, face, face_width, FULL_FACE_REGION)
     texture = _texture(native, bounds, geometry['size'], face)

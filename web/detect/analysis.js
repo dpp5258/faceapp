@@ -84,7 +84,7 @@
         return [{ value: 'points', label: '原图与点位', points: true },
           { value: 'points-only', label: '仅显示点位', points: true, hideOriginal: true }];
       case 'redness':
-        if (visuals.native && !visuals.native.quality.redness.ok) return [face];
+        if (!hasAsset('redness')) return [face];
         return [
           ...(original && hasAsset('redness_overlay') ? [analyzed('redness_overlay', 'overlay', { overlay: true })] : []),
           analyzed('redness'),
