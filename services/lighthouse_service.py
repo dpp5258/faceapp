@@ -9,7 +9,7 @@ from services import auth_service
 def preferences(user_id: int) -> dict:
     db.execute(db.LIGHTHOUSE_DDL)
     row = db.query_one('SELECT preferences FROM lighthouse_preferences WHERE user_id = ?', (user_id,))
-    return json.loads(row['preferences']) if row else {}
+    return (db.read_json_object(row['preferences']) or {}) if row else {}
 
 
 def save_preferences(user_id: int, values: dict) -> None:

@@ -23,7 +23,7 @@ import sys
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BASE_DIR)
 
-from scripts import migrate_v2, migrate_v3, migrate_v4, migrate_v5, schema_check     # noqa: E402
+from scripts import create_tables, migrate_v2, migrate_v3, migrate_v4, migrate_v5, schema_check     # noqa: E402
 
 DEFAULT_DB = os.path.join(BASE_DIR, 'databases', 'face_system.db')
 
@@ -45,6 +45,9 @@ def main():
         mod.DB_PATH = db                      # 让迁移脚本作用到指定库
         print(f'\n══════ migrate_{name} ══════')
         mod.main()
+
+    # 与新建库使用同一份幂等 DDL，补齐会话、护理、灯塔、身份卡及报告图层表。
+    create_tables.create_all(db)
 
     if args.check:
         print('\n══════ 结构校验 ══════')

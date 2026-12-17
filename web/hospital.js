@@ -174,7 +174,8 @@ function createClinicScanner(api,current,onSaved){
         <button type="button" data-shoot hidden>拍摄照片</button><button type="button" data-cancel hidden>取消</button>
       </div>
     </section><section class="clinic-controls">
-      <div class="clinic-guidance"><h3>拍摄准备</h3>
+      <div class="clinic-guidance"><div class="clinic-guide-top"><h3>拍摄准备</h3>
+        <a class="clinic-pro" href="./detect/?from=clinic" title="在专业检测页检查照片质量或使用辅助连拍">专业检测 ↗</a></div>
       <ul>${[['sun','光线均匀','面向光源，避免逆光和强阴影'],['face','正脸入镜','平视镜头，露出额头和双颊'],['clear','保留原貌','关闭美颜和滤镜，避免遮挡']].map(([icon,name,hint])=>
         `<li>${clinicIcon(icon)}<div><b>${name}</b><small>${hint}</small></div></li>`).join('')}</ul>
       <div class="clinic-features">${clinicMetrics.slice(1).map(([,name])=>`<span>${name}</span>`).join('')}</div></div>
@@ -188,6 +189,7 @@ function createClinicScanner(api,current,onSaved){
   const file=q('.clinic-file'),video=q('video'),preview=q('img'),photo=q('.clinic-photo'),error=q('.clinic-error');
   const start=q('.clinic-start'),report=q('.clinic-report'),progress=q('.clinic-progress');
   const upload=q('.clinic-file-button'),camera=q('[data-camera]'),shoot=q('[data-shoot]'),cancel=q('[data-cancel]');
+  let releaseCamera;
   let picture=null,url='',stream=null,run=0,dead=false,busy=false,timer=0,opening=false;
   function refresh(login){
     if(login){
@@ -195,6 +197,7 @@ function createClinicScanner(api,current,onSaved){
       if(!api.isLoggedIn())login(auth);
     }
     const capturing=opening||!!stream;
+    q('.clinic-pro').hidden=busy||capturing;
     preview.hidden=!picture||capturing;
     video.hidden=!stream;
     q('.clinic-placeholder').hidden=!!picture||!!stream;
@@ -214,7 +217,8 @@ function createClinicScanner(api,current,onSaved){
   function stopCamera(){
     if(!stream&&!opening)return;
     run++;opening=false;error.textContent='';stream?.getTracks().forEach(track=>track.stop());stream=null;
-    video.srcObject=null;refresh();
+    video.srcObject=null;
+    releaseCamera?.();releaseCamera=null;refresh();
   }
   async function select(blob){
     if(!blob||busy||dead)return;
@@ -240,12 +244,15 @@ function createClinicScanner(api,current,onSaved){
   photo.ondrop=e=>{e.preventDefault();photo.ondragleave();select(e.dataTransfer.files[0])};
   camera.onclick=async()=>{
     if(!navigator.mediaDevices?.getUserMedia){error.textContent='当前地址无法访问相机，请使用本机地址或上传照片。';return}
-    window.dispatchEvent(new Event('lighthouse-yield'));
     if(document.documentElement.dataset.guard==='locked')return;
     const seq=++run;opening=true;report.hidden=true;refresh();error.textContent='等待相机权限…';
     try{
+      releaseCamera=FaceCamera.claim('皮肤检测');
       const source=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:false});
       if(dead||seq!==run){source.getTracks().forEach(t=>t.stop());return}
+      source.getVideoTracks()[0].addEventListener('ended',()=>{
+        if(stream===source){stopCamera();error.textContent='摄像头已断开，请重新连接。'}
+      },{once:true});
       stream=source;video.srcObject=stream;error.textContent='';opening=false;refresh();
       await video.play();
     }catch{
@@ -278,7 +285,7 @@ function createClinicScanner(api,current,onSaved){
       report.hidden=false;
       report.innerHTML='<h3>检测完成</h3>'+clinicScores({...data,...data.metrics})+
         '<a class="clinic-primary detect-report-open">打开分析报告 →</a><button class="clinic-link">再测一次</button>';
-      report.querySelector('a').href=api.reportUrl(data.id,true);
+      report.querySelector('a').href=api.summaryUrl(data.id,'records');
       report.querySelector('button').onclick=()=>{report.hidden=true;refresh()};
       onSaved();
     }catch(err){if(!dead)error.textContent=api.friendly(err)}

@@ -28,7 +28,7 @@ import zipfile
 from datetime import datetime
 
 # 路径唯一真源在 models/paths.py —— 原来这里自己算了第三份 BASE_DIR/DB_PATH/uploads/backups
-from models.paths import BASE_DIR, BACKUP_DIR, DB_PATH, UPLOAD_DIR
+from models.paths import project_path, BASE_DIR, BACKUP_DIR, DB_PATH, UPLOAD_DIR
 
 DEFAULT_DB = DB_PATH
 DEFAULT_UPLOADS = UPLOAD_DIR
@@ -121,8 +121,8 @@ def create_backup(dest_dir: str | None = None,
             'upload_files': len(upload_files),
             'upload_list': sorted(arc for _, arc in upload_files),
             'db_sha256': _sha256(snap),
-            'source_db': os.path.relpath(db_path, BASE_DIR),
-            'source_uploads': os.path.relpath(uploads_dir, BASE_DIR),
+            'source_db': project_path(db_path, BASE_DIR),
+            'source_uploads': project_path(uploads_dir, BASE_DIR),
         }
 
         with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as z:
@@ -133,7 +133,7 @@ def create_backup(dest_dir: str | None = None,
 
     if keep:
         _prune(dest_dir, keep)
-    print(f'[backup] 已创建 {os.path.relpath(zip_path, BASE_DIR)}  '
+    print(f'[backup] 已创建 {project_path(zip_path, BASE_DIR)}  '
           f'（{os.path.getsize(zip_path)//1024} KB，{manifest["upload_files"]} 张图）')
     return zip_path
 

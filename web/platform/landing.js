@@ -25,7 +25,7 @@
   showMember(true);
   status.textContent = '正在读取检测记录…';
   trendStatus.textContent = '正在读取肌肤变化…';
-  const [history, care, trend] = await Promise.allSettled([api.history(1, 1), api.care(1, 1), api.trend()]);
+  const [history, care, trend, plan] = await Promise.allSettled([api.history(1, 1), api.careOverview(1), api.trend(), api.weeklyCarePlan(SkinCare.careWeek().key)]);
   if (!api.isLoggedIn()) {
     showMember(false);
     return;
@@ -57,9 +57,13 @@
 
   if (care.status === 'fulfilled') {
     const { profile, entries } = care.value;
-    const summary = [profile.skin_type, ...profile.concerns].filter(Boolean).join(' · ');
+    const summary = [profile.type === '未填写' ? '' : profile.type, ...profile.concerns].filter(Boolean).join(' · ');
     if (summary) get('home-profile').textContent = summary;
-    if (entries.length) get('home-diary').textContent = '最近一次记录 · ' + entries[0].created_at.slice(0, 10);
+    if (entries.length) get('home-diary').textContent = '最近一次记录 · ' + SkinCare.entryDay(entries[0]);
+  }
+  if (plan.status === 'fulfilled' && plan.value.items.length) {
+    const tasks = plan.value.items;
+    get('home-plan').textContent = '已完成 ' + tasks.filter(item => item.completed).length + ' / ' + tasks.length + ' 项';
   }
   const chart = get('home-chart');
   const points = trend.status === 'fulfilled' && trend.value.status === 'ok'

@@ -1,4 +1,4 @@
-.account-page { max-width: 820px; }
+.account-page { max-width: 970px; }
 .settings-page-title { margin: 0 0 17px; font-size: clamp(26px, 2.8vw, 38px); letter-spacing: -.045em; }
 .account-page .card { padding: clamp(17px, 3.2vw, 35px); border-radius: 24px; }
 .account-signed-out .account-page { max-width: 440px; margin-block: clamp(24px, 12vh, 118px) 30px; }
@@ -36,9 +36,44 @@
 .profile-concerns > div { padding-top: 7px; }
 .card form .profile-concerns label { display: inline-flex; align-items: center; margin: 0; gap: 5px; padding: 6px 8px; border-radius: 8px; background: var(--surface-raised); color: var(--secondary-ink); font-size: 12px; }
 .profile-concerns label:has(:checked) { box-shadow: var(--edge-highlight); }
-.account-page .logout { margin-top: 18px; color: var(--danger); }
+.account-page .logout { color: var(--danger); }
+.member-actions { display: flex; gap: 22px; align-items: center; margin-top: 18px; font-size: 13px; }
+.member-actions > a { margin-right: auto; }
+.member-actions button { margin: 0; }
+.member-title { min-width: 0; overflow-wrap: anywhere; }
+.account-avatar svg { width: 44px; height: 46px; }
+.member-stats { margin-left: auto; display: flex; gap: 30px; padding: 0 16px; }
+.member-stats > * { white-space: nowrap; color: var(--muted); font-size: 12px; text-align: center; }
+.member-stats strong { display: block; color: var(--ink); font-size: 22px; font-weight: 600; line-height: 1.4; }
+.member-stats a:hover { text-decoration: underline; }
+.account-details { margin-top: 18px; border-top: 1px solid var(--panel-divider); padding-top: 13px; }
+.account-details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+#card-form legend { font-size: 13px; font-weight: 600; }
+#portrait-options { display: flex; gap: 12px; margin-top: 6px; }
+#portrait-options label { position: relative; cursor: pointer; display: grid; margin: 0; padding: 6px 12px; justify-items: center; gap: 3px; border-radius: 12px; font-size: 12px; font-weight: 500; color: var(--secondary-ink); }
+#portrait-options input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+#portrait-options label:hover { background: var(--surface-raised); }
+#portrait-options label:has(:checked) { background: var(--material-raised); box-shadow: var(--control-shadow); outline: 1px solid var(--series-total); }
+#portrait-options label:has(:focus-visible) { outline: 2px solid var(--focus); }
+#portrait-options svg { height: 46px; width: 46px; }
+#card-form input.field, #name-form input.field { max-width: none; }
+.account-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding-block: 11px; border-bottom: 1px solid var(--panel-divider); font-size: 14px; }
+.account-row small { color: var(--muted); text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
+#activity-list, #session-list { max-height: 38vh; overflow: auto; padding-right: 8px; }
+#activity-list { margin-top: 10px; }
+#session-list { font-size: 13px; margin-bottom: 14px; }
+#session-list .account-row:first-child { padding-top: 0; }
+@media(max-width: 760px) {
+  .member-heading, .member-actions, #portrait-options { flex-wrap: wrap; }
+  .member-stats { margin-left: 0; gap: 18px; padding: 0; }
+}
 @media(max-width: 580px) {
   .settings-layout { grid-template-columns: 1fr; gap: 9px; }
   .settings-nav { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .settings-nav button { text-align: center; font-size: 12px; padding-inline: 5px; }
 }
+
+.profile-observations { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.profile-observations section { background: var(--material-panel); border: 1px solid var(--surface-edge); border-radius: 12px; padding: 12px; font-size: 13px; }
+.profile-observations p { margin: 6px 0 0; }
+.profile-observations small { color: var(--muted); font-size: 12px; }

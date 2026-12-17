@@ -326,7 +326,7 @@ function openClinicInterior(){
   const deepTeal=mat('#638a81'),woodLight=mat('#c4aa86');
   // STAFF_PLACEHOLDER
   const spots=[];function spot(text,x,y,z,action){const b=document.createElement('button');b.type='button';b.className='interior-spot';b.textContent=text;b.onclick=action;shell.appendChild(b);spots.push({b,p:new T.Vector3(x,y,z)})}
-  spot('皮肤检测台',-4.05,2.95,-1.25,()=>location.assign('./detect/?from=clinic'));
+  spot('皮肤检测台',-4.05,2.95,-1.25,()=>openHospital());
   spot('接待与检测记录',-.25,3.42,-.85,()=>{openHospital({initialTab:'records'});districtDialog.querySelector('.district-close').textContent='返回诊室'});
   // 休息区：镜头先转到休息区那一角（保留原来的移镜头），再把柯基医生侧栏叫出来。
   // 侧栏的 DOM/逻辑在 rest-chat.js 里（同一段 <script> 作用域，函数声明会提升），

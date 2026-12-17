@@ -110,7 +110,13 @@ function createHarbor(){
       guestArrival=false;away=true;
       ticket(cause==='switch'?'switch':'login');
     }else{
-      if((cause==='intro'||cause==='replay')&&!api.isLoggedIn())guestArrival=true;
+      if((cause==='intro'||cause==='replay')&&!api.isLoggedIn()){
+        guestArrival=true;
+        if(cause==='intro'){
+          ticket('login');
+          return;
+        }
+      }
       home();
       if(reveal){
         root.classList.add('port-arrived');
@@ -210,17 +216,17 @@ function createHarbor(){
       if(tap?.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=5&&scene.hit(e))marker.click();
       tap=null;
     });
+    // Consume the entry-page request once. Refresh, history and scene links go straight to the island.
+    const url=new URL(location.href);
+    const params=url.searchParams;
+    if(params.get('arrival')!=='boat')return;
+    params.delete('arrival');
+    history.replaceState(history.state,'',url);
     const nav=performance.getEntriesByType('navigation')[0];
-    const params=new URLSearchParams(location.search);
-    if(document.documentElement.dataset.guard||document.referrer.startsWith(location.origin+'/web/')||
-       ['care','clinic','office','guard'].some(k=>params.has(k))||districtDialog.open||
-       root.dataset.insideClinic==='true'||nav?.type==='reload'||nav?.type==='back_forward')return;
-    try{
-      const key='faceapp.harbor.seen.v1';
-      if(sessionStorage.getItem(key))return;
-      sessionStorage.setItem(key,'1');
-    }catch{ /* Navigation checks still work when storage is unavailable. */ }
-    if(allowed())sail('intro');
+    if(document.documentElement.dataset.guard||districtDialog.open||root.dataset.insideClinic==='true'||
+       ['care','clinic','office','guard','game','scene','feature','open'].some(k=>params.has(k))||
+       nav?.type==='reload'||nav?.type==='back_forward')return;
+    sail('intro');
   }
   return {start,frame,ticket,depart};
 }

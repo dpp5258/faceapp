@@ -1,0 +1,26 @@
+<aside class="skin-overview" aria-label="我的肌肤">
+  <div class="skin-overview-kicker">MY SKIN / 我的状态</div>
+  <h1>我的肌肤</h1>
+  <button type="button" class="summary-toggle" aria-controls="isle-summary" aria-expanded="true" aria-label="收起肌肤状态">−</button>
+  <div id="isle-summary">
+    <dl>
+      <div><dt>自述肤质</dt><dd data-skin-value="type">未填写</dd></div>
+      <div><dt>关注方向</dt><dd data-skin-value="concerns">待选择</dd></div>
+      <div><dt>最近观察</dt><dd data-skin-value="last">暂无检测记录</dd></div>
+    </dl>
+    <div class="skin-today"><span>今天的肌肤</span><strong data-skin-value="today">今天还没有记录</strong></div>
+    <button type="button" class="skin-enter" data-skin-action="observe">进入小岛医院</button>
+  </div>
+</aside>
+<!-- shortcuts -->
+<nav class="skin-actions" aria-label="肌肤服务">
+  <div id="isle-shortcuts">
+    <button type="button" data-skin-action="scan"><span class="skin-action-icon" aria-hidden="true">◎</span>皮肤检测<small>打开检测台</small></button>
+    <button type="button" data-skin-action="diary"><span class="skin-action-icon" aria-hidden="true">✎</span>护理日记<small data-skin-value="diary">—</small></button>
+    <button type="button" data-skin-action="profile"><span class="skin-action-icon" aria-hidden="true">▤</span>肌肤档案<small>查看检测变化</small></button>
+    <button type="button" data-skin-action="records"><span class="skin-action-icon" aria-hidden="true">◷</span>检测记录<small>回顾历史报告</small></button>
+  </div>
+  <button type="button" class="shortcuts-toggle" aria-expanded="true" aria-controls="isle-shortcuts" aria-label="收起快捷栏">
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>
+  </button>
+</nav>

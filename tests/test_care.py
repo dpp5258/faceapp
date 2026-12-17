@@ -204,3 +204,60 @@ def test_history_lists_own_weeks_and_copies_task_once(accounts):
     assert second['task']['completed'] is True and second['task']['note'] == '新一周的备注'
     old_tasks = client.get('/api/care/plan?week_start=' + old_week, headers=alice).json()['items']
     assert old_tasks[0]['completed'] is True and old_tasks[0]['note'] == '按时完成'
+
+
+def test_mixed_diary_formats_use_time_for_paging_stats_and_export(accounts):
+    from services import export_service, office_service
+
+    client, alice, bob = accounts
+    uid = db.query_one("SELECT id FROM users WHERE username='alice'")['id']
+    with db.tx() as cur:
+        # 先写小岛记录，再补入主站旧记录，后者编号更大但实际更早。
+        for i in range(2):
+            cur.execute("""INSERT INTO care_diary(user_id, created_at, feelings, note, request_id)
+                VALUES (?, strftime('%Y-%m-%dT%H:%M:%SZ','2026-12-16 20:00:00','utc'), ?, ?, ?)""",
+                (uid, '["泛红",null]', str(i), 'test-' + str(i)))
+        cur.execute("""INSERT INTO care_entries(user_id,created_at,feelings,note)
+            VALUES (?, '2026-12-16 19:00:00','broken','older')""", (uid,))
+        cur.execute("INSERT INTO skin_profiles(user_id,skin_type,concerns) VALUES (?, '干性', '{}')", (uid,))
+    page = client.get('/api/care?limit=1', headers=alice).json()
+    assert page['count'] == 3 and page['profile']['concerns'] == []
+    notes = [page['entries'][0]['note']]
+    for _ in range(2):
+        url = f"/api/care?limit=1&before={page['next_before']}"
+        assert client.get(url, headers=bob).json()['entries'] == []
+        page = client.get(url, headers=alice).json()
+        notes.append(page['entries'][0]['note'])
+    assert notes == ['1', '0', 'older'] and page['next_before'] is None
+    entries = client.get('/api/user/care', headers=alice).json()['entries']
+    assert [item['note'] for item in entries] == notes
+    assert [item['feelings'] for item in entries] == [['泛红'], ['泛红'], []]
+    assert office_service.summary(uid, alice['Authorization'][7:])['stats']['days'] == 1
+    actions = office_service.activities(uid, 'action', 0)['items']
+    assert actions[-1]['time'] == db.query_one(
+        "SELECT strftime('%Y-%m-%dT%H:%M:%SZ',created_at,'utc') t FROM care_entries")['t']
+    assert len(office_service.export(uid, 'diary')['diary']) == 3
+    task = {'week_start': '2026-12-14', 'text': '保湿', 'request_id': 'export-plan'}
+    saved = client.post('/api/care/plan', headers=alice, json=task).json()
+    client.post('/api/care/plan', headers=bob, json=task)
+    exported = export_service.export_user(uid)
+    assert exported['care_entries'] == entries
+    assert exported['care_plan_tasks'] == [saved]
+
+
+def test_old_report_bad_metadata_and_advice(accounts):
+    client, alice, bob = accounts
+    uid = db.query_one("SELECT id FROM users WHERE username='alice'")['id']
+    rid = db.execute("""INSERT INTO assessments(user_id,skin_score,region_metrics,suggestion,data_status)
+        VALUES (?,73.1,'invalid','旧建议','legacy_bad')""", (uid,))
+    db.execute("INSERT INTO assessment_visuals(assessment_id,payload) VALUES (?,?)", (rid, '{"native":NaN}'))
+    url = f'/api/assessments/{rid}'
+    assert client.get(url, headers=bob).status_code == 404
+    report = client.get(url, headers=alice).json()
+    assert report['skin_score'] == 73.1 and report['region_metrics'] is None and not report.get('visuals')
+    task = {'week_start': '2026-12-14', 'text': '测试', 'request_id': 'from-legacy', 'assessment_id': rid}
+    assert client.post('/api/care/plan', headers=alice, json=task).status_code == 404
+    db.execute("UPDATE assessments SET data_status='ok', suggestion=? WHERE id=?", ('x'*1501, rid))
+    assert client.post('/api/care/plan', headers=alice, json=task).status_code == 404
+    db.execute("UPDATE assessments SET suggestion='新建议' WHERE id=?", (rid,))
+    assert client.post('/api/care/plan', headers=alice, json=task).status_code == 200

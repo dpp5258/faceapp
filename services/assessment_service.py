@@ -48,7 +48,7 @@ from features.skin_analysis import calibration as _calibration   # noqa: E402
 from models import db as _db                                     # noqa: E402
 # 路径一律取自 models.paths（最底层），**不再 import backend** ——
 # 原来这里是 `from backend.config import UPLOAD_DIR`，让 services 反向依赖了宿主层。
-from models.paths import BASE_DIR, UPLOAD_DIR, FACE_LANDMARKER_PATH   # noqa: E402
+from models.paths import project_path, BASE_DIR, UPLOAD_DIR, FACE_LANDMARKER_PATH   # noqa: E402
 from services import history_service, quality_service            # noqa: E402
 
 MODEL_PATH = FACE_LANDMARKER_PATH
@@ -623,7 +623,7 @@ def _save_image(raw: bytes, ext: str = '.jpg') -> str:
         try:
             with open(full_path, 'xb') as f:          # 独占创建：已存在就抛错，绝不覆盖
                 f.write(raw)
-            return os.path.relpath(full_path, BASE_DIR)
+            return project_path(full_path, BASE_DIR)
         except FileExistsError as e:                  # 极小概率，重试即可
             last_err = e
             continue

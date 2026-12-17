@@ -2,6 +2,10 @@
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
+  <script src="../lighthouse/gate.js"></script>
+  <script src="../lighthouse/priority.js"></script>
+  <link rel="stylesheet" href="../lighthouse/guard.css">
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#dedede">
   <title>个人中心 · SkinScope</title>
@@ -9,8 +13,13 @@
   <link rel="stylesheet" href="../platform/platform.css?v=20261216-glass">
   <link rel="stylesheet" href="./account.css?v=20261216-glass">
   <script defer src="../detect/api.js?v=20261216-upstream"></script>
+  <script defer src="../shared/mode.js"></script>
+  <script defer src="../shared/care.js"></script>
   <script defer src="../platform/platform.js?v=20261216-upstream"></script>
+  <script defer src="../shared/identity.js"></script>
+  <script defer src="./member.js"></script>
   <script defer src="./account.js?v=20261215-2"></script>
+  <script type="module" src="../lighthouse/guard.mjs"></script>
 </head>
 <body data-page="account">
   <header data-platform-header></header>
@@ -44,26 +53,56 @@
         <button type="button" class="text-button" id="switch-mode">没有账号？注册一个</button>
       </div>
       <div id="member" hidden>
-        <header class="member-heading"><span class="account-avatar" aria-hidden="true" id="account-avatar"></span><div><h2 id="member-name"></h2><p class="muted">账户设置</p></div></header>
+        <header class="member-heading">
+          <span class="account-avatar" aria-hidden="true" id="account-avatar"></span>
+          <div class="member-title"><h2 id="member-name"></h2><p class="muted" id="member-subtitle"></p></div>
+          <div class="member-stats" id="member-stats" hidden>
+            <a href="../records/"><strong id="stat-reports"></strong>检测报告</a>
+            <a href="../records/?view=diary"><strong id="stat-entries"></strong>护理日记</a>
+            <span><strong id="stat-days"></strong>护理天数</span>
+          </div>
+        </header>
+        <p class="message" id="office-status" role="status"></p>
         <p class="message" id="member-message" role="status"></p>
         <div class="settings-layout">
           <nav class="segmented settings-nav" aria-label="个人设置">
-            <button type="button" data-setting="account" aria-pressed="true">账户信息</button><button type="button" data-setting="profile" aria-pressed="false">肌肤档案</button><button type="button" data-setting="security" aria-pressed="false">账号安全</button><button type="button" data-setting="privacy" aria-pressed="false">隐私与数据</button>
+            <button type="button" data-setting="account" aria-pressed="true">账户信息</button><button type="button" data-setting="profile" aria-pressed="false">肌肤档案</button><button type="button" data-setting="security" aria-pressed="false">账号安全</button><button type="button" data-setting="activity" aria-pressed="false">活动日志</button><button type="button" data-setting="privacy" aria-pressed="false">隐私与数据</button>
           </nav>
           <section class="settings-panel" data-setting-panel="account" aria-label="账户信息">
-            <h3>账户信息</h3>
-            <form id="name-form"><fieldset>
-              <label for="new-username">新用户名</label>
-              <input class="field" id="new-username" name="username" minlength="2" maxlength="20" autocomplete="username" required>
-              <p class="hint">2–20 个字符；修改后用新用户名登录。</p>
-              <p class="message" id="name-message" role="status"></p>
-              <button class="button small" type="submit">保存用户名</button>
+            <h3>个人资料</h3>
+            <form id="card-form"><fieldset disabled>
+              <legend>头像</legend><div id="portrait-options"></div>
+              <label for="nickname">昵称</label>
+              <input class="field" id="nickname" name="nickname" maxlength="20">
+              <label for="signature">个人签名</label>
+              <input class="field" id="signature" name="signature" maxlength="80" placeholder="写一句关于自己的话">
+              <p class="hint">头像、昵称和签名会同步到岛民身份卡，登录名保持不变。</p>
+              <p class="message" id="card-message" role="status"></p>
+              <button class="button primary" type="submit">保存资料</button>
             </fieldset></form>
+            <details class="account-details"><summary>登录名与手机号</summary>
+              <form id="name-form"><fieldset>
+                <label for="new-username">登录名</label>
+                <input class="field" id="new-username" name="username" maxlength="20" autocomplete="username" required>
+                <p class="hint">新登录名需 2–20 个字符。修改后请用新登录名登录。</p>
+                <label for="phone">手机号</label>
+                <input class="field" id="phone" type="tel" maxlength="11" pattern="[0-9]{11}" autocomplete="tel" placeholder="11 位手机号，留空解绑">
+                <p class="message" id="name-message" role="status"></p>
+                <button class="button small" type="submit">保存登录信息</button>
+              </fieldset></form>
+            </details>
           </section>
           <section class="settings-panel" data-setting-panel="profile" aria-label="肌肤档案" hidden>
-            <h3>肌肤档案</h3><form id="skin-profile"><fieldset>
+            <h3>肌肤档案</h3>
+            <div class="profile-observations">
+              <section><a class="text-link" id="profile-report" href="../records/">最近检测 ↗</a>
+                <p id="profile-score"></p><small id="profile-change"></small></section>
+              <section><a class="text-link" href="../records/?view=diary">近 30 天日记 ↗</a>
+                <p id="profile-diary"></p></section>
+            </div>
+            <form id="skin-profile"><fieldset>
               <label for="skin-type">自述肤质</label>
-              <select class="field" id="skin-type"><option value="">未填写</option><option>不确定</option><option>干性</option><option>油性</option><option>混合性</option><option>中性</option></select>
+              <select class="field" id="skin-type"></select>
               <fieldset class="profile-concerns"><legend>关注方向</legend><div id="profile-concerns"></div></fieldset>
               <p class="message" id="profile-message" role="status"></p>
               <button class="button primary" type="submit">保存肌肤档案</button>
@@ -71,12 +110,16 @@
           </section>
           <section class="settings-panel" data-setting-panel="privacy" aria-label="隐私与个人数据" hidden>
             <h3>隐私与数据</h3>
-            <p>检测报告、原图、肌肤档案和护理日记按账号保存。你可以在肌肤记录中删除检测报告及原图。</p>
+            <p>检测报告、原图、肌肤档案、护理日记和每周计划按账号保存。你可以在肌肤记录中删除检测报告及原图。</p>
             <div class="account-data"><a class="button small" href="../records/">管理检测记录</a><button class="button small" id="export-data" type="button">导出个人数据</button></div>
             <p class="message" id="export-message" role="status"></p>
           </section>
           <section class="settings-panel" data-setting-panel="security" aria-label="账号安全" hidden>
-            <h3>账号安全</h3>
+            <h3>登录中的会话</h3>
+            <div id="session-list"></div>
+            <button class="button small" type="button" id="logout-others" disabled>退出其他会话</button>
+            <p class="message" id="session-message" role="status"></p>
+            <details class="account-details"><summary>修改密码</summary>
             <form id="password-form"><fieldset>
               <input id="password-username" name="username" autocomplete="username" hidden>
               <label for="old-password">当前密码</label>
@@ -88,10 +131,25 @@
               <p class="hint">6–20 位。修改后其他设备需要重新登录。</p>
               <p class="message" id="password-message" role="status"></p>
               <button class="button small" type="submit">保存新密码</button>
-            </fieldset></form>
+            </fieldset></form></details>
+          </section>
+          <section class="settings-panel" data-setting-panel="activity" aria-label="活动日志" hidden>
+            <h3>活动日志</h3>
+            <div class="segmented activity-tabs" aria-label="日志类型">
+              <button type="button" data-log="login">登录日志</button>
+              <button type="button" data-log="action">操作日志</button>
+              <button type="button" data-log="guard">灯塔守护</button>
+            </div>
+            <div id="activity-list"></div>
+            <p class="note" role="status" id="activity-status"></p>
+            <button id="activity-more" class="button small" type="button" hidden>更早的活动</button>
           </section>
         </div>
-        <button class="text-button logout" type="button" id="logout">退出登录</button>
+        <div class="member-actions">
+          <a class="text-link" id="office-link"></a>
+          <button class="text-button" type="button" id="switch-account">切换账号</button>
+          <button class="text-button logout" type="button" id="logout">退出登录</button>
+        </div>
       </div>
       <p class="footnote">本设备在当前标签页保留登录状态。</p>
     </section>

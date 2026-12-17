@@ -88,6 +88,7 @@
   & a {color:var(--pine); text-underline-offset:3px; font-size:14px}
   & .care-tabs {display:flex; justify-content:center; gap:5%; position:sticky; top:0; z-index:2;
     background:#fffdf5; border-bottom:1px solid var(--line)}
+  & [data-pro-care] {align-self:center; white-space:nowrap; font-size:13px}
   & .care-tabs button {border-radius:0; border-bottom:3px solid transparent; padding:14px 12px 11px;
     font-size:16px; color:#63756d; justify-content:center; white-space:nowrap}
   & .care-tabs button[aria-pressed=true] {color:var(--pine); border-color:currentColor; font-weight:bold}
@@ -233,4 +234,29 @@
     & .cabin-window {min-height:142px}
     & .cabin-window > div {width:auto; background:#ffeecce8; padding:5px 10px; border-radius:10px; top:10%}
   }
+}
+
+/* The dock stays usable when the personal summary is collapsed. */
+#storybook-island {
+  & .brand.scene-home { pointer-events:auto; letter-spacing:normal; color:#154942; background-color:#f3fff7a8 }
+  & .skin-overview, & .skin-actions { background-color:#ebfff697; color:#123f44 }
+  & .skin-overview { top:86px; max-height:calc(100svh - 234px); overflow:auto }
+  & .summary-toggle { position:absolute; top:22px; right:15px; width:32px; height:32px;
+    border-radius:50%; color:#164c48; background:#fff9; border:1px solid #fffd; font:20px/1 sans-serif }
+  & .summary-toggle:hover, & .skin-actions button:hover { background:#fffd }
+  & button.skin-enter { background:#176b5e; color:white; font-weight:600 }
+  & button.skin-enter:hover { background:#105349 }
+  & #isle-shortcuts:not([hidden]) { display:flex; flex:1; gap:4px; min-width:0 }
+  & .skin-actions .shortcuts-toggle { flex:0 0 34px; min-height:34px; display:flex; align-self:center; padding:0 }
+  & .skin-actions:has(.shortcuts-toggle[aria-expanded="false"]) { width:auto; padding:4px 9px }
+  & .shortcuts-toggle[aria-expanded="false"] svg { transform:rotate(180deg) }
+  &[data-climate="night"] .skin-overview .summary-toggle,
+  &[data-climate="night"] .skin-actions button:hover { background:#355b72 }
+  & .skin-overview:has(.summary-toggle[aria-expanded="false"]) .skin-overview-kicker { display:none }
+  & .skin-overview:has(.summary-toggle[aria-expanded="false"]) h1 { margin:0; font-size:17px }
+  & .skin-overview:has(.summary-toggle[aria-expanded="false"]) .summary-toggle { top:50%; transform:translateY(-50%) }
+  & .skin-actions button { color:#133f43; font-size:14px; font-weight:600 }
+  & .skin-actions small { font-weight:400; color:#325862; font-size:11px }
+  & :is(.skin-overview,.skin-actions) button:focus-visible { outline:3px solid #176b5e }
+  &[data-inside-clinic=true] > :is(.brand,.skin-overview,.skin-actions) {visibility:hidden}
 }

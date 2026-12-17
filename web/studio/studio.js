@@ -55,6 +55,7 @@ let stream = null;
 let detector = null;
 let detectorLoad = null;
 let cameraRequest = 0;
+let releaseCamera;
 let frame = 0;
 let videoTime = -1;
 let sampledAt = -Infinity;
@@ -166,6 +167,8 @@ function stopCamera(state = 'off', message = '') {
   if (stream) stream.getTracks().forEach((track) => track.stop());
   stream = null;
   video.srcObject = null;
+  releaseCamera?.();
+  releaseCamera = null;
   viewfinder.dataset.active = 'false';
   placeholder.hidden = false;
   if (wasRecording) {
@@ -203,11 +206,7 @@ async function startCamera() {
   setCameraState('opening');
   let acquired;
   try {
-    if ('BroadcastChannel' in window) {
-      const priority = new BroadcastChannel('faceapp.camera.priority');
-      priority.postMessage('studio');
-      priority.close();
-    }
+    releaseCamera = FaceCamera.claim('动画工作室');
     acquired = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {

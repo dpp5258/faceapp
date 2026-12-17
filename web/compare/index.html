@@ -2,6 +2,10 @@
 <html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
+  <script src="../lighthouse/gate.js"></script>
+  <script src="../lighthouse/priority.js"></script>
+  <link rel="stylesheet" href="../lighthouse/guard.css">
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#dedede">
   <title>肌肤变化分析 · SkinScope</title>
@@ -9,8 +13,10 @@
   <link rel="stylesheet" href="../platform/platform.css?v=20261216-glass">
   <link rel="stylesheet" href="./compare.css">
   <script defer src="../detect/api.js?v=20261216-upstream"></script>
+  <script defer src="../shared/mode.js"></script>
   <script defer src="../platform/platform.js?v=20261216-upstream"></script>
   <script defer src="./compare.js"></script>
+  <script type="module" src="../lighthouse/guard.mjs"></script>
 </head>
 <body data-page="compare">
   <header data-platform-header></header>

@@ -87,14 +87,10 @@ def list_assessments(user_id: int, page: int = 1, size: int = 20,
 
 def get_assessment(record_id: int) -> dict | None:
     """单条详情（含 region_metrics 解析与四指标）。"""
-    import json
     row = db.query_one('SELECT * FROM assessments WHERE id = ?', (record_id,))
     if row is None:
         return None
-    try:
-        row['region_metrics'] = json.loads(row.get('region_metrics') or 'null')
-    except (json.JSONDecodeError, TypeError):
-        pass
+    row['region_metrics'] = db.read_json_object(row.get('region_metrics'))
     return row
 
 
@@ -112,14 +108,15 @@ def get_assessment_owned(record_id: int, user_id: int, *, include_visuals: bool 
 
                 if original_photo_path(row) is not None:
                     for kind in ('redness', 'redness_overlay'):
-                        if kind in visuals:
+                        if isinstance(visuals.get(kind), dict):
                             visuals[kind].update(version=3, excludes_eyes_and_lips=True)
                             visuals[kind].pop('relative_local', None)
     return row
 
 
 def _needs_redness_display_upgrade(visuals):
-    return bool(visuals.get('native') and visuals.get('redness', {}).get('version') == 2)
+    return (isinstance(visuals.get('native'), dict) and isinstance(visuals.get('redness'), dict)
+            and visuals['redness'].get('version') == 2)
 
 
 def compare_assessments(user_id: int, first: int, second: int) -> dict | None:

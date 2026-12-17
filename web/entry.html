@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>SkinScope · 选择版本</title>
+  <link rel="icon" href="/web/assets/brand/skinscope-monochrome.svg">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      background: #f4f6f8;
+      font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      color: #252a32;
+    }
+    .light {
+      position: fixed;
+      inset: -3%;
+      pointer-events: none;
+      background: url("/web/assets/brand/glass.svg") center / 100% 100% no-repeat;
+      transition: transform 1.2s cubic-bezier(.18,.7,.2,1);
+    }
+    main {
+      position: relative;
+      text-align: center;
+      padding: 28px 0 calc(28px + 5svh);
+    }
+    h1 {
+      position: relative;
+      width: clamp(290px, min(39vw, 67svh), 710px);
+      max-width: 85vw;
+      margin: 0 auto clamp(42px, 7svh, 78px);
+    }
+    h1 img { display: block; width: 100%; height: auto; }
+    h1::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      mask: url("/web/assets/brand/skinscope-wordmark.svg") center / contain no-repeat;
+      background: linear-gradient(110deg, transparent 39%, #e6f4ff44 46%, #fff9 49%, transparent 56%)
+                  100% 50% / 260% 100% no-repeat;
+    }
+    @keyframes glint { to { background-position: 0 50%; } }
+    nav { display: flex; justify-content: center; gap: clamp(18px, 1.8vw, 32px); }
+    a {
+      --glow: #add8ff;
+      display: inline-flex;
+      align-items: center;
+      gap: .73em;
+      padding: .6em 1.12em .6em .68em;
+      border: 1px solid #fff;
+      border-radius: 3em;
+      background: linear-gradient(160deg, #fff9 22%, #ffffff38 68%, #fff9);
+      box-shadow: inset 0 1px 2px white, inset 0 -2px 5px #bcc7d333,
+                  0 1px 2px #4754721a, 0 6px 15px #4754720f, 0 16px 38px #49596e13;
+      backdrop-filter: blur(20px) saturate(130%);
+      color: inherit;
+      font-size: clamp(17px, 1.32vw, 22px);
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform .22s ease, box-shadow .22s ease;
+    }
+    .island { --glow: #ffd2a5; }
+    a img, a svg { width: 2em; height: 2em; }
+    .arrow {
+      margin-left: .37em;
+      color: #636d78;
+      font: 400 1.06em/1 system-ui, sans-serif;
+    }
+    a:hover, a:focus-visible {
+      box-shadow: inset 0 1px 2px white, inset 0 -3px 14px color-mix(in srgb, var(--glow) 38%, transparent),
+                  0 1px 3px #47547224, 0 10px 26px color-mix(in srgb, var(--glow) 42%, transparent);
+    }
+    a:focus-visible { outline: 3px solid #456881; outline-offset: 4px; }
+    @media (prefers-reduced-motion: no-preference) {
+      h1:hover::after { animation: glint 1.15s ease-in-out; }
+      a:hover { transform: translateY(-3px); }
+      a:active { transform: translateY(1px); }
+    }
+    @media (max-width: 385px) { nav { flex-direction: column; align-items: center; } }
+    @media (prefers-reduced-motion: reduce) { a, .light { transition: none; } }
+  </style>
+</head>
+<body>
+  <div class="light" aria-hidden="true"></div>
+  <main>
+    <h1><img src="/web/assets/brand/skinscope-wordmark.svg" alt="SkinScope" width="628" height="128"></h1>
+    <nav aria-label="选择版本">
+      <a href="/web/">
+        <img src="/web/assets/brand/skinscope-monochrome.svg" width="36" height="36" alt="">
+        专业版<span class="arrow" aria-hidden="true">↗</span>
+      </a>
+      <a class="island" href="/web/island.html?arrival=boat">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <rect x=".5" y=".5" width="47" height="47" rx="12.5" fill="#276c83" stroke="#448599"/>
+          <path d="M9 29h30l-5 6H14z" fill="#f8fcff"/>
+          <path d="M11 39q3-3 6.5 0t6.5 0 6.5 0 6.5 0" stroke="#d2edf7" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+          <path fill="#fff" d="M23 6v20H9z"/>
+          <path fill="#ffd3a1" d="M26 10v16h12z"/>
+        </svg>
+        小岛版<span class="arrow" aria-hidden="true">↗</span>
+      </a>
+    </nav>
+  </main>
+  <script>
+    const light = document.querySelector('.light');
+    const motion = matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)');
+    window.addEventListener('pointermove', event => {
+      if (!motion.matches) return;
+      const x = (event.clientX / innerWidth - .5) * 1.6;
+      const y = (event.clientY / innerHeight - .5) * 1.6;
+      light.style.transform = 'translate(' + x + '%, ' + y + '%)';
+    });
+    document.documentElement.addEventListener('pointerleave', () => light.style.removeProperty('transform'));
+  </script>
+</body>
+</html>

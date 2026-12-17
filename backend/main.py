@@ -71,8 +71,8 @@ if os.path.isdir(_WEB_DIR):
                           scope: Scope, status_code: int = 200) -> Response:
             response = super().file_response(full_path, stat_result, scope, status_code)
             relative = Path(os.path.relpath(full_path, _WEB_DIR))
-            if (relative.parts[0] in {'platform', 'account', 'detect', 'records', 'report', 'care', 'compare', 'arcade', 'lighthouse', 'office', 'studio'}
-                    or relative.as_posix() in {'index.html', 'landing.html', 'analysis.html', 'island.html'}):
+            if (relative.parts[0] in {'shared', 'platform', 'account', 'detect', 'records', 'report', 'care', 'compare', 'arcade', 'lighthouse', 'office', 'studio'}
+                    or relative.as_posix() in {'index.html', 'landing.html', 'analysis.html', 'island.html', 'entry.html'}):
                 # HTML、主题和图表脚本需要同次更新，重用前先校验文件版本。
                 response.headers['Cache-Control'] = 'no-cache'
             return response
@@ -145,13 +145,12 @@ async def validation_error_handler(request, exc):             # noqa: ARG001
 
 @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 def root(request: Request):
+    headers = {'Cache-Control': 'no-store'}
     if not os.path.isdir(_WEB_DIR):
-        destination = '/connect/'
-    elif any(key in request.query_params for key in ('office', 'clinic', 'care', 'scene', 'game')):
-        destination = '/web/island.html?' + request.url.query
-    else:
-        destination = '/web/'
-    return RedirectResponse(destination, headers={'Cache-Control': 'no-cache'})
+        return RedirectResponse('/connect/', headers=headers)
+    if any(key in request.query_params for key in ('office', 'clinic', 'care', 'scene', 'game')):
+        return RedirectResponse('/web/island.html?' + request.url.query, headers=headers)
+    return FileResponse(Path(_WEB_DIR) / 'entry.html', media_type='text/html', headers=headers)
 
 
 @app.get("/connect/", include_in_schema=False)

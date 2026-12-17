@@ -228,6 +228,21 @@ def save_assessment_visuals(cur: sqlite3.Cursor, assessment_id: int, visuals: di
         )
 
 
+def read_json_object(raw) -> dict | None:
+    """损坏的旧扩展字段不能阻塞整条报告、偏好设置的读取。"""
+    if not raw:
+        return None
+    try:
+        value = json.loads(raw)
+        # SQLite 中的历史 JSON 可能含 NaN/Infinity，HTTP 响应不允许这些值。
+        if isinstance(value, dict):
+            json.dumps(value, allow_nan=False)
+            return value
+    except (TypeError, ValueError, RecursionError):
+        pass
+    return None
+
+
 def load_assessment_visuals(assessment_id: int, path: str | None = None) -> dict | None:
     with read(path) as conn:
         # An existing database may have no visual records until the first new upload.
@@ -236,7 +251,7 @@ def load_assessment_visuals(assessment_id: int, path: str | None = None) -> dict
         row = conn.execute(
             'SELECT payload FROM assessment_visuals WHERE assessment_id = ?', (assessment_id,),
         ).fetchone()
-    return json.loads(row['payload']) if row else None
+    return read_json_object(row['payload']) if row else None
 
 
 def load_assessment_visual_asset(assessment_id: int, kind: str) -> bytes | None:

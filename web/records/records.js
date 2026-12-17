@@ -8,7 +8,8 @@
   const size = 10;
   const source = new URLSearchParams(location.search).get('from');
   let page = 1, requestId = 0, points = [], deleteId;
-  let diaryPage = 0, diaryBusy = false, saving = false, view;
+  let diaryLoaded = false, diaryBefore = null, diaryBusy = false, saving = false, view;
+  let planGeneration = 0;
 
   function node(tag, className, value) {
     const result = document.createElement(tag);
@@ -23,9 +24,13 @@
   }
   function showLogin() {
     get('records-content').hidden = true;
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
     const link = node('a', 'text-link', '登录 / 注册');
-    link.href = '../account/?' + new URLSearchParams({return: view === 'diary' ? 'diary' : 'records', from: source || ''});
-    get('records-status').replaceChildren('登录后查看你的检测记录。 ', link);
+    const params = new URLSearchParams({return: view === 'history' ? 'records' : view, from: source || ''});
+    const record = new URLSearchParams(location.search).get('record');
+    if (view === 'plan' && record) params.set('id',record);
+    link.href = '../account/?' + params;
+    get('records-status').replaceChildren('登录后查看你的肌肤记录和护理计划。 ', link);
   }
   function updateSelection() {
     get('compare').disabled = selected.size !== 2;
@@ -83,15 +88,57 @@
   const diaryStatus = get('diary-status');
   const diaryEditor = get('diary-editor');
   const daysWithEntries = new Map();
-  for (const feeling of ['无明显不适','干燥','紧绷','出油','泛红']) {
+  for (const feeling of SkinCare.CARE_FEELINGS) {
     const label = node('label');
     const input = node('input');
-    input.type = 'checkbox'; input.value = feeling;
+    input.type = 'checkbox'; input.name = 'feeling'; input.value = feeling;
     label.append(input,feeling);
     get('diary-feelings').append(label);
   }
+  function careReport(id, view) {
+    const url = new URL(api.reportUrl(id), location.origin);
+    url.searchParams.set('from', 'records-' + view);
+    return url;
+  }
+  function diaryPhoto(entry, article, info) {
+    const linked = entry.image.source === 'assessment';
+    const id = entry.image.assessment_id;
+    const photo = node('div','diary-photo');
+    article.prepend(photo);
+    if (linked && !id) {
+      photo.textContent = '原照片已移除';
+      return;
+    }
+    const thumb = node('button','','正在读取照片…');
+    thumb.type = 'button';
+    thumb.disabled = true;
+    thumb.setAttribute('aria-label','放大日记照片');
+    photo.append(thumb);
+    if (linked) {
+      const link = node('a','text-link','查看来源报告');
+      link.href = careReport(id, 'diary');
+      info.append(link);
+    }
+    const load = linked ? api.imageUrl(id) : api.careImageUrl(entry.id);
+    load.then(url => {
+      if (!article.isConnected || !api.isLoggedIn()) return;
+      const image = node('img');
+      image.alt = linked ? '关联检测照片' : '日记照片';
+      image.src = url;
+      thumb.replaceChildren(image);
+      thumb.disabled = false;
+      thumb.onclick = () => {
+        const zoom = get('diary-zoom');
+        zoom.querySelector('img').src = url;
+        zoom.showModal();
+      };
+    }).catch(error => {
+      if (error.status === 401) showLogin();
+      else thumb.textContent = '照片暂不可用';
+    });
+  }
   function diaryEntry(entry) {
-    const date = entry.created_at.slice(0,10);
+    const date = SkinCare.entryDay(entry);
     if (!daysWithEntries.has(date)) {
       const group = node('section','diary-date');
       const heading = node('header');
@@ -104,22 +151,27 @@
       diaryList.append(group);
     }
     const article = node('article');
-    const stamp = node('time','',entry.created_at.slice(11,16));
-    article.append(stamp);
-    if (entry.feelings.length) article.append(node('strong','',entry.feelings.join('、')));
-    if (entry.note) article.append(node('p','',entry.note));
+    const stamp = node('time','',new Date(entry.created_at).toTimeString().slice(0,5));
+    stamp.dateTime = entry.created_at;
+    const info = node('div','diary-info');
+    article.append(info);
+    const caption = entry.image?.source === 'assessment' ? '检测照片' : '照片日记';
+    info.append(stamp, node('strong','',entry.feelings.join('、') || (entry.image ? caption : '护理随笔')));
+    if (entry.note) info.append(node('p','',entry.note));
+    if (entry.image) diaryPhoto(entry, article, info);
     daysWithEntries.get(date).append(article);
   }
-  async function loadDiary(next = 1) {
+  async function loadDiary(before = null) {
     if (diaryBusy) return;
     diaryBusy = true;
     get('open-diary').disabled = true;
     get('diary-more').disabled = true;
     diaryStatus.textContent = '正在读取日记…';
     try {
-      const data = await api.care(next);
-      diaryPage = next;
-      if (next === 1) { diaryList.replaceChildren(); daysWithEntries.clear(); }
+      const data = await api.careOverview(20,before);
+      diaryBefore = data.next_before;
+      diaryLoaded = true;
+      if (before === null) { diaryList.replaceChildren(); daysWithEntries.clear(); }
       for (const entry of data.entries) diaryEntry(entry);
       diaryStatus.textContent = '';
       if (!diaryList.childElementCount) {
@@ -127,52 +179,87 @@
         empty.append(node('strong','','还没有护理日记'),node('p','','记录一次日常护理，以后可以按日期回看当天的检测。'));
         diaryList.append(empty);
       }
-      get('diary-more').hidden = !data.has_more;
+      get('diary-more').hidden = diaryBefore == null;
     } catch (error) {
-      if (error.status === 401) showLogin(); else diaryStatus.textContent = api.friendly(error);
+      if (error.status === 401) { showLogin(); return; }
+      diaryStatus.textContent = api.friendly(error);
+      const retry = node('button','button small','重新读取');
+      retry.onclick = () => loadDiary(before);
+      diaryStatus.append(' ',retry);
     } finally { diaryBusy = false; get('open-diary').disabled = false; get('diary-more').disabled = false; }
   }
+  function showPlan(params) {
+    const generation = ++planGeneration;
+    const active = () => generation === planGeneration && view === 'plan';
+    const id = Number(params.get('record'));
+    const record = Number.isSafeInteger(id) && id > 0 ? id : null;
+    const body = get('plan-body');
+    renderCarePlan(body, get('plan-status'), api, active, record, showLogin, careReport);
+    body.querySelector('.care-add').open = true;
+    body.querySelectorAll('.care-plan-layout > section,.care-add,.care-plan-history').forEach(el => el.classList.add('surface'));
+    body.querySelector('.skin-save').classList.add('button','primary');
+    body.querySelectorAll('select,textarea').forEach(el => el.classList.add('field'));
+  }
+  const views = ['history','diary','plan'];
   function route() {
-    view = new URLSearchParams(location.search).get('view') === 'diary' ? 'diary' : 'history';
-    const diary = view === 'diary';
-    get('show-history').setAttribute('aria-pressed', String(!diary));
-    get('show-diary').setAttribute('aria-pressed', String(diary));
-    get('history-panel').hidden = diary;
-    get('time-filter').hidden = diary;
-    get('diary-panel').hidden = !diary;
+    const params = new URLSearchParams(location.search);
+    view = views.includes(params.get('view')) ? params.get('view') : 'history';
+    for (const name of views) {
+      get('show-' + name).setAttribute('aria-pressed', String(view === name));
+      get(name + '-panel').hidden = view !== name;
+    }
+    get('time-filter').hidden = view !== 'history';
+    const cottage = get('cottage-link');
+    cottage.hidden = view === 'history' || (view === 'diary' && source === 'care') || (view === 'plan' && source === 'plan');
+    if (!cottage.hidden) {
+      const target = new URLSearchParams({care:view,from:'records'});
+      if (view === 'plan' && params.has('record')) target.set('record', params.get('record'));
+      cottage.href = '../island.html?' + target;
+      cottage.textContent = view === 'diary' ? '在护理木屋查看日记 ↗' : '在护理木屋查看计划 ↗';
+    }
     if (!api.isLoggedIn()) { showLogin(); return; }
-    if (diary && diaryPage === 0) loadDiary();
-    if (!diary) load(1);
+    if (view === 'diary' && !diaryLoaded) loadDiary();
+    if (view === 'plan') showPlan(params);
+    if (view === 'history') load(1);
   }
   function setView(next) {
     if (view === next) return;
     const url = new URL(location.href);
     url.searchParams.delete('date');
-    if (next === 'diary') url.searchParams.set('view','diary'); else url.searchParams.delete('view');
+    url.searchParams.delete('record');
+    if (next !== 'history') url.searchParams.set('view',next);
+    else url.searchParams.delete('view');
     history.pushState(null,'',url);
     route();
   }
-  get('show-history').onclick = () => setView('history');
-  get('show-diary').onclick = () => setView('diary');
+  for (const name of views) get('show-' + name).onclick = () => setView(name);
   window.addEventListener('popstate', route);
+  window.addEventListener('faceapp-session-change', () => { if (!api.isLoggedIn()) showLogin(); });
   get('open-diary').onclick = () => { get('diary-message').textContent = ''; diaryEditor.showModal(); };
   get('cancel-diary').onclick = () => { if (!saving) diaryEditor.close(); };
   diaryEditor.addEventListener('cancel', event => { if (saving) event.preventDefault(); });
-  get('diary-more').onclick = () => loadDiary(diaryPage + 1);
-  get('diary-form').onsubmit = async event => {
-    event.preventDefault();
+  get('diary-more').onclick = () => loadDiary(diaryBefore);
+  async function saveDiary(button, write, saved) {
     if (saving) return;
-    const note = get('diary-note').value.trim();
-    const feelings = Array.from(get('diary-feelings').querySelectorAll(':checked'), input => input.value);
-    const status = get('diary-message');
-    if (!note && !feelings.length) { status.textContent = '请写一条护理备注或选择今天的感受。'; return; }
     saving = true;
-    get('save-diary').disabled = true;
-    status.textContent = '';
-    try { await api.addCareEntry({note,feelings}); get('diary-form').reset(); diaryEditor.close(); await loadDiary(); }
+    button.disabled = get('diary-form').querySelector('fieldset').disabled = true;
+    const status = get('diary-message');
+    status.textContent = '正在保存…';
+    try { await write(); await saved(); }
     catch (error) { status.textContent = api.friendly(error); }
-    finally { saving = false; get('save-diary').disabled = false; }
-  };
+    finally {
+      saving = false;
+      button.disabled = get('diary-form').querySelector('fieldset').disabled = false;
+    }
+  }
+  setupDiaryEditor(get('diary-form'), get('diary-message'), api, api.isLoggedIn, saveDiary, () => {
+    get('diary-form').reset();
+    diaryEditor.close();
+    diaryLoaded = false;
+    return loadDiary();
+  });
+  diaryEditor.querySelectorAll('.care-more').forEach(el => el.classList.add('button','small'));
+  diaryEditor.querySelector('select').classList.add('field');
   async function load(next) {
     const current = ++requestId;
     const days = get('days').value;
@@ -238,7 +325,15 @@
   get('confirm-delete').onclose = async event => {
     if (event.currentTarget.returnValue !== 'delete') return;
     const id = deleteId;
-    try { await api.removeAssessment(id); selected.delete(id); load(page); }
+    try {
+      await api.removeAssessment(id);
+      selected.delete(id);
+      const picker = diaryEditor.querySelector('[name=assessment]');
+      if (picker.value === String(id)) diaryEditor.querySelector('[data-clear-photo]').click();
+      Array.from(picker.options).find(option => option.value === String(id))?.remove();
+      diaryLoaded = false;
+      load(page);
+    }
     catch (error) { get('history-note').textContent = api.friendly(error); }
   };
   get('compare').onclick = compare;

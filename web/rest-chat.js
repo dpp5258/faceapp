@@ -89,7 +89,7 @@ async function openRestChat(focusRecord=null){
     log.innerHTML=`<article class="rest-report"><div><b>${focusRecord?'正在解读':'最近一次检测'}</b><time></time></div>
       ${clinicScores(latest)}<a>查看完整报告 →</a></article>`;
     q('time').textContent=String(latest.create_time||'').slice(0,16);
-    q('a').href=api.reportUrl(latest.id,true);
+    q('a').href=api.summaryUrl(latest.id,'rest');
     bubble('doctor',focusRecord?'这次我们只看你选中的这份报告。想先了解哪一项？':
       '欢迎回来！我看到了你最近的 '+items.length+' 份报告。想先聊聊哪一项？');
     form.hidden=false;

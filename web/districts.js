@@ -125,7 +125,6 @@ function setupDistrictInteractions(){
       else status.textContent='请通过本机服务打开小岛并刷新，加载隐私守护灯塔。';
       return;
     }
-    if(marker.key==='studio'||marker.key==='arcade')window.dispatchEvent(new Event('lighthouse-yield'));
     if(marker.key==='studio'){window.location.assign('./studio/');return;}
     if(marker.key==='care'){openCareCottage();return;}
     if(marker.key==='office'){
@@ -137,7 +136,7 @@ function setupDistrictInteractions(){
   const params = new URLSearchParams(location.search);
   if (params.get('office') === '1' && !params.has('clinic') && !params.has('care')) {
     lastDistrictButton = root.querySelector('.district-marker.office');
-    lastDistrictButton.click();
+    window.openWindmill(districtDialog, islandWeather, harbor, params.get('section'));
   }
   if (params.get('game') === 'apple' && !params.has('office') && !params.has('care') && !params.has('clinic')) openAppleGame();
   const entry=params.get('clinic') || (params.get('scene') === 'clinic' ? 'room' : null);

@@ -41,3 +41,13 @@ BACKUP_DIR = os.path.join(BASE_DIR, 'backups')
 TEMP_DIR = os.path.join(BASE_DIR, 'temp')
 MODEL_ASSET_DIR = os.path.join(BASE_DIR, 'features', 'model_assets')
 FACE_LANDMARKER_PATH = os.path.join(MODEL_ASSET_DIR, 'face_landmarker.task')
+
+
+def project_path(path: str, base: str) -> str:
+    """优先返回相对路径，Windows 跨盘符时保留绝对路径。"""
+    try:
+        return os.path.relpath(path, base)
+    except ValueError:
+        if os.path.splitdrive(os.path.abspath(path))[0] == os.path.splitdrive(os.path.abspath(base))[0]:
+            raise
+        return os.path.abspath(path)

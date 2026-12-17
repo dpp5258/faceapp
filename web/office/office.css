@@ -16,7 +16,7 @@
     background:#fffae5;border-radius:50%;font:23px/1 Arial;color:var(--brown);margin:0}
   & .mill-top {display:flex;align-items:center;gap:11px;padding:0 29px;border-bottom:1px solid #ddbf90;background:#f8e6c0}
   & .mill-top h2 {font:700 26px "KaiTi","STKaiti",serif;letter-spacing:2px;margin:0;color:#59351f}
-  & .mill-top span {margin-left:auto;margin-right:50px;font-size:14px;color:#805437;letter-spacing:3px}
+  & .mill-top .mill-account {margin-left:auto;margin-right:50px;font-size:14px;color:#734329;text-underline-offset:4px}
   & .mill-workspace {display:grid; grid-template-columns:56% 44%; min-height:0}
   & .mill-room {position:relative;overflow:hidden;
     background:radial-gradient(ellipse at 55% 73%,#93533340,transparent 50%),linear-gradient(165deg,#fae6b7,#dbab75)}

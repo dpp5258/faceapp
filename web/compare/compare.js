@@ -30,16 +30,20 @@
     notice.textContent = '请返回肌肤记录，选择两条不同的记录。';
     return;
   }
-  if (!api.isLoggedIn()) {
-    const login = element('a', '登录后返回肌肤记录');
+  const pair = {first:ids[0],second:ids[1]};
+  const source = query.get('from');
+  function showLogin() {
+    const login = element('a', '登录后继续对比这两份报告');
     login.className = 'text-link';
-    login.href = '../account/?return=records';
+    const params = new URLSearchParams({return:'compare',...pair});
+    if (source) params.set('from',source);
+    login.href = '../account/?' + params;
     notice.replaceChildren(login);
-    return;
   }
+  if (!api.isLoggedIn()) { showLogin(); return; }
   let data;
   try { data = await api.spatialCompare(...ids); }
-  catch (error) { notice.textContent = api.friendly(error); return; }
+  catch (error) { if (error.status === 401) showLogin(); else notice.textContent = api.friendly(error); return; }
   const {records, transform, registration, measurements} = data;
   const scale = {zoom:1, x:.5, y:.5, full:false};
   const view = get('compare-view');
@@ -95,7 +99,9 @@
     figure.append(svg, element('span', record.url ? titles[index] : titles[index] + ' · 原照不可用'));
     get('compare-images').append(figure);
     const link = element('a', titles[index] + '报告', 'button small');
-    link.href = api.reportUrl(record.id);
+    const params = new URLSearchParams({from:'compare',...pair});
+    if (source) params.set('origin',source);
+    link.href = api.reportUrl(record.id) + '&' + params;
     get('compare-report-links').append(link);
     return {svg, marks, commonMarks, overlay, photo, record, bounds:bounds(transform ? records[0] : record), index};
   });

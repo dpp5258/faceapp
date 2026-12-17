@@ -34,12 +34,17 @@ def test_fresh_database_matches_spec(tmp_path):
 
 
 # ── 2. 迁移幂等 ───────────────────────────────────────────
-def test_migration_is_idempotent(tmp_path):
+def test_migration_is_idempotent(tmp_path, monkeypatch):
     db = str(tmp_path / 'old.db')
     create_tables.create_all(db)
 
+    # 模拟缺失双模式扩展表的旧环境。
+    missing = ('care_diary_images', 'care_diary', 'office_cards', 'lighthouse_preferences',
+               'sessions', 'assessment_visuals', 'care_plan_tasks')
     # 造一条"老库"形态的数据（只填 v1 字段）
     conn = sqlite3.connect(db)
+    for table in missing:
+        conn.execute(f'DROP TABLE {table}')
     conn.execute("INSERT INTO users (username, password) VALUES ('u1', 'p1')")
     conn.execute("""INSERT INTO assessments
         (user_id, beauty_score, skin_type, suggestion, image_path)
@@ -47,15 +52,18 @@ def test_migration_is_idempotent(tmp_path):
     conn.commit()
     conn.close()
 
-    for _ in range(2):                       # 连跑两遍
-        for mod in (migrate_v2, migrate_v3):
-            mod.DB_PATH = db
-            mod.main()
+    monkeypatch.setattr(sys, 'argv', ['migrate_all', '--db', db, '--check'])
+    for mod in (migrate_v2, migrate_v3):
+        monkeypatch.setattr(mod, 'DB_PATH', db)
+    for _ in range(2):
+        assert migrate_all.main() == 0
+    assert len(list((tmp_path / 'backups').glob('*.db'))) == 2
 
     assert schema_check.check(db) == []
 
     conn = sqlite3.connect(db)
     conn.row_factory = sqlite3.Row
+    assert set(missing) <= {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     row = dict(conn.execute('SELECT * FROM assessments').fetchone())
     conn.close()
 

@@ -148,3 +148,7 @@
     & .clinic-trend .detect-trend-chart svg{max-height:290px}
   }
 }
+
+#storybook-island .clinic-guide-top {display:flex;align-items:center;justify-content:space-between}
+#storybook-island .clinic-guide-top .clinic-pro {color:#176252;font-size:14px;font-weight:600;text-decoration:none;border-bottom:1px solid #84baa5}
+#storybook-island .clinic-guide-top .clinic-pro:hover {color:#0c463b;border-color:currentColor}

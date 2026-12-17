@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 628 128">
+  <title>SkinScope</title>
+  <defs>
+    <linearGradient id="graphite" x1="0" x2="0.12" y1="0" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#22272d"/>
+      <stop offset=".38" stop-color="#454b54"/>
+      <stop offset=".72" stop-color="#1c2127"/>
+      <stop offset="1" stop-color="#303740"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2=".68" y2="1">
+      <stop stop-color="#babfc6"/><stop offset=".16" stop-color="#f8fdff"/>
+      <stop offset=".52" stop-color="#8795a0"/><stop offset=".76" stop-color="#e6eef4"/>
+      <stop offset="1" stop-color="#8f9ca8"/>
+    </linearGradient>
+    <radialGradient id="lens" cx=".46" cy=".44" r=".6">
+      <stop stop-color="#243642"/><stop offset=".44" stop-color="#101e29"/>
+      <stop offset=".65" stop-color="#344f64"/><stop offset=".84" stop-color="#85afc3"/>
+      <stop offset="1" stop-color="#d9f8ff"/>
+    </radialGradient>
+    <linearGradient id="reflection" x2=".55" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#c3e2ff" stop-opacity="0"/>
+    </linearGradient>
+    <path id="s" d="M4 71h17c1 10 8 15 20 15 10 0 17-4 17-12 0-7-6-10-17-13l-10-2C14 55 6 47 6 33 6 16 20 5 40 5c20 0 33 11 34 28H57c-1-8-7-13-18-13-10 0-16 5-16 12 0 6 5 9 16 12l11 3C67 51 75 59 75 73c0 17-14 28-35 28C19 101 5 90 4 71Z"/>
+  </defs>
+  <g fill="url(#graphite)" fill-rule="evenodd">
+    <use href="#s"/>
+    <path d="M84 4h16v55l26-29h20l-28 30 30 39h-20l-21-28-7 7v21H84Z"/>
+    <circle cx="161" cy="12" r="9.5"/>
+    <path d="M153 30h16v69h-16Z"/>
+    <path d="M181 30h15.5v9.5C201 32 208 28 218 28c16 0 25 10 25 28v43h-16V59c0-11-5-16-14-16-10 0-16 7-16 18v38h-16Z"/>
+    <use href="#s" x="249"/>
+    <path d="M395 54h-16c-2-7-8-12-16-12-11 0-18 9-18 22.5S352 87 363 87c8 0 14-5 16-12h16c-3 16-15 26-32 26-21 0-35-15-35-36.5S342 28 363 28c17 0 29 10 32 26Z"/>
+    <path d="M400 64.5a36 36 0 1 1 72 0 36 36 0 1 1-72 0Z"/>
+    <path d="M481 30h15.5v10C501 33 509 28 519 28c19 0 32 15 32 36.5S538 101 519 101c-10 0-18-5-22-11v35h-16Zm16 34.5C497 78 505 87 516 87s19-9 19-22.5S527 42 516 42s-19 9-19 22.5Z"/>
+    <path d="M573 70c1.5 11 8 17.5 19 17.5 8 0 13-3 16-9h16C620 93 609 101 592 101c-21 0-35-14-35-36.5C557 43 571 28 591 28c21 0 34 15 34 36v6Zm0-12h36c-1-10-8-17-18-17s-16.5 7-18 17Z"/>
+  </g>
+  <g transform="translate(436 64.5)">
+    <circle r="25" fill="url(#rim)"/>
+    <circle r="22" fill="url(#lens)" stroke="#232f3b" stroke-width="1.6"/>
+    <circle r="12.5" fill="#12202c" stroke="#c5f0ff" stroke-opacity=".26"/>
+    <ellipse cx="-6" cy="-10" rx="13" ry="7" transform="rotate(-28)" fill="url(#reflection)" opacity=".72"/>
+    <circle cx="-9" cy="-10" r="3.9" fill="white"/>
+    <circle cx="9" cy="9" r="1.8" fill="#cefaff"/>
+  </g>
+</svg>

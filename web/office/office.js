@@ -10,20 +10,7 @@
     data:'M3 4h18v5H3zM5 9v12h14V9m-9 4h4'
   };
   const icon=id=>`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${icons[id]}"/></svg>`;
-  const avatars={raccoon:'浣熊',fox:'狐狸',bear:'小熊',rabbit:'白兔'};
-  const avatar=id=>{
-    const fur={raccoon:'#99806a',fox:'#e77a41',bear:'#ae6a3d',rabbit:'#fff9eb'}[id];
-    return `<svg viewBox="-55 -66 110 116" aria-hidden="true">
-      <g fill="${fur}">${[-1,1].map(s=>`<g transform="scale(${s} 1)">
-        ${id==='fox'?'<path d="M8-26 42-54 39-3"/>':id==='rabbit'?'<ellipse cx="19" cy="-34" rx="13" ry="32"/><ellipse cx="19" cy="-38" rx="6" ry="21" fill="#fab0a2"/>':'<circle cx="31" cy="-26" r="17"/><circle cx="31" cy="-26" r="10" fill="#674437"/>'}
-      </g>`).join('')}<ellipse cy="1" rx="46" ry="39"/></g>
-      <path fill="#fff2d7" d="M-44 9Q-24 4 0 12Q24 4 44 9Q37 42 0 41T-44 9"/>
-      ${id==='raccoon'?'<path fill="#463c3c" d="M-46 9Q-22-30 0 1Q22-30 46 9Q23 20 0 9Q-23 20-46 9"/>':''}
-      <g fill="#222b32"><circle cx="-18" cy="-1" r="5"/><circle cx="18" cy="-1" r="5"/><ellipse cy="11" rx="7" ry="5"/></g>
-      <path stroke="white" stroke-width="3" stroke-linecap="round" d="M-19-3h.1M17-3h.1"/>
-      <path d="M-9 20q9 10 18 0" fill="none" stroke="#623729" stroke-width="3" stroke-linecap="round"/>
-      <path fill="#c5583a" d="M-16 35 0 41 16 35V49L0 43-16 49Z"/></svg>`;
-  };
+  const {avatars,avatar}=SkinIdentity;
   const date=value=>value?new Date(value).toLocaleDateString('zh-CN'):'—';
   const time=value=>value?new Date(value).toLocaleString('zh-CN',{hour12:false}):'—';
   const escape=value=>String(value??'').replace(/[&<>"']/g,key=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[key]));
@@ -33,7 +20,7 @@
   const btn=(action,label,extra='')=>`<button type="button" data-do="${action}" ${extra}>${label}</button>`;
   const stats=values=>`<div class="mill-stats">${values.map(([label,value])=>`<div><b>${value}</b>${label}</div>`).join('')}</div>`;
 
-  window.openWindmill=function(dialog, weather, harbor) {
+  window.openWindmill=function(dialog, weather, harbor, initial = 'card') {
     const api=window.SkinIsland.detectApi;
     const prefs=window.IsleSettings;
     const shell=dialog.querySelector('.district-content');
@@ -47,7 +34,7 @@
       <path d="M18 21h14l5 25H13Z" fill="#f9e8ba"/><path d="M22 46V35h6v11" fill="#663f2e"/>
       <g fill="#b55c32">${[0,90,180,270].map(n=>`<path transform="rotate(${n} 25 21)" d="M25 21 9 11 15 4 26 19Z"/>`).join('')}</g>
       <circle cx="25" cy="21" r="4" fill="#ffd983"/></svg>
-      <h2>风车事务所</h2><span>肌肤小岛</span></header>
+      <h2>风车事务所</h2><a class="mill-account"></a></header>
       <div class="mill-workspace"><section class="mill-room" aria-label="风车内部">
       <div class="mill-guide">小浣熊值班中<span>点击屋内物件，办理岛民事务</span></div></section>
       <section class="mill-paper"><header></header><p role="status"></p><div class="mill-page"></div></section></div>
@@ -70,10 +57,19 @@
       const id=e.target.closest('button')?.dataset.do;
       if(id)select(id);
     };
-    select('card');
+    const query = new URLSearchParams(location.search);
+    const returning = query.get('from') === 'account' && query.get('office') === '1';
+    select(ids.includes(initial) ? initial : 'card');
 
     async function select(id, message='') {
       selected=id;
+      const account = q('.mill-account');
+      const view = returning ? SkinIdentity.view(query.get('section')) : SkinIdentity.view(id);
+      const target = new URLSearchParams({view});
+      if (!returning) { target.set('from','office'); target.set('section',id); }
+      if (view === 'activity') target.set('group',SkinIdentity.logGroup(query.get('group')));
+      account.href = './account/?' + target;
+      account.textContent = returning ? '← 返回个人中心' : '专业版个人中心 ↗';
       const gen=++version;
       const active=()=>gen===version&&dialog.open;
       for(const el of shell.querySelectorAll('[data-spot],nav button')){
@@ -143,6 +139,10 @@
           const list=q('.mill-list'),more=q('[data-do=more]');
           async function load(type,offset=0){
             group=type;
+            if (!returning) {
+              target.set('group',group);
+              account.href='./account/?'+target;
+            }
             const current=++request;
             if(!offset) list.replaceChildren();
             more.hidden=true;
@@ -165,7 +165,7 @@
             }catch(error){if(current===request)fail(error)}
           }
           page.querySelectorAll('.mill-filters button').forEach(b=>b.onclick=()=>load(b.dataset.do));
-          await load('login');
+          await load(SkinIdentity.logGroup(query.get('group')));
           return;
         }
         const {user:u,devices,stats:s}=await api.office();
@@ -291,7 +291,7 @@
     }
   };
 
-  window.openWindmill.avatar=id=>avatar(Object.hasOwn(avatars,id)?id:'raccoon');
+  window.openWindmill.avatar=avatar;
 
   function renderPreferences(page,id,prefs,weather,done){
     const {settings:s}=prefs;

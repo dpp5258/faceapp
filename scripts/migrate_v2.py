@@ -64,7 +64,7 @@ LEGACY_BAD_LEN = 8000   # 正常 AI 建议 1500~4000 字；超过此值属于历
 def backup_db() -> str:
     target_dir = _backup_dir()
     os.makedirs(target_dir, exist_ok=True)
-    stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+    stamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
     dst = os.path.join(target_dir, f'face_system_{stamp}.db')
     src = sqlite3.connect(DB_PATH)
     dst_conn = sqlite3.connect(dst)
@@ -81,7 +81,7 @@ def main():
 
     print(f'[1/4] 备份数据库...')
     backup = backup_db()
-    print(f'      → {os.path.relpath(backup, BASE_DIR)}')
+    print(f'      → {os.path.abspath(backup)}')
 
     conn = sqlite3.connect(DB_PATH)
     conn.execute('PRAGMA foreign_keys = ON')

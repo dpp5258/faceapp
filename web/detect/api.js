@@ -214,7 +214,17 @@
   }
 
   function assessment(recordId) {
-    return request('/api/assessments/' + encodeURIComponent(recordId)).then(function (r) { return r.data; });
+    return request('/api/assessments/' + encodeURIComponent(recordId)).then(function (r) {
+      // 早期报告可能只有图层尺寸，没有可渲染的测量结果。两种报告都保留可用的基础信息。
+      const visuals = r.data.visuals;
+      const native = visuals?.native;
+      if (native && (!native.regions?.all || !native.quality?.texture ||
+          !Array.isArray(native.image_size) || native.image_size.length !== 2 ||
+          typeof native.acne?.method !== 'string')) {
+        delete visuals.native;
+      }
+      return r.data;
+    });
   }
 
   /** 解析一个 SSE 事件块 → {event, data}；心跳注释行（`: ping`）返回 null。 */
@@ -327,6 +337,12 @@
       body: JSON.stringify({ message: message || '', history: history || [], focus_record: opts.focusRecord || undefined })
     });
     return readSse(response, opts, 'CHAT_INCOMPLETE', '回答中断了，请再问一次。');
+  }
+
+  function summaryUrl(recordId, source) {
+    const query = new URLSearchParams({record: recordId});
+    if (source) query.set('from', source);
+    return '/web/analysis.html?' + query;
   }
 
   function reportUrl(recordId, source) {
@@ -502,6 +518,7 @@
     }).then(r => r.data),
 
     reportUrl: reportUrl,
+    summaryUrl: summaryUrl,
     removeAssessment: function (id) { return request('/api/assessments/' + encodeURIComponent(id), { method: 'DELETE' }); },
     compare: function (first, second) { return request('/api/assessments/compare?' + new URLSearchParams({
       first: first, second: second

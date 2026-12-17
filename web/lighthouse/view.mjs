@@ -1,5 +1,7 @@
 import { delays } from './state.mjs';
 
+export const professional = document.body.hasAttribute('data-page');
+const title = professional ? '隐私保护' : '隐私守护灯塔';
 const settingsRows = [
   ['multiple', '多人防窥'], ['away', '离席保护'],
   ['blur', '模糊敏感内容'], ['lock', '自动锁定页面']
@@ -10,14 +12,14 @@ document.body.insertAdjacentHTML('beforeend', `
   <div id="guard-toast" role="status" popover="manual"></div>
   <dialog id="guard-panel" class="guard-dialog" aria-labelledby="guard-title">
     <header class="guard-coast">
-      <button type="button" aria-label="关闭灯塔面板" id="guard-close">×</button>
-      <h2 id="guard-title">隐私守护灯塔</h2>
+      <button type="button" aria-label="关闭面板" id="guard-close">×</button>
+      <h2 id="guard-title">${title}</h2>
       <span id="guard-status"></span>
     </header>
     <section class="guard-body">
       <div class="guard-meter">
         <span>当前入镜 <b id="guard-count">—</b></span>
-        <span>本次守护 <b id="guard-time">00:00:00</b></span>
+        <span>${professional ? '保护时长' : '本次守护'} <b id="guard-time">00:00:00</b></span>
         <span>本次提醒 <b id="guard-events">0 次</b></span>
       </div>
       <fieldset id="guard-settings">
@@ -30,7 +32,8 @@ document.body.insertAdjacentHTML('beforeend', `
             <input type="checkbox" role="switch" name="${key}" aria-label="${label}">
           </label>`).join('')}
       </fieldset>
-      <p class="guard-note">仅在当前标签页可见时检测人数，画面不录像、不上传。登录后事务所记录守护事件类型与时间。<br>进入游戏或动画工作室时暂停，返回后可手动恢复。</p>
+      <p class="guard-note">仅在本标签页可见时通过摄像头统计入镜人数，画面在本机处理，不录制、不上传。保护范围仅限本站页面。登录后记录保护事件类型和时间。</p>
+      <p class="guard-note">检测拍照、面部游戏或动画捕捉使用摄像头时暂停保护，释放后自动恢复。</p>
       <p class="guard-note" id="guard-owner"></p>
       <p class="guard-error" id="guard-message" role="status"></p>
       <div class="guard-actions">
@@ -67,6 +70,20 @@ document.body.insertAdjacentHTML('beforeend', `
 export const el = key => document.getElementById('guard-' + key);
 const panel = el('panel');
 const badge = el('badge');
+const nav = document.querySelector('.nav-bottom');
+let shield;
+if (professional && nav) {
+  shield = document.createElement('button');
+  shield.type = 'button';
+  shield.className = 'nav-link nav-privacy';
+  shield.setAttribute('aria-haspopup','dialog');
+  shield.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 2.5 4 6v5c0 5 3.4 8.2 8 10.5 4.6-2.3 8-5.5 8-10.5V6Z"/><path d="m8.7 11.7 2.3 2.2 4.6-4.8"/></svg>
+    <span>隐私保护<small></small></span>`;
+  nav.prepend(shield);
+  shield.onclick = () => panel.showModal();
+  el('title').prepend(shield.querySelector('svg').cloneNode(true));
+}
 badge.onclick = () => panel.showModal();
 el('close').onclick = () => panel.close();
 el('lock').oncancel = event => event.preventDefault();
@@ -125,16 +142,26 @@ export function showLock(reason, signedIn) {
   el('lock').showModal();
 }
 
-export function showStatus(status, color, count, seconds, events, active, starting) {
+export function showStatus(status, color, count, seconds, events, active, starting, enabled, busy) {
   if (badge.textContent !== status) badge.textContent = el('status').textContent = status;
-  badge.hidden = status === '未开启';
+  badge.hidden = !!shield || status === '未开启';
+  if (shield && (shield.dataset.state !== status || shield.dataset.color !== color)) {
+    shield.dataset.state = status;
+    shield.dataset.color = color;
+    shield.title = '隐私保护 · ' + status;
+    shield.setAttribute('aria-label',shield.title);
+    shield.querySelector('small').textContent = status;
+    shield.style.setProperty('--signal',color);
+  }
   badge.style.setProperty('--signal', color);
   el('status').style.setProperty('--signal', color);
   el('count').textContent = count == null ? '—' : (count >= 4 ? '4+' : count) + ' 人';
   el('time').textContent = [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60]
     .map(n => String(n).padStart(2,'0')).join(':');
   el('events').textContent = events + ' 次';
-  el('toggle').textContent = starting ? '取消开启' : active ? '暂停守护' :
+  el('toggle').disabled = el('settings').disabled || (busy && !enabled);
+  el('toggle').textContent = busy && !enabled ? '摄像头使用中' : starting ? '取消开启' : enabled ? '暂停守护' :
     status === '未开启' ? '开启守护' : '恢复守护';
   el('now').hidden = !active;
+  if (professional) el('toggle').textContent = el('toggle').textContent.replace('守护','保护');
 }

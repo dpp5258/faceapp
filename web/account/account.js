@@ -9,7 +9,9 @@
   const reportId = params.get('id');
   const settingButtons = Array.from(document.querySelectorAll('[data-setting]'));
   let loadedSkinFor;
-  for (const concern of ['干燥紧绷','出油','泛红','痘痘印记','毛孔纹理']) {
+  const member = setupMember(api, submit, message);
+  for (const type of SkinCare.SKIN_TYPES) get('skin-type').add(new Option(type,type));
+  for (const concern of SkinCare.SKIN_CONCERNS) {
     const label = document.createElement('label');
     const input = document.createElement('input');
     input.type = 'checkbox'; input.value = concern;
@@ -17,30 +19,67 @@
     get('profile-concerns').append(label);
   }
 
+  async function showLatest(active, expired) {
+    const score = get('profile-score');
+    score.textContent = '正在读取…';
+    get('profile-report').href = '../records/';
+    get('profile-change').textContent = '';
+    try {
+      const {items} = await api.history(1,1);
+      if (!active()) return;
+      const latest = items[0];
+      if (!latest) { score.textContent = '还没有检测记录。'; return; }
+      get('profile-report').href = api.reportUrl(latest.id) + '&from=profile';
+      const value = Number.isFinite(latest.skin_score) ? '综合分 ' + latest.skin_score.toFixed(1) : '综合分暂缺';
+      score.textContent = [latest.create_time?.slice(0,10), value].filter(Boolean).join(' · ');
+      await SkinCare.careComparison(api, latest, get('profile-change'), active, expired);
+    } catch (error) {
+      if (!active()) return;
+      if (error.status === 401) expired();
+      else score.textContent = api.friendly(error);
+    }
+  }
+
   async function openSetting(requested) {
-    const view = ['account','profile','security','privacy'].includes(requested) ? requested : 'account';
+    const view = ['account','profile','security','activity','privacy'].includes(requested) ? requested : 'account';
     for (const button of settingButtons) button.setAttribute('aria-pressed', String(button.dataset.setting === view));
     for (const panel of document.querySelectorAll('[data-setting-panel]')) panel.hidden = panel.dataset.settingPanel !== view;
+    if (get('member').hidden) return;
+    member.select(view);
     const user = api.getUser()?.id;
     if (view !== 'profile' || !user || loadedSkinFor === user) return;
     const form = get('skin-profile');
+    const active = () => api.getUser()?.id === user;
+    const expired = () => showAuth('login','登录已过期，请重新登录。');
+    form.reset();
     form.querySelector('fieldset').disabled = true;
+    get('profile-diary').textContent = '正在读取…';
+    showLatest(active, expired);
     message('profile-message','正在读取肌肤档案…',true);
     try {
-      const {profile} = await api.care(1,1);
-      if (api.getUser()?.id !== user) return;
-      get('skin-type').value = profile.skin_type;
+      const data = await api.careOverview(50);
+      await SkinCare.careEntriesThrough(data, api, active, SkinCare.careStart(30));
+      if (!active()) return;
+      const {profile} = data;
+      get('profile-diary').textContent = SkinCare.careSummary(data.entries);
+      get('skin-type').value = profile.type;
       get('profile-concerns').querySelectorAll('input').forEach(input => input.checked = profile.concerns.includes(input.value));
+      form.querySelector('fieldset').disabled = false;
       loadedSkinFor = user;
       message('profile-message','',true);
     } catch (error) {
-      if (error.status === 401) showAuth('login','登录已过期，请重新登录。');
-      else message('profile-message',api.friendly(error));
-    } finally { form.querySelector('fieldset').disabled = false; }
+      if (error.status === 401) expired();
+      else if (active()) {
+        get('profile-diary').textContent = '暂时无法读取日记。';
+        message('profile-message',api.friendly(error));
+      }
+    }
   }
   for (const button of settingButtons) button.onclick = () => {
     const url = new URL(location.href);
+    if (button.getAttribute('aria-pressed') === 'true') return;
     url.searchParams.set('view',button.dataset.setting);
+    url.searchParams.delete('group');
     history.pushState(null,'',url);
     openSetting(button.dataset.setting);
   };
@@ -57,8 +96,9 @@
     get('loading').hidden = true;
     get('auth').hidden = true;
     get('member').hidden = false;
-    get('member-name').textContent = (api.getUser() || {}).username || '我的账号';
-    get('account-avatar').textContent = Array.from(get('member-name').textContent)[0].toUpperCase();
+    member.reset();
+    member.renderHeader();
+    member.load();
     get('new-username').value = (api.getUser() || {}).username || '';
     get('password-username').value = (api.getUser() || {}).username || '';
     message('member-message', note, true);
@@ -68,6 +108,7 @@
   function showAuth(next = 'login', note = '') {
     document.body.classList.add('account-signed-out');
     loadedSkinFor = undefined;
+    member.reset();
     mode = next;
     window.dispatchEvent(new Event('account-changed'));
     get('loading').hidden = true;
@@ -95,7 +136,7 @@
     if (busy) return;
     busy = true;
     form.querySelector('fieldset').disabled = true;
-    ['login-tab', 'register-tab', 'switch-mode', 'logout'].forEach(id => get(id).disabled = true);
+    ['login-tab', 'register-tab', 'switch-mode', 'switch-account', 'logout'].forEach(id => get(id).disabled = true);
     message(messageId, '正在处理…', true);
     try { await action(); }
     catch (err) {
@@ -104,7 +145,7 @@
     } finally {
       busy = false;
       form.querySelector('fieldset').disabled = false;
-      ['login-tab', 'register-tab', 'switch-mode', 'logout'].forEach(id => get(id).disabled = false);
+      ['login-tab', 'register-tab', 'switch-mode', 'switch-account', 'logout'].forEach(id => get(id).disabled = false);
     }
   }
 
@@ -126,14 +167,26 @@
       // 返回地址只接受固定页面，避免账号入口被用作任意跳转。
       const source = params.get('from');
       const from = source === 'clinic' || source === 'island' ? '?from=' + source : '';
-      if (destination === 'detect' || destination === 'records') {
+      if (destination === 'compare' && ['first','second'].every(key => /^[1-9]\d*$/.test(params.get(key)))) {
+        const pair = new URLSearchParams({first:params.get('first'),second:params.get('second')});
+        if (['clinic-records','clinic','island'].includes(source)) pair.set('from',source);
+        location.assign('../compare/?' + pair);
+      } else if (destination === 'detect' || destination === 'records') {
         location.assign('../' + destination + '/' + from);
-      } else if (destination === 'diary' || destination === 'profile') {
-        location.assign((destination === 'diary' ? '../records/?view=' : '../account/?view=') + destination);
-      } else if (destination === 'report' && /^\d+$/.test(reportId || '')) {
+      } else if (['diary','profile','plan'].includes(destination)) {
+        const query = new URLSearchParams({view:destination});
+        if (['plan','care','clinic','island'].includes(source)) query.set('from',source);
+        if (destination === 'plan' && /^[1-9]\d*$/.test(reportId || '')) query.set('record',reportId);
+        location.assign((destination === 'profile' ? '../account/?' : '../records/?') + query);
+      } else if (['summary','report'].includes(destination) && /^[1-9]\d*$/.test(reportId || '')) {
+        const summary = destination === 'summary';
+        const query = new URLSearchParams(summary ? {record:reportId} : {id:reportId});
+        for (const key of ['from','origin','metric','days','version','first','second']) {
+          if (params.has(key)) query.set(key, params.get(key));
+        }
         const tab = params.get('tab');
-        const hash = ['overview', 'acne', 'redness', 'texture', 'quality', 'care'].includes(tab) ? '#' + tab : '';
-        location.assign('../report/?id=' + reportId + (from ? '&' + from.slice(1) : '') + hash);
+        const hash = !summary && ['overview','acne','redness','texture','pore','pigment','quality','care'].includes(tab) ? '#' + tab : '';
+        location.assign((summary ? '../analysis.html?' : '../report/?') + query + hash);
       } else showMember(registering ? 'SkinScope 账号已创建。' : '登录成功。');
     });
   };
@@ -142,18 +195,28 @@
     const form = event.currentTarget;
     submit(form,'profile-message',async () => {
       const concerns = Array.from(get('profile-concerns').querySelectorAll(':checked'), input => input.value);
-      await api.saveSkin({skin_type:get('skin-type').value,concerns});
+      await api.saveSkinProfile({type:get('skin-type').value,concerns});
       message('profile-message','已保存肌肤档案。',true);
     });
   };
   get('name-form').onsubmit = (event) => {
     event.preventDefault();
     const username = get('new-username').value.trim();
-    if (username.length < 2 || username.length > 20) { message('name-message', '新用户名需要 2–20 个字符。'); return; }
+    const phone = get('phone').value.trim();
+    const user = api.getUser();
+    const changes = {};
+    if (username !== user.username) {
+      if (username.length < 2 || username.length > 20) { message('name-message', '新登录名需要 2–20 个字符。'); return; }
+      changes.username = username;
+    }
+    if (phone !== member.phone) changes.phone = phone;
+    if (!Object.keys(changes).length) { message('name-message','资料没有变化。',true); return; }
+    if (changes.phone === '' && !confirm('确定解绑当前手机号？')) return;
     submit(event.currentTarget, 'name-message', async () => {
-      await api.updateUsername(username);
-      showMember();
-      message('name-message', '用户名已保存。下次请用新用户名登录。', true);
+      await api.editContact(changes);
+      member.contactUpdated(api.getUser());
+      get('password-username').value = api.getUser().username;
+      message('name-message', '登录信息已保存。', true);
     });
   };
   get('password-form').onsubmit = (event) => {
@@ -164,18 +227,28 @@
     submit(event.currentTarget, 'password-message', async () => {
       const result = await api.changePassword(get('old-password').value, get('new-password').value);
       get('password-form').reset();
+      get('password-username').value = api.getUser().username;
       message('password-message', result.message, true);
+      await member.refreshSessions();
     });
   };
-  get('logout').onclick = async () => {
+  get('switch-account').onclick = async () => {
+    if (busy || !confirm('退出当前账号并登录另一个账号？')) return;
+    await signOut(true);
+  };
+  get('logout').onclick = () => signOut(false);
+  async function signOut(switching) {
     if (busy) return;
+    busy = true;
     get('logout').disabled = true;
     await api.logout();
+    busy = false;
     get('password-form').reset();
     get('name-form').reset();
     get('logout').disabled = false;
-    showAuth('login', '已退出登录。检测记录仍保存在账号中。');
-  };
+    showAuth('login', switching ? '请登录另一个账号。' : '已退出登录。检测记录仍保存在账号中。');
+    get('username').focus();
+  }
   get('export-data').onclick = async (event) => {
     const button = event.currentTarget;
     button.disabled = true;
@@ -194,6 +267,9 @@
       else message('export-message', api.friendly(error));
     } finally { button.disabled = false; }
   };
+  window.addEventListener('faceapp-session-change', () => {
+    if (!api.isLoggedIn() && !get('member').hidden) showAuth('login','请重新登录。');
+  });
   if (api.isLoggedIn()) {
     api.profile().then(() => showMember()).catch(err => {
       if (!api.isLoggedIn()) showAuth('login', '登录已过期，请重新登录。');

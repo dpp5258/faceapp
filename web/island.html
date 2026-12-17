@@ -9,9 +9,15 @@
 <link rel="icon" href="./assets/brand/skinscope-monochrome.svg">
 <link rel="stylesheet" href="./platform/palette.css?v=20261216-glass">
 <script src="./lighthouse/gate.js"></script>
+<script src="./lighthouse/priority.js"></script>
+<script defer src="./shared/mode.js"></script>
+<script src="./shared/care.js"></script>
+<script src="./shared/care-plan.js"></script>
+<script src="./shared/care-editor.js"></script>
 <script src="./office/preferences.js"></script>
 <link rel="stylesheet" href="./office/office.css">
 <script src="./office/room.js"></script>
+<script src="./shared/identity.js"></script>
 <script src="./office/office.js"></script>
 <link rel="stylesheet" href="./lighthouse/guard.css">
 <script type="module" src="./lighthouse/guard.mjs"></script>
@@ -22,23 +28,23 @@
 #storybook-island{position:relative;isolation:isolate;height:100vh;min-height:620px;overflow:hidden;border-radius:0;background:#dce7e8;color:#234451;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;touch-action:none}
 #storybook-island *{box-sizing:border-box}#storybook-island canvas{display:block;width:100%;height:100%;cursor:grab}#storybook-island canvas:active{cursor:grabbing}
 #storybook-island .brand{position:absolute;top:27px;left:30px;letter-spacing:3px;font-size:13px;font-weight:600;pointer-events:none}
-#storybook-island .weather{position:absolute;top:105px;left:32px;pointer-events:none}#storybook-island .eyebrow{font-size:13px;letter-spacing:3px;opacity:.7}#storybook-island .city{font-size:22px;margin-top:8px}#storybook-island .temperature{font-size:80px;line-height:1.2;font-weight:300;letter-spacing:-5px}#storybook-island .description{font-size:16px;margin-top:8px}#storybook-island .sub{font-size:14px;opacity:.75;margin-top:8px}
+#storybook-island .skin-overview{position:absolute;top:105px;left:32px;pointer-events:none}#storybook-island .eyebrow{font-size:13px;letter-spacing:3px;opacity:.7}#storybook-island .city{font-size:22px;margin-top:8px}#storybook-island .temperature{font-size:80px;line-height:1.2;font-weight:300;letter-spacing:-5px}#storybook-island .description{font-size:16px;margin-top:8px}#storybook-island .sub{font-size:14px;opacity:.75;margin-top:8px}
 #storybook-island .metrics{display:flex;gap:22px;margin-top:25px;font-size:14px}#storybook-island .metrics span{display:block;opacity:.7}#storybook-island .metrics strong{font-size:16px;font-weight:500}
-#storybook-island .forecast{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);width:min(650px,calc(100% - 40px));display:flex;justify-content:space-around;gap:8px;border-radius:15px;background:#244957ee;color:#f1f5ed;padding:17px 12px;box-shadow:0 12px 30px #24495720;backdrop-filter:blur(16px);pointer-events:none}#storybook-island .day{text-align:center;font-size:14px}#storybook-island .symbol{font-size:23px;margin:6px 0}#storybook-island .tools{position:absolute;right:24px;bottom:145px;display:flex;gap:8px}#storybook-island button{border:1px solid #26465320;border-radius:10px;background:#f8f6eeee;color:#234451;padding:9px 13px;font:inherit;cursor:pointer}#storybook-island button:hover{background:#fff}#storybook-island button:focus-visible{outline:3px solid #d39059;outline-offset:3px}#storybook-island .status{position:absolute;right:28px;top:28px;font-size:14px;opacity:.8;max-width:48%}
-@media(max-width:600px){#storybook-island{height:100vh;min-height:680px}#storybook-island .weather{top:72px;left:22px}#storybook-island .temperature{font-size:59px}#storybook-island .metrics{gap:15px;margin-top:10px}#storybook-island .brand{left:22px;top:22px}#storybook-island .status{top:52px;right:18px;font-size:13px;max-width:42%}#storybook-island .tools{right:18px;bottom:142px}#storybook-island .forecast{bottom:20px}.forecast .day:nth-child(n+6){display:none}}
+#storybook-island .skin-actions{position:absolute;bottom:25px;left:50%;transform:translateX(-50%);width:min(650px,calc(100% - 40px));display:flex;justify-content:space-around;gap:8px;border-radius:15px;background:#244957ee;color:#f1f5ed;padding:17px 12px;box-shadow:0 12px 30px #24495720;backdrop-filter:blur(16px);pointer-events:none}#storybook-island .day{text-align:center;font-size:14px}#storybook-island .symbol{font-size:23px;margin:6px 0}#storybook-island .tools{position:absolute;right:24px;bottom:145px;display:flex;gap:8px}#storybook-island button{border:1px solid #26465320;border-radius:10px;background:#f8f6eeee;color:#234451;padding:9px 13px;font:inherit;cursor:pointer}#storybook-island button:hover{background:#fff}#storybook-island button:focus-visible{outline:3px solid #d39059;outline-offset:3px}#storybook-island .status{position:absolute;right:28px;top:28px;font-size:14px;opacity:.8;max-width:48%}
+@media(max-width:600px){#storybook-island{height:100vh;min-height:680px}#storybook-island .skin-overview{top:72px;left:22px}#storybook-island .temperature{font-size:59px}#storybook-island .metrics{gap:15px;margin-top:10px}#storybook-island .brand{left:22px;top:22px}#storybook-island .status{top:52px;right:18px;font-size:13px;max-width:42%}#storybook-island .tools{right:18px;bottom:142px}#storybook-island .skin-actions{bottom:20px}.skin-actions .day:nth-child(n+6){display:none}}
 
-@media(max-width:600px){#storybook-island .weather{top:85px;right:22px;height:110px}#storybook-island .weather .eyebrow{display:none}#storybook-island .city{margin:0}#storybook-island .temperature{font-size:54px}#storybook-island .description{position:absolute;left:105px;top:2px;margin:0;font-size:15px}#storybook-island .sub{position:absolute;left:105px;top:31px;margin:0;font-size:12px}#storybook-island .metrics{position:absolute;left:105px;top:57px;margin:0;font-size:12px}#storybook-island .metrics strong{font-size:14px}#storybook-island .status{top:49px;left:22px;right:auto;max-width:none}#storybook-island .forecast{padding:12px 6px;gap:4px}#storybook-island .day{font-size:12px;white-space:nowrap}#storybook-island .symbol{font-size:21px;margin:4px 0}#storybook-island .tools{bottom:134px}#storybook-island button{font-size:14px;padding:8px 12px}}
+@media(max-width:600px){#storybook-island .skin-overview{top:85px;right:22px;height:110px}#storybook-island .skin-overview .eyebrow{display:none}#storybook-island .city{margin:0}#storybook-island .temperature{font-size:54px}#storybook-island .description{position:absolute;left:105px;top:2px;margin:0;font-size:15px}#storybook-island .sub{position:absolute;left:105px;top:31px;margin:0;font-size:12px}#storybook-island .metrics{position:absolute;left:105px;top:57px;margin:0;font-size:12px}#storybook-island .metrics strong{font-size:14px}#storybook-island .status{top:49px;left:22px;right:auto;max-width:none}#storybook-island .skin-actions{padding:12px 6px;gap:4px}#storybook-island .day{font-size:12px;white-space:nowrap}#storybook-island .symbol{font-size:21px;margin:4px 0}#storybook-island .tools{bottom:134px}#storybook-island button{font-size:14px;padding:8px 12px}}
 
 #storybook-island{height:100svh;min-height:600px;color:#193e4b;font-size:16px}
-#storybook-island :is(.brand,.weather,.status,.forecast,.tools,.scene-home,.interior-caption,.interior-footnote){
+#storybook-island :is(.brand,.skin-overview,.status,.skin-actions,.tools,.scene-home,.interior-caption,.interior-footnote){
   --glass-x:25%;--glass-y:10%;
   background:radial-gradient(ellipse at var(--glass-x) var(--glass-y),#ffffff66,transparent 65%),linear-gradient(135deg,#ffffff4a,#e7fcff14 48%,#ffffff30);
   border:1px solid #ffffff85;
   box-shadow:inset 0 1px 1px #ffffffed,inset 0 -1px 1px #ffffff55,0 8px 30px #17506818,0 2px 6px #16445d0a;
   -webkit-backdrop-filter:blur(16px) saturate(145%);backdrop-filter:blur(16px) saturate(145%);
 }
-#storybook-island .weather,#storybook-island .forecast,#storybook-island .tools{isolation:isolate}
-#storybook-island .weather:before,#storybook-island .forecast:before,#storybook-island .tools:before{
+#storybook-island .skin-overview,#storybook-island .skin-actions,#storybook-island .tools{isolation:isolate}
+#storybook-island .skin-overview:before,#storybook-island .skin-actions:before,#storybook-island .tools:before{
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
   background:linear-gradient(120deg,#ffffff85,transparent 25%,transparent 75%,#ffffff50);
   padding:1px;mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;
@@ -51,7 +57,7 @@
 }
 #storybook-island .scene-home:hover{background:#ffffffbe}
 #storybook-island .scene-home:focus-visible{outline:2px solid #202020;outline-offset:3px}
-#storybook-island .weather{top:100px;left:28px;width:232px;padding:24px;border-radius:28px;pointer-events:auto}
+#storybook-island .skin-overview{top:100px;left:28px;width:232px;padding:24px;border-radius:28px;pointer-events:auto}
 #storybook-island .eyebrow{font-size:11px;letter-spacing:2px;opacity:.7}
 #storybook-island .city{font-size:21px;margin-top:12px}
 #storybook-island .temperature{font-size:72px;line-height:1.13;letter-spacing:-4px;margin-top:2px}
@@ -60,7 +66,7 @@
 #storybook-island .metrics{margin-top:22px;padding-top:16px;border-top:1px solid #ffffff70;gap:25px;font-size:12px}
 #storybook-island .metrics strong{font-size:15px}
 #storybook-island .status{right:28px;top:28px;padding:10px 16px;border-radius:30px;font-size:12px;max-width:none;opacity:1}
-#storybook-island .forecast{bottom:26px;width:min(580px,calc(100% - 48px));padding:15px 14px;gap:8px;border-radius:25px;color:#193e4b;pointer-events:auto}
+#storybook-island .skin-actions{bottom:26px;width:min(580px,calc(100% - 48px));padding:15px 14px;gap:8px;border-radius:25px;color:#193e4b;pointer-events:auto}
 #storybook-island .day{font-size:12px;white-space:nowrap;flex:1;padding:2px 0}
 #storybook-island .day:first-child{background:#ffffff33;border-radius:15px}
 #storybook-island .symbol{font-size:23px;margin:5px 0;color:#315d6c}
@@ -69,21 +75,21 @@
 #storybook-island button:hover{background:#ffffff55}
 #storybook-island button:active{transform:scale(.94);background:#ffffff80}
 #storybook-island button[data-action="in"],#storybook-island button[data-action="out"]{font-size:22px;padding:3px 8px}
-@supports not (backdrop-filter:blur(1px)){#storybook-island :is(.brand,.weather,.status,.forecast,.tools,.scene-home,.interior-caption,.interior-footnote){background:#dff0f0e8}}
+@supports not (backdrop-filter:blur(1px)){#storybook-island :is(.brand,.skin-overview,.status,.skin-actions,.tools,.scene-home,.interior-caption,.interior-footnote){background:#dff0f0e8}}
 @media(max-width:700px){#storybook-island .status{display:none}}
 @media(max-width:600px){
   #storybook-island{min-height:600px}
   #storybook-island .brand{left:18px;top:18px;padding:9px 14px;font-size:11px}
   #storybook-island .scene-home{left:18px;top:18px}
-  #storybook-island .weather{top:78px;left:18px;right:18px;width:auto;height:145px;border-radius:24px;padding:17px 20px}
-  #storybook-island .weather .eyebrow{display:none}
+  #storybook-island .skin-overview{top:78px;left:18px;right:18px;width:auto;height:145px;border-radius:24px;padding:17px 20px}
+  #storybook-island .skin-overview .eyebrow{display:none}
   #storybook-island .city{font-size:18px;margin:0}
   #storybook-island .temperature{font-size:57px;margin-top:0}
   #storybook-island .description{left:124px;top:22px;font-size:15px;margin:0}
   #storybook-island .sub{left:124px;top:52px;font-size:11px;margin:0}
   #storybook-island .metrics{left:124px;top:78px;margin:0;padding:0;border:0;gap:20px;font-size:11px}
   #storybook-island .metrics strong{font-size:13px}
-  #storybook-island .forecast{bottom:18px;width:calc(100% - 36px);padding:11px 6px;gap:2px;border-radius:23px}
+  #storybook-island .skin-actions{bottom:18px;width:calc(100% - 36px);padding:11px 6px;gap:2px;border-radius:23px}
   #storybook-island .day{font-size:11px}
   #storybook-island .symbol{font-size:22px;margin:3px 0}
   #storybook-island .tools{right:18px;bottom:18px;padding:4px;gap:0;border-radius:22px}
@@ -172,8 +178,8 @@
 #storybook-island .district-dialog .apple-target{display:block;margin:10px auto;font-size:64px;min-width:110px;min-height:110px;background:#fff8;border-radius:24px}
 #storybook-island .district-dialog .apple-restart{background:#d2e6d9;padding:10px 18px;font-size:16px}
 #storybook-island [hidden]{display:none!important}
-@media(min-width:601px){#storybook-island .weather{width:182px;padding:18px;border-radius:24px}#storybook-island .temperature{font-size:58px}#storybook-island .metrics{gap:16px;margin-top:16px;padding-top:12px}#storybook-island .description{font-size:14px}#storybook-island .metrics strong{font-size:13px}#storybook-island .sub{font-size:11px}}
-@media(max-width:600px){#storybook-island .district-marker{font-size:11px;padding:5px 8px;min-height:32px}#storybook-island .weather{height:126px;padding:12px 18px}#storybook-island .description{top:17px}#storybook-island .sub{top:44px}#storybook-island .metrics{top:67px}#storybook-island .temperature{font-size:51px}}
+@media(min-width:601px){#storybook-island .skin-overview{width:182px;padding:18px;border-radius:24px}#storybook-island .temperature{font-size:58px}#storybook-island .metrics{gap:16px;margin-top:16px;padding-top:12px}#storybook-island .description{font-size:14px}#storybook-island .metrics strong{font-size:13px}#storybook-island .sub{font-size:11px}}
+@media(max-width:600px){#storybook-island .district-marker{font-size:11px;padding:5px 8px;min-height:32px}#storybook-island .skin-overview{height:126px;padding:12px 18px}#storybook-island .description{top:17px}#storybook-island .sub{top:44px}#storybook-island .metrics{top:67px}#storybook-island .temperature{font-size:51px}}
 
 #storybook-island .district-marker.arcade{color:#3f6f6a}
 #storybook-island .district-marker.care{color:#805739}
@@ -330,6 +336,10 @@
     & .clinic-trend .detect-trend-chart svg{max-height:290px}
   }
 }
+
+#storybook-island .clinic-guide-top {display:flex;align-items:center;justify-content:space-between}
+#storybook-island .clinic-guide-top .clinic-pro {color:#176252;font-size:14px;font-weight:600;text-decoration:none;border-bottom:1px solid #84baa5}
+#storybook-island .clinic-guide-top .clinic-pro:hover {color:#0c463b;border-color:currentColor}
 
 
 #storybook-island .clinic-interior{position:absolute;inset:0;z-index:8;background:radial-gradient(ellipse at 45% 34%,#fff7d9,#bbded3 75%,#91c4bf);overflow:hidden}
@@ -499,6 +509,7 @@ html:is([data-guard=locked],[data-guard=covered]) #storybook-island .view-strip 
   & a {color:var(--pine); text-underline-offset:3px; font-size:14px}
   & .care-tabs {display:flex; justify-content:center; gap:5%; position:sticky; top:0; z-index:2;
     background:#fffdf5; border-bottom:1px solid var(--line)}
+  & [data-pro-care] {align-self:center; white-space:nowrap; font-size:13px}
   & .care-tabs button {border-radius:0; border-bottom:3px solid transparent; padding:14px 12px 11px;
     font-size:16px; color:#63756d; justify-content:center; white-space:nowrap}
   & .care-tabs button[aria-pressed=true] {color:var(--pine); border-color:currentColor; font-weight:bold}
@@ -646,6 +657,31 @@ html:is([data-guard=locked],[data-guard=covered]) #storybook-island .view-strip 
   }
 }
 
+/* The dock stays usable when the personal summary is collapsed. */
+#storybook-island {
+  & .brand.scene-home { pointer-events:auto; letter-spacing:normal; color:#154942; background-color:#f3fff7a8 }
+  & .skin-overview, & .skin-actions { background-color:#ebfff697; color:#123f44 }
+  & .skin-overview { top:86px; max-height:calc(100svh - 234px); overflow:auto }
+  & .summary-toggle { position:absolute; top:22px; right:15px; width:32px; height:32px;
+    border-radius:50%; color:#164c48; background:#fff9; border:1px solid #fffd; font:20px/1 sans-serif }
+  & .summary-toggle:hover, & .skin-actions button:hover { background:#fffd }
+  & button.skin-enter { background:#176b5e; color:white; font-weight:600 }
+  & button.skin-enter:hover { background:#105349 }
+  & #isle-shortcuts:not([hidden]) { display:flex; flex:1; gap:4px; min-width:0 }
+  & .skin-actions .shortcuts-toggle { flex:0 0 34px; min-height:34px; display:flex; align-self:center; padding:0 }
+  & .skin-actions:has(.shortcuts-toggle[aria-expanded="false"]) { width:auto; padding:4px 9px }
+  & .shortcuts-toggle[aria-expanded="false"] svg { transform:rotate(180deg) }
+  &[data-climate="night"] .skin-overview .summary-toggle,
+  &[data-climate="night"] .skin-actions button:hover { background:#355b72 }
+  & .skin-overview:has(.summary-toggle[aria-expanded="false"]) .skin-overview-kicker { display:none }
+  & .skin-overview:has(.summary-toggle[aria-expanded="false"]) h1 { margin:0; font-size:17px }
+  & .skin-overview:has(.summary-toggle[aria-expanded="false"]) .summary-toggle { top:50%; transform:translateY(-50%) }
+  & .skin-actions button { color:#133f43; font-size:14px; font-weight:600 }
+  & .skin-actions small { font-weight:400; color:#325862; font-size:11px }
+  & :is(.skin-overview,.skin-actions) button:focus-visible { outline:3px solid #176b5e }
+  &[data-inside-clinic=true] > :is(.brand,.skin-overview,.skin-actions) {visibility:hidden}
+}
+
 
 #storybook-island .rest-chat{
   position:absolute;inset:18px 18px 18px auto;width:min(410px,96vw);z-index:60;
@@ -770,12 +806,12 @@ html:is([data-guard=locked],[data-guard=covered]) #storybook-island .view-strip 
 /* Keep the gangway visible above the shortcuts on shorter desktop screens. */
 @media(min-width:800px) and (max-height:980px){
   #storybook-island .skin-actions{bottom:15px;padding:7px 9px}
-  #storybook-island .skin-actions button{min-height:56px;display:grid;grid-template-columns:auto auto;column-gap:9px;row-gap:0;padding:6px 8px}
+  #storybook-island .skin-actions [data-skin-action]{min-height:56px;display:grid;grid-template-columns:auto auto;column-gap:9px;row-gap:0;padding:6px 8px}
   #storybook-island .skin-actions .skin-action-icon{grid-row:1/3}
 }
 @media(min-width:800px) and (max-height:760px){
   #storybook-island .skin-actions{bottom:10px;padding:5px 7px}
-  #storybook-island .skin-actions button{min-height:47px}
+  #storybook-island .skin-actions [data-skin-action]{min-height:47px}
 }
 
 @media(prefers-reduced-motion:no-preference){
@@ -790,88 +826,38 @@ html:is([data-guard=locked],[data-guard=covered]) #storybook-island .view-strip 
 #storybook-island .ticket-pass svg{width:50px;height:50px}
 #storybook-island .ticket-pass small{overflow-wrap:anywhere}
 
-
-/* Scene models retain their own lighting. Interface surfaces share the island glass. */
-#storybook-island {
-  --island-glass: linear-gradient(145deg, #ffffffd6, #ebebeb96);
-  --island-deep-glass: linear-gradient(145deg, #fffffff5, #eaeaeae8);
-  --island-glass-edge: #ffffffbe;
-  --island-glass-shadow: inset 0 1px #fffe, 0 8px 28px #24242425;
-  --island-glass-ink: #252525;
-}
-#storybook-island :is(.district-marker.harbor,.district-marker.office,.interior-spot),
-#storybook-island > button.view-enter,
-#storybook-island .view-strip {
-  background: var(--island-glass);
-  border-color: var(--island-glass-edge);
-  color: var(--island-glass-ink);
-  box-shadow: var(--island-glass-shadow);
-  backdrop-filter: blur(16px) saturate(125%);
-}
-#storybook-island :is(.district-marker.harbor,.district-marker.office,.interior-spot)::after {
-  background: #f5f5f5b3;
-  border-color: var(--island-glass-edge);
-}
-#storybook-island :is(button.view-enter,.interior-spot):hover,
-#storybook-island .view-strip button:is(:hover,[aria-pressed=true]) {
-  color: var(--island-glass-ink);
-  background: #ffffffe0;
-}
-#storybook-island .view-strip button { color: inherit; }
-#storybook-island :is(.interior-brand,.interior-exit,.interior-controls,.harbor-ticket,
-    .district-dialog.skin-form-mode,.district-dialog.hospital-mode,.rest-chat) {
-  color: var(--island-glass-ink);
-  background: var(--island-deep-glass);
-  border-color: var(--island-glass-edge);
-  box-shadow: var(--island-glass-shadow);
-  backdrop-filter: blur(18px) saturate(115%);
-}
-#storybook-island .harbor-ticket header,
-#storybook-island .care-cottage :is(.care-tabs,.care-welcome),
-#storybook-island :is(.clinic-header,.rest-chat-top) {
-  background: var(--island-glass);
-  color: var(--island-glass-ink);
-  border-color: #3332;
-}
-#storybook-island .harbor-ticket header :is(span,button,[data-port=close]),
-#storybook-island .harbor-ticket .sailing-route svg {
-  color: var(--island-glass-ink);
-}
-#storybook-island .harbor-ticket header::before { opacity: .12; }
-#storybook-island .ticket-content button:is([type=submit],[data-port=switch],[data-port=leave]),
-#storybook-island .care-cottage .skin-save {
-  background: #e4e4e4e8;
-  color: var(--island-glass-ink);
-  box-shadow: var(--island-glass-shadow);
-}
-#storybook-island dialog.district-dialog.mill-mode {
-  background: var(--island-deep-glass);
-  color: var(--island-glass-ink);
-  border-color: var(--island-glass-edge);
-  box-shadow: var(--island-glass-shadow);
-  backdrop-filter: blur(18px);
-  --green: #262626;
-  --brown: #393939;
-  --line: #35353524;
-}
-#storybook-island dialog.district-dialog.mill-mode :is(.mill-top,.mill-paper,nav,.district-close) {
-  background: var(--island-glass);
-  border-color: var(--line);
-}
-#storybook-island dialog.district-dialog.mill-mode :is(.mill-top h2,.mill-top span) {
-  font-family: inherit;
-  color: var(--island-glass-ink);
-}
-#storybook-island:is([data-viewing],[data-harbor],[data-inside-clinic=true]) > .scene-home {
-  visibility: hidden;
-  pointer-events: none;
-}
-
 </style>
 <div id="storybook-island" aria-label="SkinScope 三维小岛">
-<a class="scene-home" href="./"><img src="./assets/brand/skinscope-monochrome.svg" width="28" height="28" alt=""><span>返回 SkinScope</span></a>
+<a class="brand scene-home" data-switch-mode="professional" title="切换到专业模式" href="./"><img src="./assets/brand/skinscope-monochrome.svg" width="28" height="28" alt=""><span>专业模式 ↗</span></a>
+<aside class="skin-overview" aria-label="我的肌肤">
+  <div class="skin-overview-kicker">MY SKIN / 我的状态</div>
+  <h1>我的肌肤</h1>
+  <button type="button" class="summary-toggle" aria-controls="isle-summary" aria-expanded="true" aria-label="收起肌肤状态">−</button>
+  <div id="isle-summary">
+    <dl>
+      <div><dt>自述肤质</dt><dd data-skin-value="type">未填写</dd></div>
+      <div><dt>关注方向</dt><dd data-skin-value="concerns">待选择</dd></div>
+      <div><dt>最近观察</dt><dd data-skin-value="last">暂无检测记录</dd></div>
+    </dl>
+    <div class="skin-today"><span>今天的肌肤</span><strong data-skin-value="today">今天还没有记录</strong></div>
+    <button type="button" class="skin-enter" data-skin-action="observe">进入小岛医院</button>
+  </div>
+</aside>
 <div class="status" role="status">正在打开童话海岸…</div>
 <div class="tools"><button type="button" data-action="left" aria-label="向左旋转">左转</button><button type="button" data-action="right" aria-label="向右旋转">右转</button><button type="button" data-action="out" aria-label="缩小场景">−</button><button type="button" data-action="in" aria-label="放大场景">＋</button></div>
+
+<nav class="skin-actions" aria-label="肌肤服务">
+  <div id="isle-shortcuts">
+    <button type="button" data-skin-action="scan"><span class="skin-action-icon" aria-hidden="true">◎</span>皮肤检测<small>打开检测台</small></button>
+    <button type="button" data-skin-action="diary"><span class="skin-action-icon" aria-hidden="true">✎</span>护理日记<small data-skin-value="diary">—</small></button>
+    <button type="button" data-skin-action="profile"><span class="skin-action-icon" aria-hidden="true">▤</span>肌肤档案<small>查看检测变化</small></button>
+    <button type="button" data-skin-action="records"><span class="skin-action-icon" aria-hidden="true">◷</span>检测记录<small>回顾历史报告</small></button>
+  </div>
+  <button type="button" class="shortcuts-toggle" aria-expanded="true" aria-controls="isle-shortcuts" aria-label="收起快捷栏">
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 7 6 6 6-6"/></svg>
+  </button>
+</nav>
+
 </div>
 <script>/**
  * @license
@@ -1740,7 +1726,6 @@ function setupDistrictInteractions(){
       else status.textContent='请通过本机服务打开小岛并刷新，加载隐私守护灯塔。';
       return;
     }
-    if(marker.key==='studio'||marker.key==='arcade')window.dispatchEvent(new Event('lighthouse-yield'));
     if(marker.key==='studio'){window.location.assign('./studio/');return;}
     if(marker.key==='care'){openCareCottage();return;}
     if(marker.key==='office'){
@@ -1752,7 +1737,7 @@ function setupDistrictInteractions(){
   const params = new URLSearchParams(location.search);
   if (params.get('office') === '1' && !params.has('clinic') && !params.has('care')) {
     lastDistrictButton = root.querySelector('.district-marker.office');
-    lastDistrictButton.click();
+    window.openWindmill(districtDialog, islandWeather, harbor, params.get('section'));
   }
   if (params.get('game') === 'apple' && !params.has('office') && !params.has('care') && !params.has('clinic')) openAppleGame();
   const entry=params.get('clinic') || (params.get('scene') === 'clinic' ? 'room' : null);
@@ -2024,7 +2009,8 @@ function createClinicScanner(api,current,onSaved){
         <button type="button" data-shoot hidden>拍摄照片</button><button type="button" data-cancel hidden>取消</button>
       </div>
     </section><section class="clinic-controls">
-      <div class="clinic-guidance"><h3>拍摄准备</h3>
+      <div class="clinic-guidance"><div class="clinic-guide-top"><h3>拍摄准备</h3>
+        <a class="clinic-pro" href="./detect/?from=clinic" title="在专业检测页检查照片质量或使用辅助连拍">专业检测 ↗</a></div>
       <ul>${[['sun','光线均匀','面向光源，避免逆光和强阴影'],['face','正脸入镜','平视镜头，露出额头和双颊'],['clear','保留原貌','关闭美颜和滤镜，避免遮挡']].map(([icon,name,hint])=>
         `<li>${clinicIcon(icon)}<div><b>${name}</b><small>${hint}</small></div></li>`).join('')}</ul>
       <div class="clinic-features">${clinicMetrics.slice(1).map(([,name])=>`<span>${name}</span>`).join('')}</div></div>
@@ -2038,6 +2024,7 @@ function createClinicScanner(api,current,onSaved){
   const file=q('.clinic-file'),video=q('video'),preview=q('img'),photo=q('.clinic-photo'),error=q('.clinic-error');
   const start=q('.clinic-start'),report=q('.clinic-report'),progress=q('.clinic-progress');
   const upload=q('.clinic-file-button'),camera=q('[data-camera]'),shoot=q('[data-shoot]'),cancel=q('[data-cancel]');
+  let releaseCamera;
   let picture=null,url='',stream=null,run=0,dead=false,busy=false,timer=0,opening=false;
   function refresh(login){
     if(login){
@@ -2045,6 +2032,7 @@ function createClinicScanner(api,current,onSaved){
       if(!api.isLoggedIn())login(auth);
     }
     const capturing=opening||!!stream;
+    q('.clinic-pro').hidden=busy||capturing;
     preview.hidden=!picture||capturing;
     video.hidden=!stream;
     q('.clinic-placeholder').hidden=!!picture||!!stream;
@@ -2064,7 +2052,8 @@ function createClinicScanner(api,current,onSaved){
   function stopCamera(){
     if(!stream&&!opening)return;
     run++;opening=false;error.textContent='';stream?.getTracks().forEach(track=>track.stop());stream=null;
-    video.srcObject=null;refresh();
+    video.srcObject=null;
+    releaseCamera?.();releaseCamera=null;refresh();
   }
   async function select(blob){
     if(!blob||busy||dead)return;
@@ -2090,12 +2079,15 @@ function createClinicScanner(api,current,onSaved){
   photo.ondrop=e=>{e.preventDefault();photo.ondragleave();select(e.dataTransfer.files[0])};
   camera.onclick=async()=>{
     if(!navigator.mediaDevices?.getUserMedia){error.textContent='当前地址无法访问相机，请使用本机地址或上传照片。';return}
-    window.dispatchEvent(new Event('lighthouse-yield'));
     if(document.documentElement.dataset.guard==='locked')return;
     const seq=++run;opening=true;report.hidden=true;refresh();error.textContent='等待相机权限…';
     try{
+      releaseCamera=FaceCamera.claim('皮肤检测');
       const source=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:false});
       if(dead||seq!==run){source.getTracks().forEach(t=>t.stop());return}
+      source.getVideoTracks()[0].addEventListener('ended',()=>{
+        if(stream===source){stopCamera();error.textContent='摄像头已断开，请重新连接。'}
+      },{once:true});
       stream=source;video.srcObject=stream;error.textContent='';opening=false;refresh();
       await video.play();
     }catch{
@@ -2128,7 +2120,7 @@ function createClinicScanner(api,current,onSaved){
       report.hidden=false;
       report.innerHTML='<h3>检测完成</h3>'+clinicScores({...data,...data.metrics})+
         '<a class="clinic-primary detect-report-open">打开分析报告 →</a><button class="clinic-link">再测一次</button>';
-      report.querySelector('a').href=api.reportUrl(data.id,true);
+      report.querySelector('a').href=api.summaryUrl(data.id,'records');
       report.querySelector('button').onclick=()=>{report.hidden=true;refresh()};
       onSaved();
     }catch(err){if(!dead)error.textContent=api.friendly(err)}
@@ -2236,7 +2228,7 @@ function createClinicArchive(api,choose,valid,focus){
       check.dataset.compareId=String(r.id);
       check.onchange=()=>{pair=check.checked?[...pair,r.id]:pair.filter(id=>id!==r.id);selected()};
       fillPhoto(get('.archive-thumb'),r);
-      const report=get('[data-report-record]');report.href=api.reportUrl(r.id,true);
+      const report=get('[data-report-record]');report.href=api.summaryUrl(r.id,'records');
       report.dataset.reportRecord=String(r.id);
       get('[data-advice]').href=report.href+'#advice-title';
       get('.archive-delete').onclick=async e=>{
@@ -2286,7 +2278,7 @@ function createClinicArchive(api,choose,valid,focus){
         field.setAttribute('aria-label',i?'较新一次':'较早一次');
         for(const item of records)if(item!==chosen[1-i])field.add(new Option(stamp(item)+' · #'+item.id,item.id));
         field.value=String(r.id);
-        pick.querySelector('a').href=api.reportUrl(r.id,true);
+        pick.querySelector('a').href=api.summaryUrl(r.id,'records');
         fillPhoto(pick.firstElementChild,r);
         field.onchange=()=>{
           chosen[i]=records.find(item=>item.id===Number(field.value));
@@ -2319,8 +2311,7 @@ function clinicTrend(body,api,state){
   const reportUrl=id=>{
     const query=new URLSearchParams({record:id,from:'trend',days:panel.querySelector('[data-period]').value,
       metric:panel.querySelector('[data-trend-metric]').value,version:panel.querySelector('[data-trend-version]').value});
-    query.set('id',id);query.set('from','clinic-trend');query.delete('record');
-    return '/web/report/?'+query;
+    return '/web/analysis.html?'+query;
   };
   window.SkinIsland.trend.render(panel,{...api,reportUrl},()=>{},{clinic:true,state});
 }
@@ -2696,7 +2687,7 @@ function updateRoomPets(t){const time=t*.001;for(const [i,a] of staff.entries())
 }}
 
   const spots=[];function spot(text,x,y,z,action){const b=document.createElement('button');b.type='button';b.className='interior-spot';b.textContent=text;b.onclick=action;shell.appendChild(b);spots.push({b,p:new T.Vector3(x,y,z)})}
-  spot('皮肤检测台',-4.05,2.95,-1.25,()=>location.assign('./detect/?from=clinic'));
+  spot('皮肤检测台',-4.05,2.95,-1.25,()=>openHospital());
   spot('接待与检测记录',-.25,3.42,-.85,()=>{openHospital({initialTab:'records'});districtDialog.querySelector('.district-close').textContent='返回诊室'});
   // 休息区：镜头先转到休息区那一角（保留原来的移镜头），再把柯基医生侧栏叫出来。
   // 侧栏的 DOM/逻辑在 rest-chat.js 里（同一段 <script> 作用域，函数声明会提升），
@@ -3118,65 +3109,6 @@ function cottageGreeting(api) {
   return hello + '，' + (api.getUser()?.username || '岛民') + '。';
 }
 
-function careDay(date) {
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(v => String(v).padStart(2,'0')).join('-');
-}
-
-function careStart(days) {
-  const start = new Date();
-  start.setDate(start.getDate() - days + 1);
-  return careDay(start);
-}
-
-function entryDay(entry) {
-  return careDay(new Date(entry.created_at));
-}
-
-// Diary pagination is by id, newest first. Fetch through the whole boundary day.
-async function careEntriesThrough(data, api, active, firstDay) {
-  while (active() && data.next_before != null && entryDay(data.entries.at(-1)) >= firstDay) {
-    const page = await api.careOverview(50, data.next_before);
-    if (!active()) return;
-    data.entries.push(...page.entries);
-    data.next_before = page.next_before;
-  }
-}
-
-function careSummary(entries) {
-  const start = careStart(30);
-  const recent = entries.filter(entry => entryDay(entry) >= start);
-  if (!recent.length) return '最近还没有记录。写下今天的感受，慢慢积累自己的观察。';
-  const counts = new Map();
-  for (const entry of recent) {
-    for (const feeling of entry.feelings) counts.set(feeling, (counts.get(feeling) || 0) + 1);
-  }
-  const top = [...counts].sort((a,b) => b[1] - a[1]).slice(0, 3);
-  const days = new Set(recent.map(entryDay)).size;
-  return `你在 ${days} 天里写下了 ${recent.length} 篇日记。` +
-    (top.length ? '你记录的感受有' + top.map(([label,n]) => `「${label}」${n} 次`).join('、') + '。' : '');
-}
-
-// Only compare the latest assessment when it belongs to the backend's comparable series.
-function careDelta(record, points) {
-  if (points.length < 2 || points.at(-1).id !== record.id ||
-      !Number.isFinite(record.skin_score) || !Number.isFinite(points.at(-2).skin_score)) return '暂时没有可对比的同条件记录';
-  const previous = points.at(-2);
-  const diff = Number((record.skin_score - previous.skin_score).toFixed(1));
-  const date = previous.create_time.slice(5,10).replace('-', '/');
-  return `较 ${date} 同条件检测` + (diff ? ` ${diff > 0 ? '+' : ''}${diff.toFixed(1)} 分` : '持平');
-}
-
-async function careComparison(api, record, target, active, expired) {
-  try {
-    const report = await api.trend();
-    if (active()) target.textContent = careDelta(record, report.points);
-  } catch (error) {
-    if (!active()) return;
-    if (!api.isLoggedIn()) expired();
-    else target.textContent = api.friendly(error);
-  }
-}
-
 function careMemory(entry, api, active, compact = false) {
   const item = document.createElement('article');
   const exercise = /^面部操（.+） · \d+ 个动作/.test(entry.note);
@@ -3216,7 +3148,7 @@ function careMemory(entry, api, active, compact = false) {
       }).catch(() => { print.textContent = '图片暂不可用'; });
       if (linked && !compact) {
         const link = document.createElement('a');
-        link.href = api.reportUrl(id, 'care');
+        link.href = api.summaryUrl(id, 'care');
         link.textContent = '打开原报告';
         item.lastElementChild.append(link);
       }
@@ -3421,9 +3353,7 @@ function setupCareCalendar(body, data, api, active, status) {
   show(month);
 }
 
-const SKIN_TYPES = ['未填写', '不确定', '干性', '油性', '混合性', '中性'];
-const SKIN_CONCERNS = ['干燥紧绷', '出油', '泛红', '痘痘印记', '毛孔纹理'];
-const CARE_FEELINGS = ['无明显不适', '干燥', '紧绷', '出油', '泛红'];
+const {SKIN_TYPES, SKIN_CONCERNS, CARE_FEELINGS, careDay, entryDay, careStart, careEntriesThrough, careSummary, careDelta, careComparison, careWeek} = SkinCare;
 
 let careSnapshot = null;
 let careLoad = 0;
@@ -3482,6 +3412,7 @@ function openCareCottage(initialTab = 'home', sourceRecord = null) {
     <nav class="care-tabs" aria-label="肌肤护理功能">
       ${[['home','木屋日常'],['profile','肌肤档案'],['diary','护理日记'],['plan','本周护理计划']]
         .map(([id, title]) => `<button type="button" data-care-tab="${id}">${careIcon(id)}${title}</button>`).join('')}
+      <a data-pro-care></a>
     </nav>
     <p class="care-status" data-care-status role="status"></p>
     <div data-care-body></div>
@@ -3499,6 +3430,17 @@ function openCareCottage(initialTab = 'home', sourceRecord = null) {
     districtDialog.scrollTop = 0;
     shell.querySelector('[data-welcome]').textContent = cottageGreeting(api);
     const expired = () => { if (active()) choose(tab, '登录已过期，请重新登录。', compose); };
+    const link = shell.querySelector('[data-pro-care]');
+    const origin = new URLSearchParams(location.search).get('from');
+    const returning = (origin === 'records' && ['diary','plan'].includes(initialTab)) ||
+      (origin === 'account' && initialTab === 'profile');
+    const view = returning ? initialTab : tab;
+    link.hidden = view === 'home';
+    const target = new URLSearchParams({view});
+    if (!returning) target.set('from', {profile:'cottage-profile',diary:'care',plan:'plan'}[view] || 'island');
+    if (view === 'plan' && sourceRecord) target.set('record',sourceRecord);
+    link.href = (view === 'profile' ? './account/?' : './records/?') + target;
+    link.textContent = returning ? '← 返回专业版' : '专业版查看 ↗';
     const version = ++renderVersion;
     const active = () => isOpen() && version === renderVersion;
     for (const button of tabs) button.setAttribute('aria-pressed', String(button.dataset.careTab === tab));
@@ -3650,306 +3592,10 @@ function openCareCottage(initialTab = 'home', sourceRecord = null) {
   choose(initialTab);
 }
 
-function careWeek() {
-  const monday = new Date();
-  monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
-  return { key: careDay(monday), label: careWeekLabel(monday) };
-}
-
-function careWeekLabel(monday, showYear = false) {
-  const sunday = new Date(monday);
-  sunday.setDate(sunday.getDate() + 6);
-  const format = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric' });
-  const year = showYear ? monday.getFullYear() + '年' : '';
-  const endYear = sunday.getFullYear() !== monday.getFullYear() ? sunday.getFullYear() + '年' : '';
-  return year + format.format(monday) + ' 至 ' + endYear + format.format(sunday);
-}
-
-function renderCarePlan(body, status, api, active, sourceRecord, onExpired) {
-  const week = careWeek();
-  body.innerHTML = `<div class="care-plan">
-    <div data-plan-current>
-    <header class="care-plan-heading"><h3>本周护理计划</h3><p data-plan-period></p>
-      <button type="button" class="care-more" data-plan-history>查看往周</button>
-    </header>
-    <div class="care-plan-layout">
-      <section><h4 data-plan-count>本周事项</h4><progress aria-label="本周护理进度" max="1" value="0"></progress>
-        <div data-plan-items></div></section>
-      <details class="care-add" ${sourceRecord ? 'open' : ''}><summary>＋ 添加护理事项</summary>
-      <form class="care-plan-create">
-        <label class="skin-field" data-plan-source hidden>从本次报告选一条建议
-          <select name="suggestion"><option value="">自己填写</option></select>
-        </label>
-        <p class="skin-form-description" data-plan-source-note hidden></p>
-        <label class="skin-field">护理事项<textarea name="task" rows="3" maxlength="200" required
-          placeholder="例如：晚间护理后记录脸颊的感受"></textarea></label>
-        <button type="submit" class="skin-save" disabled>添加到本周</button>
-      </form></details>
-    </div>
-    </div>
-    <section class="care-plan-history" data-plan-past hidden>
-      <header class="care-plan-heading"><h3>往周护理计划</h3>
-        <button type="button" class="care-more" data-plan-back>返回本周</button>
-      </header>
-      <label class="skin-field" data-plan-week-field hidden>选择一周<select data-plan-past-week></select></label>
-      <div data-plan-history-items></div>
-    </section>
-  </div>`;
-  body.querySelector('[data-plan-period]').textContent = week.label;
-  const form = body.querySelector('.care-plan-create');
-  const taskInput = form.elements.task;
-  const suggestion = form.elements.suggestion;
-  const submit = form.querySelector('button');
-  const list = body.querySelector('[data-plan-items]');
-  const count = body.querySelector('[data-plan-count]');
-  const tasks = new Map();
-  let retry = null;
-
-  function reportError(error) {
-    if (!active()) return;
-    if (!api.isLoggedIn()) onExpired();
-    else status.textContent = api.friendly(error);
-  }
-
-  function updateCount() {
-    const done = [...tasks.values()].filter(task => task.completed).length;
-    count.textContent = tasks.size ? '本周事项 · ' + done + '/' + tasks.size + ' 已完成' : '本周事项';
-    const progress = body.querySelector('progress');
-    progress.hidden = !tasks.size;
-    progress.max = tasks.size || 1;
-    progress.value = done;
-    if (!tasks.size) list.textContent = '这周还没有护理事项。';
-  }
-
-  function addRow(task) {
-    if (tasks.has(task.id)) return;
-    if (!tasks.size) list.replaceChildren();
-    tasks.set(task.id, task);
-    const editor = document.createElement('form');
-    editor.className = 'care-plan-item';
-    editor.innerHTML = `<fieldset>
-      <label class="care-plan-check"><input type="checkbox" name="completed"><span></span></label>
-      <details><summary></summary><label class="skin-field">执行备注<input name="note" maxlength="300" placeholder="例如：已完成，感觉还好"></label>
-      <button class="care-more" type="submit">保存备注</button></details>
-    </fieldset>`;
-    const completed = editor.elements.completed;
-    const note = editor.elements.note;
-    completed.checked = task.completed;
-    const summary = editor.querySelector('summary');
-    note.value = task.note;
-    summary.textContent = task.note || '添加备注';
-    editor.querySelector('.care-plan-check span').textContent = task.text;
-    editor.classList.toggle('is-completed', task.completed);
-    if (task.assessment_id) {
-      const sourceLink = document.createElement('a');
-      sourceLink.textContent = '查看来源报告';
-      sourceLink.href = api.reportUrl(task.assessment_id, 'plan');
-      editor.append(sourceLink);
-    }
-    list.append(editor);
-
-    async function persist() {
-      const fields = editor.querySelector('fieldset');
-      fields.disabled = true;
-      try {
-        const updated = await api.updateCareTask(task.id, {completed: completed.checked, note: note.value.trim()});
-        if (!active()) return;
-        tasks.set(task.id, updated);
-        summary.textContent = updated.note || '添加备注';
-        editor.querySelector('details').open = false;
-        editor.classList.toggle('is-completed', updated.completed);
-        status.textContent = '护理事项已更新。';
-        updateCount();
-      } catch (error) {
-        completed.checked = tasks.get(task.id).completed;
-        reportError(error);
-      } finally {
-        fields.disabled = false;
-      }
-    }
-    completed.addEventListener('change', persist);
-    editor.addEventListener('submit', event => {
-      event.preventDefault();
-      persist();
-    });
-  }
-
-  setupPlanHistory(body, status, api, active, week.key, reportError, task => {
-    addRow(task);
-    updateCount();
-  });
-
-  status.textContent = '正在读取本周计划…';
-  api.weeklyCarePlan(week.key).then(plan => {
-    if (!active()) return;
-    plan.items.forEach(addRow);
-    updateCount();
-    submit.disabled = false;
-    status.textContent = '';
-  }).catch(reportError);
-
-  if (sourceRecord) {
-    const hint = body.querySelector('[data-plan-source-note]');
-    hint.hidden = false;
-    hint.textContent = '正在读取报告建议…';
-    api.assessment(sourceRecord).then(report => {
-      if (!active()) return;
-      const lines = (report.suggestion || '').slice(0, 3000).split(/\r?\n/)
-        .map(line => line.trim()).filter(line => line && !line.startsWith('#'))
-        .map(line => line.replace(/^(?:[-*•]\s+|\d+[.)、]\s*)/, '').replace(/\*\*/g, '').trim());
-      const options = [...new Set(lines.filter(Boolean))].slice(0, 8);
-      for (const [index, text] of options.entries()) {
-        const shortened = text.slice(0, 200);
-        const item = new Option(shortened, String(index + 1));
-        item.dataset.task = shortened;
-        suggestion.add(item);
-      }
-      body.querySelector('[data-plan-source]').hidden = !options.length;
-      hint.textContent = options.length ? '选中的建议会填入下方，可以先改成你愿意执行的事项。' : '这条报告暂无可选建议，可以自己填写事项。';
-    }).catch(error => {
-      if (active()) hint.textContent = api.friendly(error);
-    });
-    suggestion.addEventListener('change', () => {
-      if (suggestion.value) taskInput.value = suggestion.selectedOptions[0].dataset.task;
-    });
-  }
-
-  form.addEventListener('submit', async event => {
-    event.preventDefault();
-    const text = taskInput.value.trim();
-    if (!text) {
-      status.textContent = '请先填写护理事项。';
-      return;
-    }
-    const assessmentId = suggestion.value ? sourceRecord : null;
-    const key = JSON.stringify([text, assessmentId]);
-    if (retry?.key !== key) retry = {key, id: api.uuid()};
-    submit.disabled = true;
-    try {
-      const task = await api.addCareTask({week_start: week.key, text, request_id: retry.id, assessment_id: assessmentId});
-      if (!active()) return;
-      addRow(task);
-      updateCount();
-      form.reset();
-      form.closest('details').open = false;
-      retry = null;
-      status.textContent = '已添加到本周护理计划。';
-    } catch (error) {
-      reportError(error);
-    } finally {
-      submit.disabled = false;
-    }
-  });
-}
-
-function setupPlanHistory(body, status, api, active, currentWeek, reportError, onCopied) {
-  const current = body.querySelector('[data-plan-current]');
-  const past = body.querySelector('[data-plan-past]');
-  const show = body.querySelector('[data-plan-history]');
-  const back = body.querySelector('[data-plan-back]');
-  const weekSelect = body.querySelector('[data-plan-past-week]');
-  const field = body.querySelector('[data-plan-week-field]');
-  const list = body.querySelector('[data-plan-history-items]');
-  const copied = new Set();
-  let generation = 0;
-
-  function render(entries) {
-    list.replaceChildren();
-    if (!entries.length) list.textContent = '这一周没有护理事项。';
-    for (const task of entries) {
-      const item = document.createElement('article');
-      item.className = 'care-history-item';
-      const title = document.createElement('h4');
-      title.textContent = task.text;
-      const detail = document.createElement('p');
-      detail.textContent = (task.completed ? '已完成' : '未完成') + (task.note ? ' · ' + task.note : '');
-      const actions = document.createElement('div');
-      actions.className = 'care-history-actions';
-      if (task.assessment_id) {
-        const report = document.createElement('a');
-        report.textContent = '查看来源报告';
-        report.href = api.reportUrl(task.assessment_id, 'plan');
-        actions.append(report);
-      }
-      const copy = document.createElement('button');
-      copy.type = 'button';
-      copy.className = 'care-more';
-      copy.disabled = copied.has(task.id);
-      copy.textContent = copy.disabled ? '已复制到本周' : '复制到本周';
-      copy.addEventListener('click', async () => {
-        copy.disabled = true;
-        try {
-          const result = await api.copyCareTask(task.id, currentWeek);
-          if (!active()) return;
-          copied.add(task.id);
-          onCopied(result.task);
-          copy.textContent = '已复制到本周';
-          status.textContent = result.created ? '已复制到本周，往周的记录和备注已保留。' : '这项已在本周计划里。';
-        } catch (error) {
-          copy.disabled = false;
-          reportError(error);
-        }
-      });
-      actions.append(copy);
-      item.append(title, detail, actions);
-      list.append(item);
-    }
-  }
-
-  async function loadWeek() {
-    const request = ++generation;
-    list.textContent = '正在读取往周计划…';
-    status.textContent = '';
-    try {
-      const result = await api.weeklyCarePlan(weekSelect.value);
-      if (active() && request === generation) render(result.items);
-    } catch (error) {
-      if (active() && request === generation) {
-        list.textContent = '';
-        reportError(error);
-      }
-    }
-  }
-
-  show.addEventListener('click', async () => {
-    const request = ++generation;
-    current.hidden = true;
-    past.hidden = false;
-    back.focus();
-    field.hidden = true;
-    status.textContent = '';
-    list.textContent = '正在读取往周计划…';
-    try {
-      const result = await api.pastCareWeeks(currentWeek);
-      if (!active() || request !== generation) return;
-      if (!result.weeks.length) {
-        list.textContent = '还没有往周的护理计划。';
-        return;
-      }
-      weekSelect.replaceChildren(...result.weeks.map(week => new Option(careWeekLabel(new Date(week + 'T00:00:00'), true), week)));
-      field.hidden = false;
-      loadWeek();
-    } catch (error) {
-      if (active() && request === generation) {
-        list.textContent = '';
-        reportError(error);
-      }
-    }
-  });
-  back.addEventListener('click', () => {
-    generation++;
-    past.hidden = true;
-    current.hidden = false;
-    status.textContent = '';
-    show.focus();
-  });
-  weekSelect.addEventListener('change', loadWeek);
-}
-
 function renderCareArchive(body, api, active, onExpired) {
   const metrics = [['skin_score', '综合分'], ['acne_score', '痘痘'], ['pore_score', '毛孔'],
     ['redness_score', '泛红'], ['uniform_score', '均匀度']];
-  const reportApi = { ...api, reportUrl: id => api.reportUrl(id, 'care') };
+  const reportApi = { ...api, reportUrl: id => api.summaryUrl(id, 'care') };
   const latest = body.querySelector('[data-care-latest]');
   const timeline = body.querySelector('[data-care-timeline]');
   const more = body.querySelector('[data-more-reports]');
@@ -4041,17 +3687,8 @@ function renderDiary(body, status, data, api, active, save, saved, compose) {
       <fieldset class="skin-form-checks care-feelings"><legend>今天的感受</legend>
         ${CARE_FEELINGS.map(value => `<label><input type="checkbox" name="feeling" value="${value}">${careFeeling(value)}${value}</label>`).join('')}
       </fieldset>
-      <label class="skin-field">护理备注<textarea name="note" rows="3" maxlength="300" placeholder="例如，晚间护理后，两颊感觉怎么样？"></textarea></label>
-      <fieldset class="care-photo-picker">
-        <legend>日记图片</legend>
-        <div class="care-photo-tools"><button type="button" class="care-more" data-local-photo>${careIcon('photo')}从电脑选择</button>
-          <input type="file" name="photo" accept="image/jpeg,image/png" hidden>
-          <button class="care-more" data-pick-record type="button">${careIcon('profile')}从检测记录选图</button></div>
-        <p class="skin-session-note">每条日记可加一张图。本地图片支持 JPG、PNG，最大 8 MB。</p>
-        <label class="skin-field" data-record-select hidden>检测照片<select name="assessment"><option value="">选择一条记录</option></select></label>
-        <img class="care-diary-photo" data-photo-preview alt="选中的日记图片" hidden>
-        <button class="care-more" data-clear-photo type="button" hidden>取消图片</button>
-      </fieldset>
+      <label class="skin-field">护理备注<textarea name="note" rows="3" maxlength="500" placeholder="例如，晚间护理后，两颊感觉怎么样？"></textarea></label>
+      <div data-photo-controls></div>
       <button class="skin-save" type="submit">保存日记</button>
     </form>
     <section class="skin-diary-list" aria-label="历史日记">
@@ -4070,105 +3707,33 @@ function renderDiary(body, status, data, api, active, save, saved, compose) {
   write.onclick = () => setOpen(form.hidden);
   setOpen(compose);
   setupCareCalendar(body, data, api, active, status);
-  let draft = null;
-  const photo = form.elements.photo;
-  form.querySelector('[data-local-photo]').onclick = () => photo.click();
-  const assessment = form.elements.assessment;
-  const preview = form.querySelector('[data-photo-preview]');
-  const picker = form.querySelector('[data-pick-record]');
-  const clear = form.querySelector('[data-clear-photo]');
-  let reportPage = 0;
-  let selection = 0;
-
-  function resetPreview() {
-    preview.hidden = true;
-    preview.removeAttribute('src');
-    clear.hidden = !photo.files.length && !assessment.value;
-    return ++selection;
-  }
-
-  picker.addEventListener('click', async () => {
-    picker.disabled = true;
-    try {
-      const records = await api.history(reportPage + 1, 20);
-      if (!active()) return;
-      for (const record of records.items.filter(item => item.image_path)) {
-        assessment.add(new Option(record.create_time + ' · 记录 #' + record.id, record.id));
-      }
-      reportPage = records.page;
-      const hasMore = reportPage * records.size < records.total;
-      picker.textContent = '查看更多检测照片';
-      picker.hidden = !hasMore;
-      form.querySelector('[data-record-select]').hidden = assessment.options.length < 2;
-      if (assessment.options.length < 2 && !hasMore) status.textContent = '你的检测记录中暂无照片。';
-    } catch (error) {
-      if (active()) status.textContent = api.friendly(error);
-    } finally {
-      picker.disabled = false;
-    }
-  });
-  photo.addEventListener('change', () => {
-    if (!photo.files.length) return;
-    assessment.value = '';
-    const current = resetPreview();
-    const file = photo.files[0];
-    if (file.size > 8 * 1024 * 1024) {
-      photo.value = '';
-      resetPreview();
-      status.textContent = '请选择 8 MB 以内的图片。';
-      return;
-    }
-    status.textContent = '';
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (!active() || current !== selection) return;
-      preview.src = reader.result;
-      preview.hidden = false;
-    };
-    reader.readAsDataURL(file);
-  });
-  assessment.addEventListener('change', async () => {
-    photo.value = '';
-    const current = resetPreview();
-    if (!assessment.value) return;
-    try {
-      const image = await api.imageUrl(assessment.value);
-      if (!active() || current !== selection) return;
-      preview.src = image;
-      preview.hidden = false;
-      status.textContent = '';
-    } catch {
-      if (!active() || current !== selection) return;
-      assessment.value = '';
-      resetPreview();
-      status.textContent = '这条检测记录的照片不可用，请换一张。';
-    }
-  });
-  clear.addEventListener('click', () => {
-    photo.value = '';
-    assessment.value = '';
-    resetPreview();
-  });
-
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    const feelings = [...form.querySelectorAll('[name="feeling"]:checked')].map(input => input.value);
-    const note = form.elements.note.value.trim();
-    const file = photo.files[0];
-    const assessmentId = assessment.value ? Number(assessment.value) : null;
-    if (!feelings.length && !note && !file && !assessmentId) {
-      status.textContent = '请选择感受、填写备注或添加图片。';
-      return;
-    }
-    const key = JSON.stringify([feelings, note, selection]);
-    if (draft?.key !== key) draft = {key, requestId: api.uuid()};
-    save(form.querySelector('[type=submit]'),
-      () => api.addCottageEntry({feelings, note, assessment_id: assessmentId, request_id: draft.requestId}, file), saved);
-  });
+  setupDiaryEditor(form, status, api, active, save, saved, careIcon);
 }
 
 function setupSkinHome() {
+  function bindPanel(selector, label, key) {
+    const toggle = root.querySelector(selector);
+    const panel = root.querySelector('#' + toggle.getAttribute('aria-controls'));
+    function expand(open) {
+      panel.hidden = !open;
+      const action = (open ? '收起' : '展开') + label;
+      toggle.title = action;
+      toggle.setAttribute('aria-label', action);
+      toggle.setAttribute('aria-expanded', String(open));
+      if (selector === '.summary-toggle') toggle.textContent = open ? '−' : '+';
+    }
+    let open = true;
+    try { open = localStorage.getItem(key) !== 'collapsed'; } catch {}
+    expand(open);
+    toggle.onclick = () => {
+      expand(panel.hidden);
+      try { localStorage.setItem(key, panel.hidden ? 'collapsed' : 'expanded'); } catch {}
+    };
+  }
+  bindPanel('.summary-toggle', '肌肤状态', 'faceapp.summary');
+  bindPanel('.shortcuts-toggle', '快捷栏', 'faceapp.shortcuts');
   const shortcuts = [
+    ['scan', () => { openClinicInterior(); openHospital(); }],
     ['profile', () => openCareCottage('profile')],
     ['diary', () => openCareCottage('diary')],
     ['observe', openClinicInterior],
@@ -4430,7 +3995,7 @@ async function openRestChat(focusRecord=null){
     log.innerHTML=`<article class="rest-report"><div><b>${focusRecord?'正在解读':'最近一次检测'}</b><time></time></div>
       ${clinicScores(latest)}<a>查看完整报告 →</a></article>`;
     q('time').textContent=String(latest.create_time||'').slice(0,16);
-    q('a').href=api.reportUrl(latest.id,true);
+    q('a').href=api.summaryUrl(latest.id,'rest');
     bubble('doctor',focusRecord?'这次我们只看你选中的这份报告。想先了解哪一项？':
       '欢迎回来！我看到了你最近的 '+items.length+' 份报告。想先聊聊哪一项？');
     form.hidden=false;
@@ -4699,7 +4264,17 @@ async function openRestChat(focusRecord=null){
   }
 
   function assessment(recordId) {
-    return request('/api/assessments/' + encodeURIComponent(recordId)).then(function (r) { return r.data; });
+    return request('/api/assessments/' + encodeURIComponent(recordId)).then(function (r) {
+      // 早期报告可能只有图层尺寸，没有可渲染的测量结果。两种报告都保留可用的基础信息。
+      const visuals = r.data.visuals;
+      const native = visuals?.native;
+      if (native && (!native.regions?.all || !native.quality?.texture ||
+          !Array.isArray(native.image_size) || native.image_size.length !== 2 ||
+          typeof native.acne?.method !== 'string')) {
+        delete visuals.native;
+      }
+      return r.data;
+    });
   }
 
   /** 解析一个 SSE 事件块 → {event, data}；心跳注释行（`: ping`）返回 null。 */
@@ -4812,6 +4387,12 @@ async function openRestChat(focusRecord=null){
       body: JSON.stringify({ message: message || '', history: history || [], focus_record: opts.focusRecord || undefined })
     });
     return readSse(response, opts, 'CHAT_INCOMPLETE', '回答中断了，请再问一次。');
+  }
+
+  function summaryUrl(recordId, source) {
+    const query = new URLSearchParams({record: recordId});
+    if (source) query.set('from', source);
+    return '/web/analysis.html?' + query;
   }
 
   function reportUrl(recordId, source) {
@@ -4987,6 +4568,7 @@ async function openRestChat(focusRecord=null){
     }).then(r => r.data),
 
     reportUrl: reportUrl,
+    summaryUrl: summaryUrl,
     removeAssessment: function (id) { return request('/api/assessments/' + encodeURIComponent(id), { method: 'DELETE' }); },
     compare: function (first, second) { return request('/api/assessments/compare?' + new URLSearchParams({
       first: first, second: second
@@ -5612,7 +5194,13 @@ function createHarbor(){
       guestArrival=false;away=true;
       ticket(cause==='switch'?'switch':'login');
     }else{
-      if((cause==='intro'||cause==='replay')&&!api.isLoggedIn())guestArrival=true;
+      if((cause==='intro'||cause==='replay')&&!api.isLoggedIn()){
+        guestArrival=true;
+        if(cause==='intro'){
+          ticket('login');
+          return;
+        }
+      }
       home();
       if(reveal){
         root.classList.add('port-arrived');
@@ -5712,17 +5300,17 @@ function createHarbor(){
       if(tap?.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=5&&scene.hit(e))marker.click();
       tap=null;
     });
+    // Consume the entry-page request once. Refresh, history and scene links go straight to the island.
+    const url=new URL(location.href);
+    const params=url.searchParams;
+    if(params.get('arrival')!=='boat')return;
+    params.delete('arrival');
+    history.replaceState(history.state,'',url);
     const nav=performance.getEntriesByType('navigation')[0];
-    const params=new URLSearchParams(location.search);
-    if(document.documentElement.dataset.guard||document.referrer.startsWith(location.origin+'/web/')||
-       ['care','clinic','office','guard'].some(k=>params.has(k))||districtDialog.open||
-       root.dataset.insideClinic==='true'||nav?.type==='reload'||nav?.type==='back_forward')return;
-    try{
-      const key='faceapp.harbor.seen.v1';
-      if(sessionStorage.getItem(key))return;
-      sessionStorage.setItem(key,'1');
-    }catch{ /* Navigation checks still work when storage is unavailable. */ }
-    if(allowed())sail('intro');
+    if(document.documentElement.dataset.guard||districtDialog.open||root.dataset.insideClinic==='true'||
+       ['care','clinic','office','guard','game','scene','feature','open'].some(k=>params.has(k))||
+       nav?.type==='reload'||nav?.type==='back_forward')return;
+    sail('intro');
   }
   return {start,frame,ticket,depart};
 }
@@ -5732,7 +5320,7 @@ let yaw=.1,pitch=.79,distance=27.45;const saved=window.openai?.widgetState?.priv
 function view(){const narrow=root.clientWidth<600,target=new T.Vector3(narrow?0:-.9,narrow?1.5:.78,1.63).lerp(new T.Vector3(0,1.1,.72),panorama?.mix||0),d=distance*(narrow?Math.max(1.25,560/root.clientWidth):1);camera.position.set(target.x+Math.sin(yaw)*Math.cos(pitch)*d,target.y+Math.sin(pitch)*d,target.z+Math.cos(yaw)*Math.cos(pitch)*d);camera.lookAt(target)}function draw(){view();harbor.frame();updateDistrictLabels();renderer.render(scene,camera)}function resize(){const w=root.clientWidth,h=root.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w<600?48:36;camera.updateProjectionMatrix();draw()}new ResizeObserver(resize).observe(root);resize();
 const save=()=>{if(panorama?.transient)return;try{window.openai?.setWidgetState?.({modelContent:{preview:'三维小岛'},privateContent:{yaw,pitch,distance,cameraFrameVersion:3}})?.catch(()=>{})}catch{}};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));const pointers=new Map();let previous=null;const canvas=renderer.domElement;canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});previous=null});canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const old=pointers.get(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){yaw-=(e.clientX-old.x)*.006;pitch=clamp(pitch+(e.clientY-old.y)*.004,.35,1.3)}else{const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(previous&&d>0)distance=clamp(distance*previous/d,12,35);previous=d}draw()});const end=e=>{pointers.delete(e.pointerId);previous=null;save()};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);let wheelTimer;canvas.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance*Math.exp(e.deltaY*.001),12,35);draw();clearTimeout(wheelTimer);wheelTimer=setTimeout(save,200)},{passive:false});root.querySelectorAll('.tools [data-action]').forEach(b=>b.onclick=()=>{if(b.dataset.action==='left')yaw-=.25;else if(b.dataset.action==='right')yaw+=.25;else distance=clamp(distance*(b.dataset.action==='in'?.85:1.18),12,35);draw();save()});window.addEventListener('openai:set_globals',e=>{const s=e.detail?.globals?.widgetState?.privateContent;if(!s)return;if(Number.isFinite(s.yaw))yaw=s.yaw;if(Number.isFinite(s.pitch))pitch=clamp(s.pitch,.35,1.3);if(Number.isFinite(s.distance))distance=clamp(s.distance,12,35);draw()});
-status.textContent='';status.hidden=true;root.querySelectorAll('.weather,.forecast,.tools').forEach(panel=>panel.addEventListener('pointermove',e=>{const r=panel.getBoundingClientRect();panel.style.setProperty('--glass-x',((e.clientX-r.left)/r.width*100)+'%');panel.style.setProperty('--glass-y',((e.clientY-r.top)/r.height*100)+'%')}));
+status.textContent='';status.hidden=true;root.querySelectorAll('.skin-overview,.skin-actions,.tools').forEach(panel=>panel.addEventListener('pointermove',e=>{const r=panel.getBoundingClientRect();panel.style.setProperty('--glass-x',((e.clientX-r.left)/r.width*100)+'%');panel.style.setProperty('--glass-y',((e.clientY-r.top)/r.height*100)+'%')}));
 
 let frame=0,lastPaint=0,startTime=null,elapsed=0;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;

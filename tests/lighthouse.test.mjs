@@ -1,4 +1,6 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import { defaults, idle, sample, ignore } from '../web/lighthouse/state.mjs';
 
@@ -61,4 +63,43 @@ test('sensitivity, individual controls and preserving blur on risk changes', () 
   assert.equal(step(31), 'blur');
   step(32,2);
   assert.equal(step(34,2), 'blur');
+});
+
+function cameraFixture() {
+  const window = new EventTarget();
+  const dataset = {};
+  const document = {documentElement:{dataset}, getElementById:() => null};
+  const source = readFileSync(new URL('../web/lighthouse/priority.js', import.meta.url),'utf8');
+  const camera = vm.runInNewContext(source + '\nFaceCamera', {window,document,Event});
+  return {camera, window, dataset};
+}
+
+test('foreground ownership changes synchronously and stale releases cannot resume the guard', () => {
+  const {camera, window} = cameraFixture();
+  const changes = [];
+  window.addEventListener('faceapp-camera-change', () => changes.push(camera.local));
+  const first = camera.claim('检测');
+  assert.deepEqual(changes, ['检测']);
+  const second = camera.claim('动画');
+  first();
+  first();
+  assert.equal(camera.local, '动画');
+  second();
+  assert.equal(camera.local, '');
+  assert.deepEqual(changes, ['检测','检测','动画','']);
+});
+
+test('foreground requests cannot remove a mask or reacquire on a departing page', () => {
+  const {camera, window, dataset} = cameraFixture();
+  for (const level of ['locked','blur','covered']) {
+    dataset.guard = level;
+    assert.throws(() => camera.claim('检测'));
+    assert.equal(dataset.guard,level);
+  }
+  delete dataset.guard;
+  const release = camera.claim('游戏');
+  window.dispatchEvent(new Event('pagehide'));
+  release();
+  assert.equal(camera.local,'');
+  assert.throws(() => camera.claim('游戏'));
 });

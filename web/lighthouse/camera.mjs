@@ -16,10 +16,16 @@ export async function watchFaces(signal, onCount, onFailure) {
     detector = null;
   }
   signal.addEventListener('abort', cleanup, { once: true });
+  // Permission prompts can remain unanswered indefinitely. In particular, do not
+  // leave an already covered page waiting forever when a browser asks again.
+  watchdog = setTimeout(() => {
+    if (!signal.aborted) onFailure('等待摄像头授权超时，请确认权限后重试。');
+  }, 30000);
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 },
       frameRate: { ideal: 8, max: 15 } }
   });
+  clearTimeout(watchdog);
   if (signal.aborted) {
     stream.getTracks().forEach(track => track.stop());
     return;

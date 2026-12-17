@@ -1,8 +1,12 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
 <head>
-  <script src="../office/preferences.js"></script>
   <meta charset="utf-8">
+  <script src="../lighthouse/gate.js"></script>
+  <script src="../lighthouse/priority.js"></script>
+  <link rel="stylesheet" href="../lighthouse/guard.css">
+  <script src="../office/preferences.js"></script>
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#dedede">
   <title>岛民动画工作室 · SkinScope</title>
@@ -10,8 +14,10 @@
   <script src="../platform/theme.js?v=20261216-light"></script>
   <link rel="stylesheet" href="./studio.css?v=20261216-light">
   <script type="module" src="./studio.js"></script>
+  <script defer src="../detect/api.js"></script>
+  <script type="module" src="../lighthouse/guard.mjs"></script>
 </head>
-<body>
+<body data-camera-workspace>
   <header class="topbar">
     <a class="back-link" href="../island.html"><span aria-hidden="true">←</span> 返回小岛</a>
     <a class="island-name" href="../" aria-label="返回 SkinScope 首页"><img src="../assets/brand/skinscope-monochrome.svg" width="27" height="27" alt=""> SkinScope</a>

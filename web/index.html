@@ -1,16 +1,23 @@
 <!doctype html>
 <html lang="zh-CN" data-theme="light">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <script src="./lighthouse/gate.js"></script>
+  <script src="./lighthouse/priority.js"></script>
+  <link rel="stylesheet" href="./lighthouse/guard.css">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#dedede">
   <title>SkinScope · 肌肤影像检测与记录</title>
   <script src="./platform/theme.js?v=20261216-light"></script>
   <link rel="stylesheet" href="./platform/platform.css?v=20261216-glass">
   <link rel="stylesheet" href="./platform/landing.css?v=20261216-glass">
   <script defer src="./detect/api.js?v=20261216-upstream"></script>
+  <script defer src="./shared/mode.js"></script>
+  <script defer src="./shared/care.js"></script>
   <script defer src="./platform/platform.js?v=20261216-upstream"></script>
   <script defer src="./platform/series.js?v=20261215-2"></script>
   <script defer src="./platform/landing.js?v=20261216-entry"></script>
+  <script type="module" src="./lighthouse/guard.mjs"></script>
 </head>
 <body data-page="home">
   <header data-platform-header></header>
@@ -59,6 +66,9 @@
       <div class="home-routine">
         <a class="home-routine-entry" href="./records/?view=diary">
           <span><strong>护理日记</strong><small id="home-diary">记录今天的肌肤感受</small></span><span aria-hidden="true">↗</span>
+        </a>
+        <a class="home-routine-entry" href="./records/?view=plan">
+          <span><strong>本周护理计划</strong><small id="home-plan">安排本周护理事项</small></span><span aria-hidden="true">↗</span>
         </a>
         <a class="home-routine-entry" href="./account/?view=profile">
           <span><strong>肌肤档案</strong><small id="home-profile">管理肤质和关注方向</small></span><span aria-hidden="true">↗</span>

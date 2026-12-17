@@ -279,3 +279,15 @@ input[type=checkbox]:checked::before { content: ""; width: 7px; height: 4px; bor
 }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { transition: none !important; animation: none !important; } }
 @media print { body { padding: 0; background: white; } .site-header,.site-footer,.no-print { display: none !important; } .page-shell { width: 100%; margin: 0; } }
+
+.island-switch img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; }
+@media (min-width: 681px) {
+  .island-switch { margin-top: 12px; background: var(--material-well); overflow: hidden; }
+  body:not(.nav-collapsed) .island-switch {
+    flex-direction: column; align-items: stretch; gap: 0; padding: 0;
+    border-color: var(--surface-edge); box-shadow: var(--well-shadow); color: var(--nav-active-ink);
+  }
+  body:not(.nav-collapsed) .island-switch img { width: 100%; height: 68px; border-radius: 0; }
+  .island-switch span { padding: 8px 12px; font-weight: 620; }
+  .island-switch:hover { box-shadow: var(--nav-active-shadow); }
+}

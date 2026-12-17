@@ -1,6 +1,6 @@
 import { defaults, idle, sample, ignore, delays } from './state.mjs';
 import { watchFaces } from './camera.mjs';
-import { el, showLock, showSettings, showStatus, toast } from './view.mjs';
+import { el, showLock, showSettings, showStatus, toast, professional } from './view.mjs';
 
 const api = window.SkinIsland?.detectApi;
 const key = 'faceapp.guard';
@@ -8,8 +8,9 @@ const page = document.documentElement;
 const account = () => api?.isLoggedIn() ? api.getUser()?.id : null;
 const panel = el('panel');
 const warning = el('warning');
+const monitoring = professional ? '保护中' : '守护中';
 const statusText = {
-  idle: '守护中', observe: '守护中', notice: '多人入镜', warn: '多人入镜',
+  idle: monitoring, observe: monitoring, notice: '多人入镜', warn: '多人入镜',
   ignored: '已允许多人', blur: '内容已模糊', locked: '页面已锁定'
 };
 const light = { idle:'#fff3ad', observe:'#ffe378', notice:'#ffcc4d', warn:'#ff863e',
@@ -47,8 +48,10 @@ function paint() {
   const { state, enabled, message, events } = session;
   const active = started != null;
   const starting = !!controller && !active;
+  const busy = !!FaceCamera.local || FaceCamera.remote;
   const status = state.level === 'locked' ? statusText.locked :
-    starting ? '正在开启' : active ? statusText[state.level] : message ? '守护已暂停' : '未开启';
+    enabled && busy ? (FaceCamera.local || '其他标签页') + ' · 已暂停' :
+    starting ? '正在开启' : active ? statusText[state.level] : message ? '已暂停' : '未开启';
   const color = active || state.level === 'locked' ? light[state.level] : null;
   if (previousLight !== color) {
     previousLight = color;
@@ -57,7 +60,7 @@ function paint() {
   const signal = !enabled ? '#8da2a5' :
     ['idle','observe','ignored'].includes(state.level) && active ? '#48ba98' : color || '#efaf49';
   showStatus(status, signal, lastCount, Math.floor(observedTime()/1000),
-    events, active, starting);
+    events, active, starting, enabled, busy);
 }
 
 function release() {
@@ -119,12 +122,13 @@ function frame(count) {
       api?.officeEvent?.(away ? 'guard_away' : 'guard_' + state.level);
     }
     if (newLevel && (state.level === 'notice' || (state.level === 'blur' && away))) session.events++;
-    if (newLevel && state.level === 'notice') toast('灯塔提醒 · 检测到多人入镜，请留意个人隐私。');
+    if (newLevel && state.level === 'notice') toast((professional ? '隐私提醒' : '灯塔提醒') + ' · 检测到多人入镜，请留意个人隐私。');
     if (state.level === 'warn' && !warning.open) {
       panel.close();
       warning.showModal();
     }
     if (state.level === 'blur') {
+      panel.close();
       page.dataset.guard = 'blur';
       toast((away ? '未检测到人脸' : '多人入镜') + '，已模糊敏感内容。');
     } else delete page.dataset.guard;
@@ -141,11 +145,13 @@ function frame(count) {
   paint();
 }
 function start() {
-  if (controller || document.hidden || leaving || session.state.level === 'locked') return;
+  if (controller || document.hidden || leaving || FaceCamera.leaving || FaceCamera.local ||
+      FaceCamera.remote || session.state.level === 'locked') return;
   session.message = el('message').textContent = '';
   session.enabled = true;
   if (!persist()) {
     session.enabled = false;
+    if (page.dataset.guard === 'covered') lock('无法恢复保护，请检查标签页存储设置');
     return;
   }
   controller = new AbortController();
@@ -168,8 +174,7 @@ function resume() {
   el('message').textContent = session.message;
   if (session.state.level === 'locked') return lock(session.state.text);
   if (session.enabled) {
-    page.dataset.guard = 'covered';
-    start();
+    coordinateCamera();
   } else {
     delete page.dataset.guard;
     paint();
@@ -185,7 +190,7 @@ el('ignore').onclick = () => allow(false);
 el('allow').onclick = () => allow(true);
 el('protect').onclick = el('now').onclick = () => lock('已手动开启隐私保护');
 el('toggle').onclick = () => {
-  if (controller) pause('守护已暂停，摄像头已释放。');
+  if (session.enabled) pause('已手动暂停，保护不会自动恢复。');
   else start();
 };
 el('unlock').onsubmit = async event => {
@@ -213,16 +218,16 @@ el('unlock').onsubmit = async event => {
     submit.disabled = false;
   }
 };
-function exitToIsland() {
+function exitToHome() {
   leaving = true;
   release();
   sessionStorage.removeItem(key);
-  location.replace('/web/island.html');
+  location.replace(professional ? '/web/' : '/web/island.html');
 }
 el('logout').onclick = () => {
   leaving = true;
   api.logout();
-  exitToIsland();
+  exitToHome();
 };
 
 async function syncSettings(values) {
@@ -233,7 +238,8 @@ async function syncSettings(values) {
   controls.disabled = el('toggle').disabled = true;
   try {
     const received = values ? await api.saveLighthouseSettings(values) : await api.lighthouseSettings();
-    if (current !== session) return;
+    if (current !== session || leaving) return;
+    if (!Object.hasOwn(delays,received?.sensitivity)) throw new Error('设置格式不正确');
     current.settings = received;
     persist();
   } catch (error) {
@@ -241,7 +247,8 @@ async function syncSettings(values) {
   } finally {
     if (loading === current) {
       loading = null;
-      controls.disabled = el('toggle').disabled = false;
+      controls.disabled = false;
+      paint();
       showSettings(session.settings, session.owner != null);
     }
   }
@@ -266,12 +273,16 @@ for (const button of panel.querySelectorAll('[data-mode]')) {
 }
 el('settings').onchange = event => change({ [event.target.name]: event.target.checked });
 new MutationObserver(() => {
+  if (panel.open && session.state.level === 'blur') { lock('敏感内容已被遮挡'); return; }
   if (panel.open && !session.enabled) syncSettings();
 }).observe(panel, {attributes:true, attributeFilter:['open']});
 
 window.addEventListener('faceapp-session-change', () => {
   if (leaving || account() === session.owner) return;
-  if (session.state.level === 'locked') return exitToIsland();
+  // Discard a previous owner's in-flight settings request.
+  loading = null;
+  el('settings').disabled = false;
+  if (session.state.level === 'locked') return exitToHome();
   if (session.owner == null && account() != null && session.enabled) {
     // A guest can sign in inside the clinic without losing the active guard.
     session.owner = account();
@@ -289,30 +300,32 @@ window.addEventListener('faceapp-session-change', () => {
   if (panel.open) syncSettings();
 });
 
-function yieldCamera() {
-  if (session.enabled && session.state.level !== 'locked') {
-    if (session.state.level === 'blur' || session.state.level === 'warn') {
-      session.enabled = false;
-      session.message = '摄像头已让给其他功能，守护已暂停。';
-      lock('摄像头已暂停，已遮住当前页面');
-      return;
+// Suspension is temporary. A user pause, in contrast, clears session.enabled.
+// Persist only guard state: foreground ownership belongs to the current document.
+function coordinateCamera() {
+  if (leaving || FaceCamera.leaving || session.state.level === 'locked') return;
+  if (!session.enabled) { paint(); return; }
+  if (FaceCamera.local || FaceCamera.remote || document.hidden) {
+    release();
+    if (FaceCamera.local && !document.hidden) {
+      delete page.dataset.guard;
+      el('message').textContent = FaceCamera.local + '正在使用摄像头，结束后自动恢复保护。';
+    } else {
+      page.dataset.guard = 'covered';
+      page.dataset.guardHint = FaceCamera.remote ? '其他标签页正在使用摄像头，释放后将自动恢复保护。' : '页面已遮挡';
     }
-    pause('摄像头已让给其他功能。使用完毕后，点击「恢复守护」继续。');
+    persist();
+    paint();
+    return;
+  }
+  if (!controller) {
+    page.dataset.guard = 'covered';
+    page.dataset.guardHint = '正在恢复隐私保护…';
+    start();
   }
 }
-window.addEventListener('lighthouse-yield', yieldCamera);
-if ('BroadcastChannel' in window) {
-  const priority = new BroadcastChannel('faceapp.camera.priority');
-  priority.onmessage = yieldCamera;
-}
-document.addEventListener('visibilitychange', () => {
-  if (!session.enabled || leaving || session.state.level === 'locked') return;
-  if (document.hidden) {
-    page.dataset.guard = 'covered';
-    release();
-    persist();
-  } else start();
-});
+window.addEventListener('faceapp-camera-change', coordinateCamera);
+document.addEventListener('visibilitychange', coordinateCamera);
 window.addEventListener('pagehide', () => {
   if (leaving) return;
   leaving = true;
@@ -332,4 +345,3 @@ window.addEventListener('pageshow', event => {
   }
 });
 resume();
-if (session.message && !session.enabled) toast(session.message);

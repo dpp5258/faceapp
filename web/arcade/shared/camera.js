@@ -60,6 +60,7 @@ export async function openCamera({ video, signal, onState = () => {} }) {
     onState(state, message);
   };
 
+  let releaseCamera;
   let stream = null;
   let detector = null;
   let stopped = false;
@@ -78,6 +79,8 @@ export async function openCamera({ video, signal, onState = () => {} }) {
     stream?.getTracks().forEach(track => track.stop());
     if (stream && video.srcObject === stream) video.srcObject = null;
     stream = null;
+    releaseCamera?.();
+    releaseCamera = null;
     detector?.close();
     detector = null;
     signal?.removeEventListener('abort', close);
@@ -92,11 +95,7 @@ export async function openCamera({ video, signal, onState = () => {} }) {
   signal?.addEventListener('abort', close, { once: true });
   setState('opening');
   try {
-    if ('BroadcastChannel' in window) {
-      const priority = new BroadcastChannel('faceapp.camera.priority');
-      priority.postMessage('arcade');
-      priority.close();
-    }
+    releaseCamera = FaceCamera.claim('面部游戏');
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {
@@ -122,6 +121,7 @@ export async function openCamera({ video, signal, onState = () => {} }) {
   stream.getVideoTracks().forEach((track) => {
     track.addEventListener('ended', () => {
       if (stopped) return;
+      close();
       setState('error', '摄像头已断开。连接后可以重新开启。');
     }, { once: true });
   });

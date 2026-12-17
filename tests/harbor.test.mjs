@@ -7,7 +7,7 @@ const read = name => readFileSync(new URL('../web/'+name,import.meta.url),'utf8'
 const controller=read('harbor/harbor.js');
 
 // Exercise the actual ticket controller without a GPU or a live account.
-function island({signed=false, motion=true, voyage=true, reduced=false, search='', type='navigate', seen=false}={}){
+function island({signed=false, motion=true, voyage=true, reduced=false, search='', type='navigate'}={}){
   const frames=[], events={}, panels=[], order=[];
   let now=0;
   const node=()=>({style:{},dataset:{},focus(){},setAttribute(){},addEventListener(){},
@@ -20,10 +20,10 @@ function island({signed=false, motion=true, voyage=true, reduced=false, search='
     window:{IsleSettings:{settings:{motion,voyage},chime(){order.push('sound')}},
       addEventListener(k,fn){events[k]=fn}},
     matchMedia:()=>({matches:reduced}),detectApi:()=>api,
-    sessionStorage:{getItem:()=>seen,setItem(){seen=true}},
+    history:{replaceState(state,title,url){context.location.href=url.href}},
     document:{createElement:node,documentElement:node(),referrer:''},
     performance:{now:()=>now,getEntriesByType:()=>[{type}]},
-    oceanUniforms:{uTime:{value:0}},location:{search,origin:'http://localhost'},URLSearchParams,
+    oceanUniforms:{uTime:{value:0}},location:{href:'http://localhost/web/island.html'+search},URL,
     renderer:{domElement:node()},playing:motion,clearTimeout(){},setTimeout(){},
     districtDialog:node(),draw:()=>context.port.frame()
   });
@@ -33,8 +33,10 @@ function island({signed=false, motion=true, voyage=true, reduced=false, search='
   return {port,root,order,frames,events,modal:panels[0],advance(ms){now+=ms;port.frame()}};
 }
 
-test('first visit, landing, and skip all return to an interactive island',()=>{
-  const s=island();
+const arrival='?arrival=boat';
+
+test('choosing the island as a member plays one voyage and returns to the scene',()=>{
+  const s=island({signed:true,search:arrival});
   assert.equal(s.root.dataset.harbor,'voyage');
   s.advance(3250);
   assert.equal(s.frames.at(-1)[0],.5);
@@ -42,21 +44,30 @@ test('first visit, landing, and skip all return to an interactive island',()=>{
   assert.equal(s.modal.open,false);
   s.port.start();
   assert.equal(s.modal.open,false);
-  const early=island();
-  early.modal.oncancel({preventDefault(){}});
-  assert.equal(early.modal.open,false);
-  assert.equal(early.root.dataset.harbor,undefined);
 });
 
-test('restored views, quiet mode and direct links bypass the opening',()=>{
-  for(const options of [{seen:true},{type:'reload'},{type:'back_forward'},{motion:false},
-      {voyage:false},{reduced:true},{search:'?clinic=records'},{search:'?care=plan'},{search:'?office=1'}]){
-    assert.equal(island(options).root.dataset.harbor,undefined,JSON.stringify(options));
+test('guest arrival offers a ticket after landing, skipping or reduced motion',()=>{
+  for(const options of [{},{skip:true},{motion:false},{voyage:false},{reduced:true}]){
+    const s=island({search:arrival,...options});
+    if(options.skip)s.modal.oncancel({preventDefault(){}});
+    else s.advance(6500);
+    assert.equal(s.root.dataset.harbor,'ticket');
+    assert.match(s.modal.innerHTML,/登录并登岛/);
+    assert.match(s.modal.innerHTML,/游客体验/);
+    s.modal.onclick({target:{closest:()=>({dataset:{port:'guest'}})}});
+    assert.equal(s.modal.open,false);
+  }
+});
+
+test('restored views, direct links and scene links bypass the opening',()=>{
+  for(const options of [{search:''},{type:'reload'},{type:'back_forward'},
+      {search:arrival+'&clinic=records'},{search:arrival+'&care=plan'},{search:arrival+'&office=1'}]){
+    assert.equal(island({search:arrival,...options}).root.dataset.harbor,undefined,JSON.stringify(options));
   }
 });
 
 test('session is cleared before departure and skip goes to the switch form',()=>{
-  const s=island({signed:true,seen:true});
+  const s=island({signed:true});
   s.port.ticket();
   assert.match(s.modal.innerHTML,/岛民通行证/);
   s.port.depart(true);

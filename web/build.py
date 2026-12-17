@@ -18,9 +18,15 @@ document = '''<!doctype html>
 <link rel="icon" href="./assets/brand/skinscope-monochrome.svg">
 <link rel="stylesheet" href="./platform/palette.css?v=20261216-glass">
 <script src="./lighthouse/gate.js"></script>
+<script src="./lighthouse/priority.js"></script>
+<script defer src="./shared/mode.js"></script>
+<script src="./shared/care.js"></script>
+<script src="./shared/care-plan.js"></script>
+<script src="./shared/care-editor.js"></script>
 <script src="./office/preferences.js"></script>
 <link rel="stylesheet" href="./office/office.css">
 <script src="./office/room.js"></script>
+<script src="./shared/identity.js"></script>
 <script src="./office/office.js"></script>
 <link rel="stylesheet" href="./lighthouse/guard.css">
 <script type="module" src="./lighthouse/guard.mjs"></script>

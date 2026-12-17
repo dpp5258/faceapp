@@ -8,6 +8,7 @@
   const preview = get('photo-preview');
   const source = new URLSearchParams(location.search).get('from');
   let mode = 'upload', stream, opening = false, busy = false, checking = false, capturing = false, files = [], previewUrl, key;
+  let releaseCamera;
   let captured = 0;
   let revision = 0;
 
@@ -84,6 +85,8 @@
     stream?.getTracks().forEach(track => track.stop());
     stream = undefined;
     video.srcObject = null;
+    releaseCamera?.();
+    releaseCamera = null;
   }
 
   function clearSelection() {
@@ -153,9 +156,18 @@
     message('等待摄像头权限…', true);
     render();
     try {
+      releaseCamera = FaceCamera.claim('皮肤检测');
       const candidate = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 1280}}, audio: false});
       if (current !== revision) { candidate.getTracks().forEach(track => track.stop()); return; }
       stream = candidate;
+      stream.getVideoTracks()[0].addEventListener('ended', () => {
+        if (stream !== candidate) return;
+        revision++;
+        opening = false;
+        stopCamera();
+        message('摄像头已断开，请重新连接。');
+        render();
+      }, {once:true});
       video.srcObject = stream;
       await video.play();
       if (current === revision) message('');
@@ -277,6 +289,14 @@
   };
   get('analyze').onclick = analyze;
   get('check-photo').onclick = inspectPhoto;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden || (!stream && !opening)) return;
+    revision++;
+    opening = false;
+    stopCamera();
+    message('页面已切到后台，摄像头已关闭。');
+    render();
+  });
   window.addEventListener('pagehide', () => { revision++; stopCamera(); if (previewUrl) URL.revokeObjectURL(previewUrl); });
   render();
 })();

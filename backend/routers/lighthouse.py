@@ -3,7 +3,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, SecretStr, Field
+from pydantic import BaseModel, ConfigDict, SecretStr, Field, ValidationError
 
 from backend.auth import current_user
 from services import lighthouse_service
@@ -26,12 +26,22 @@ class Confirmation(BaseModel):
 
 @router.get('/settings')
 def settings(user: dict = Depends(current_user)) -> Preferences:
-    return Preferences(**lighthouse_service.preferences(user['id']))
+    saved = lighthouse_service.preferences(user['id'])
+    known = {key: saved[key] for key in Preferences.model_fields if key in saved}
+    try:
+        prefs = Preferences(**known)
+    except ValidationError:
+        return Preferences()
+    return prefs if _usable(prefs) else Preferences()
+
+
+def _usable(prefs: Preferences) -> bool:
+    return (prefs.multiple or prefs.away) and (not prefs.away or prefs.blur or prefs.lock)
 
 
 @router.put('/settings')
 def save_settings(body: Preferences, user: dict = Depends(current_user)):
-    if not (body.multiple or body.away) or (body.away and not (body.blur or body.lock)):
+    if not _usable(body):
         raise HTTPException(400, detail='请保留一种检测方式，离席保护需要模糊或锁定。')
     lighthouse_service.save_preferences(user['id'], body.model_dump())
     return body

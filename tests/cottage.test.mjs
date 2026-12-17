@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-// These helpers share the same script scope as the desktop island build.
-const cottage = vm.createContext({});
-vm.runInContext(readFileSync(new URL('../web/cottage.js', import.meta.url), 'utf8'), cottage);
+const source = readFileSync(new URL('../web/shared/care.js', import.meta.url), 'utf8');
+const cottage = vm.runInNewContext(source + '\nSkinCare');
+
+test('weekly plans agree across Sunday and the year boundary', () => {
+  assert.equal(cottage.careWeek(new Date(2027,0,3,23,59)).key, '2026-12-28');
+  assert.equal(cottage.careWeek(new Date(2027,0,4,0,1)).key, '2027-01-04');
+});
 
 test('calendar fetches the whole boundary day, including entries across pages', async () => {
   const item = day => ({created_at: day + 'T14:00:00'});

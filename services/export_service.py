@@ -183,6 +183,7 @@ def export_user(user_id: int, include_demo: bool = True,
         'assessments': assessments,
         'skin_profile': care['profile'],
         'care_entries': care['entries'],
+        'care_plan_tasks': care_service.export_plan_tasks(user_id),
         'security_logs': logs,
         'notes': {
             'version_isolation':

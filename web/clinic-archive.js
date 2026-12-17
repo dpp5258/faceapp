@@ -89,7 +89,7 @@ function createClinicArchive(api,choose,valid,focus){
       check.dataset.compareId=String(r.id);
       check.onchange=()=>{pair=check.checked?[...pair,r.id]:pair.filter(id=>id!==r.id);selected()};
       fillPhoto(get('.archive-thumb'),r);
-      const report=get('[data-report-record]');report.href=api.reportUrl(r.id,true);
+      const report=get('[data-report-record]');report.href=api.summaryUrl(r.id,'records');
       report.dataset.reportRecord=String(r.id);
       get('[data-advice]').href=report.href+'#advice-title';
       get('.archive-delete').onclick=async e=>{
@@ -139,7 +139,7 @@ function createClinicArchive(api,choose,valid,focus){
         field.setAttribute('aria-label',i?'较新一次':'较早一次');
         for(const item of records)if(item!==chosen[1-i])field.add(new Option(stamp(item)+' · #'+item.id,item.id));
         field.value=String(r.id);
-        pick.querySelector('a').href=api.reportUrl(r.id,true);
+        pick.querySelector('a').href=api.summaryUrl(r.id,'records');
         fillPhoto(pick.firstElementChild,r);
         field.onchange=()=>{
           chosen[i]=records.find(item=>item.id===Number(field.value));
@@ -172,8 +172,7 @@ function clinicTrend(body,api,state){
   const reportUrl=id=>{
     const query=new URLSearchParams({record:id,from:'trend',days:panel.querySelector('[data-period]').value,
       metric:panel.querySelector('[data-trend-metric]').value,version:panel.querySelector('[data-trend-version]').value});
-    query.set('id',id);query.set('from','clinic-trend');query.delete('record');
-    return '/web/report/?'+query;
+    return '/web/analysis.html?'+query;
   };
   window.SkinIsland.trend.render(panel,{...api,reportUrl},()=>{},{clinic:true,state});
 }

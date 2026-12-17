@@ -185,14 +185,23 @@ def test_landing_page_warns_for_public_host(client, monkeypatch):
     assert '8.8.8.8:8000' in body
 
 
-def test_root_opens_platform_home(client):
+@pytest.mark.parametrize('mode', [None, 'island', 'professional', 'invalid'])
+def test_root_offers_both_versions_even_with_legacy_preference(client, mode):
+    if mode:
+        client.cookies.set('skinscope_mode', mode)
     entry = client.get('/', follow_redirects=False)
-    assert entry.status_code == 307
-    assert entry.headers['location'] == '/web/'
-    home = client.get('/')
-    assert home.headers['content-type'].startswith('text/html')
-    assert 'data-page="home"' in home.text
+    assert entry.status_code == 200
+    assert entry.headers['content-type'].startswith('text/html')
+    assert 'no-store' in entry.headers['cache-control']
+    assert 'href="/web/"' in entry.text and '专业版' in entry.text
+    assert 'href="/web/island.html?arrival=boat"' in entry.text and '小岛版' in entry.text
+    assert client.head('/', follow_redirects=False).status_code == 200
+
+
+def test_fixed_addresses_open_the_requested_version(client):
+    assert 'data-page="home"' in client.get('/web/').text
     assert 'data-page="detect"' in client.get('/web/detect/').text
+    assert 'data-switch-mode="professional"' in client.get('/web/island.html').text
 
 
 @pytest.mark.parametrize('query', ['office=1', 'clinic=records&record=89', 'care=plan'])

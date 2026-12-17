@@ -1,13 +1,101 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>检测报告 · SkinScope</title><script src="./platform/theme.js?v=20261216-light"></script><link rel="stylesheet" href="./platform/palette.css?v=20261216-glass"><style>html{background:var(--obsidian);color:var(--ink)}</style></head>
-<body><p>正在打开检测报告…</p><script>
-const query = new URLSearchParams(location.search);
-const id = query.get('id') || query.get('record');
-const from = query.get('from');
-const destination = new URLSearchParams();
-if (from === 'clinic' || from === 'island') destination.set('from', from);
-if (id && /^[1-9][0-9]*$/.test(id)) {
-  destination.set('id', id);
-  location.replace('./report/?' + destination + location.hash);
-} else location.replace('./records/' + (destination.size ? '?' + destination : ''));
-</script></body></html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>皮肤分析报告 · 肌肤小岛</title>
+  <link rel="stylesheet" href="detect/summary.css">
+  <script src="lighthouse/gate.js"></script>
+  <script src="./lighthouse/priority.js"></script>
+  <link rel="stylesheet" href="lighthouse/guard.css">
+  <script src="office/preferences.js"></script>
+  <script defer src="detect/api.js?v=20261217-compat"></script>
+  <script type="module" src="lighthouse/guard.mjs"></script>
+  <script defer src="detect/mdtext.js"></script>
+  <script defer src="detect/acne.js"></script>
+  <script defer src="detect/summary.js"></script>
+</head>
+<body>
+  <main class="report-shell">
+    <header class="report-header">
+      <div class="report-brand"><span aria-hidden="true">✚</span> 小岛医院</div>
+      <a class="report-back" href="./island.html">← 返回小岛</a>
+      <div class="report-heading">
+        <h1>皮肤分析报告</h1>
+        <p class="report-record" data-record-meta hidden></p>
+      </div>
+    </header>
+
+    <p class="report-notice" data-report-status role="status">正在读取分析报告…</p>
+    <div data-report-content hidden>
+      <section class="report-score" data-report-score hidden aria-label="本次皮肤得分，每项满分 100">
+        <dl class="report-score-metrics">
+          <div class="report-score-main">
+            <dt>综合分</dt>
+            <dd><strong data-score="skin"></strong><span class="report-score-unit" aria-hidden="true"> / 100</span></dd>
+          </div>
+          <div><dt>痘痘</dt><dd data-score="acne"></dd></div>
+          <div><dt>毛孔</dt><dd data-score="pore"></dd></div>
+          <div><dt>泛红</dt><dd data-score="redness"></dd></div>
+          <div><dt>均匀度</dt><dd data-score="uniform"></dd></div>
+        </dl>
+        <p class="report-score-note" data-score="warning" hidden></p>
+        <details class="report-score-details" data-score-details hidden>
+          <summary>检测说明</summary>
+          <p class="report-score-note" data-score="note"></p>
+        </details>
+      </section>
+
+      <nav class="report-tabs" aria-label="报告页面">
+        <a href="#overview" aria-current="page">总览</a>
+        <a href="#acne" data-report-tab="acne">痘痘</a>
+        <a href="#redness" data-report-tab="redness">泛红</a>
+        <a href="#texture" data-report-tab="texture">脸部纹理</a>
+        <a href="#quality" data-report-tab="quality">照片质量</a>
+        <a class="professional-link" data-report-tab="overview">查看专业报告 ↗</a>
+      </nav>
+
+      <section class="report-overview" id="overview" aria-labelledby="overview-title">
+        <div class="report-summaries">
+          <div class="report-section-heading">
+            <h2 id="overview-title">检测摘要</h2>
+            <p data-selected-area>全脸</p>
+          </div>
+          <div class="report-card-list">
+            <a class="report-card" data-report-card="acne">
+              <div><h3>疑似痘痘点位</h3><p data-summary="acne"></p></div><span aria-hidden="true">→</span>
+            </a>
+            <a class="report-card" data-report-card="quality">
+              <div><h3>照片质量</h3><p data-summary="quality"></p></div><span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <details class="report-legacy-scores" data-legacy-scores hidden>
+            <summary>查看原版评分</summary>
+            <dl class="report-quality-list"></dl>
+          </details>
+          <a class="report-advice-link" href="#advice-title">查看柯基医生建议 ↓</a>
+        </div>
+        <div class="report-map">
+          <h2>面部分区</h2>
+          <div class="report-portrait" data-face-map></div>
+          <div class="report-regions" data-region-controls role="group" aria-label="选择面部分区"></div>
+          <p class="report-secondary" data-region-status role="status"></p>
+        </div>
+        <section class="report-advice" aria-labelledby="advice-title">
+          <h2 id="advice-title">柯基医生建议</h2>
+          <p class="report-secondary" data-advice-status role="status"></p>
+          <div class="report-advice-text" data-advice-text hidden></div>
+          <div class="report-advice-actions">
+            <button type="button" data-advice-generate>请柯基医生看看</button>
+            <a data-advice-chat>向柯基医生继续提问 →</a>
+            <a data-advice-plan hidden>从建议添加计划</a>
+          </div>
+          <p class="report-secondary report-advice-note">柯基医生是岛上的卡通角色。护肤建议仅供日常观察参考。</p>
+        </section>
+      </section>
+
+      <footer class="report-footer">图像分析结果供日常观察参考。</footer>
+    </div>
+  </main>
+</body>
+</html>

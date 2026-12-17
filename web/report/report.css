@@ -397,6 +397,13 @@ body[data-page="report"].nav-collapsed { --sidebar: 64px; }
   background: var(--overlay-surface);
   font-size: 11px;
 }
+.stage-message.empty-image {
+  inset: 50% 8px auto;
+  transform: translateY(-50%);
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.stage-tools[hidden] { display: none; }
 .stage-tools {
   display: flex;
   align-items: center;

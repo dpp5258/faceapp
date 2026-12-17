@@ -1,12 +1,16 @@
-/* Also applies before the report scripts run on a refresh. */
-html[data-guard="locked"] :is(#storybook-island, .district-dialog, .report-shell),
-html[data-guard="covered"] :is(#storybook-island, .district-dialog, .report-shell) {
+/* The head gate sets this before first paint, including restored dialogs and photo viewers. */
+html:is([data-guard="locked"],[data-guard="covered"]) body > :not(#guard-lock),
+html:is([data-guard="locked"],[data-guard="covered"]) body > :not(#guard-lock) * {
   visibility: hidden !important;
 }
-html[data-guard="covered"] body::before {
-  content:"灯塔正在恢复守护…"; position:fixed; inset:0; display:grid; place-items:center;
-  font:16px "Microsoft YaHei", sans-serif; background:#173f50; color:#fff;
+html[data-guard="covered"]::before {
+  content:"正在恢复隐私保护…"; position:fixed; inset:0; display:grid; place-items:center;
+  z-index:2147483647; padding:24px; text-align:center;
+  font:16px "Microsoft YaHei",sans-serif; background:var(--obsidian,#173f50); color:var(--ink,#fff);
 }
+html[data-guard="covered"][data-guard-hint]::before { content:attr(data-guard-hint); }
+html[data-guard="covered"] dialog::backdrop { background:transparent !important; backdrop-filter:none !important; }
+html[data-guard="blur"] body:is([data-page],[data-camera-workspace]) :is(main,dialog:not(.guard-dialog)),
 html[data-guard="blur"] :is([data-skin-value], .detect-login, .clinic-photo, .clinic-report,
   .clinic-records, .clinic-trend, .clinic-error, .record-count, .rest-chat-log, .rest-chat-input,
   [data-care-body], .care-status, [data-welcome], .mill-paper, [data-record-meta], [data-report-status], .report-score,
@@ -55,7 +59,7 @@ html[data-guard="blur"] :is([data-skin-value], .detect-login, .clinic-photo, .cl
 #guard-settings label {display:flex; align-items:center; gap:10px; cursor:pointer; min-height:41px}
 #guard-settings small {color:#55716f; font-size:13px}
 #guard-settings input {
-  appearance:none; margin:0 0 0 auto; width:40px; height:23px; padding:3px; border-radius:16px;
+  appearance:none; border:0; margin:0 0 0 auto; width:40px; height:23px; padding:3px; border-radius:16px;
   background:#809794; cursor:pointer; flex:none; box-sizing:border-box;
 }
 #guard-settings input:checked {background:#26766b}
@@ -69,7 +73,7 @@ html[data-guard="blur"] :is([data-skin-value], .detect-login, .clinic-photo, .cl
 #guard-warning h2 {font-size:21px; margin-bottom:9px}
 #guard-warning button {padding-inline:12px; font-size:14px}
 #guard-lock::backdrop {background:#102e41}
-#guard-password {display:block; width:100%; box-sizing:border-box; margin-top:10px; background:#fff;
+#guard-password {display:block; width:100%; box-sizing:border-box; margin-top:10px; background:#fff; color:#163e47;
   font:inherit; padding:10px 14px; border-radius:10px; border:1px solid #abc5c4}
 #guard-badge, #storybook-island #guard-badge, #guard-toast {
   position:fixed; top:22px; right:28px; z-index:12; margin:0; background:#f7fbf3f2;
@@ -98,4 +102,47 @@ body:has(#storybook-island) > #guard-badge {top:84px}
   .guard-meter b, #guard-settings small {display:block; margin:0; font-size:12px}
   .guard-actions {flex-wrap:wrap}
   .guard-mode button {padding-inline:9px}
+}
+
+
+/* Professional pages keep their own palette and use a single sidebar control. */
+body[data-page] .nav-privacy { position:relative; text-align:left; min-height:52px; width:100%; color:var(--ink); }
+.nav-privacy svg { align-self:center; }
+.nav-privacy small { display:block; margin-top:3px; font-size:11px; font-weight:400; color:var(--muted); }
+.nav-privacy small::before, .nav-collapsed .nav-privacy::after {
+  content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--signal);
+}
+.nav-privacy small::before { margin-right:6px; vertical-align:1px; }
+.nav-collapsed .nav-privacy::after { position:absolute; left:calc(50% + 4px); top:28px; box-shadow:0 0 0 2px var(--obsidian); }
+body[data-page] .guard-dialog, body[data-page] #guard-toast {
+  background:var(--overlay-surface); color:var(--ink); box-shadow:var(--dialog-shadow); border:1px solid var(--surface-edge);
+  backdrop-filter:blur(26px); border-radius:20px; font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;
+}
+body[data-page] .guard-dialog::backdrop { background:var(--scrim); backdrop-filter:blur(6px); }
+body[data-page] .guard-coast { background:none; color:inherit; height:auto; padding:24px 28px 0; }
+body[data-page] .guard-coast h2 { display:flex; align-items:center; gap:9px; font-size:22px; letter-spacing:0; }
+#guard-title svg { width:25px; height:25px; color:var(--series-total); }
+body[data-page] .guard-body { padding:18px 28px 24px; }
+body[data-page] :is(.guard-note,.guard-coast span,.guard-meter,#guard-settings small) { color:var(--muted); }
+body[data-page] .guard-meter { border-radius:12px; padding:14px; background:var(--material-well); box-shadow:var(--well-shadow); }
+body[data-page] .guard-meter b { display:block; margin:3px 0 0; font-size:18px; color:var(--ink); }
+body[data-page] .guard-mode { border-color:var(--panel-divider); }
+body[data-page] .guard-mode>div { background:var(--material-well); box-shadow:var(--well-shadow); }
+body[data-page] .guard-dialog button, body[data-page] #guard-close {
+  background:var(--material-raised); box-shadow:var(--control-shadow); color:var(--ink);
+}
+body[data-page] .guard-mode button:not([aria-pressed=true]) { background:transparent; box-shadow:none; color:var(--muted); }
+body[data-page] .guard-mode button[aria-pressed=true] { font-weight:650; }
+body[data-page] .guard-dialog .guard-primary { background:var(--ink); color:var(--obsidian); }
+body[data-page] #guard-settings input { background:#868686; }
+body[data-page] #guard-settings input:checked { background:#685587; }
+body[data-page] #guard-panel .guard-note + .guard-note { margin-top:4px; }
+body[data-page] .guard-dialog :focus-visible { outline:2px solid var(--focus); }
+body[data-page] .guard-error { color:var(--danger); }
+body[data-page] #guard-password { color:var(--ink); background:var(--material-well); border-color:var(--control-edge); }
+body[data-page] #guard-lock::backdrop { background:var(--obsidian); }
+body[data-page] #guard-toast { inset:24px 24px auto auto; }
+body[data-camera-workspace] #guard-badge { inset:auto 18px 16px auto; font-size:12px; padding:6px 11px; }
+@media print {
+  html[data-guard] body > *, .guard-dialog, #guard-toast, #guard-badge { display:none !important; }
 }

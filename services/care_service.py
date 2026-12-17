@@ -31,9 +31,24 @@ class PlanCopyWeekError(Exception):
 ENTRY_COLUMNS = 'd.id, d.feelings, d.note, d.created_at, i.source, i.assessment_id'
 ENTRY_TABLES = 'care_diary d LEFT JOIN care_diary_images i ON i.diary_id = d.id'
 
+# care_entries 原为本地时间，care_diary 新记录为 UTC。保留原值，只统一比较和统计口径。
+DIARY_UTC = """COALESCE(CASE WHEN substr(d.created_at,11,1) = ' '
+    THEN strftime('%Y-%m-%dT%H:%M:%SZ', d.created_at, 'utc')
+    ELSE strftime('%Y-%m-%dT%H:%M:%SZ', d.created_at) END, '')"""
+DIARY_ORDER = f' ORDER BY {DIARY_UTC} DESC, d.id DESC'
+
+
+def saved_tags(raw) -> list[str]:
+    try:
+        tags = json.loads(raw)
+    except (ValueError, TypeError):
+        return []
+    return [tag for tag in tags if isinstance(tag, str)] if isinstance(tags, list) else []
+
+
 def _entry(row) -> dict:
     return {
-        'id': row['id'], 'feelings': json.loads(row['feelings']),
+        'id': row['id'], 'feelings': saved_tags(row['feelings']),
         'note': row['note'], 'created_at': row['created_at'],
         'image': {'source': row['source'], 'assessment_id': row['assessment_id']} if row['source'] else None,
     }
@@ -50,12 +65,15 @@ def overview(user_id: int, limit: int, before: int | None = None) -> dict:
         sql = f'SELECT {ENTRY_COLUMNS} FROM {ENTRY_TABLES} WHERE d.user_id = ?'
         args = [user_id]
         if before is not None:
-            sql += ' AND d.id < ?'
-            args.append(before)
-        rows = conn.execute(sql + ' ORDER BY d.id DESC LIMIT ?', (*args, limit + 1)).fetchall()
+            # 保持 before 为日记 ID，按同一账号的时间和 ID 定位，兼容同秒记录。
+            sql += f''' AND ({DIARY_UTC}, d.id) < (
+                SELECT {DIARY_UTC}, d.id FROM care_diary d WHERE d.user_id = ? AND d.id = ?
+            )'''
+            args.extend((user_id, before))
+        rows = conn.execute(sql + DIARY_ORDER + ' LIMIT ?', (*args, limit + 1)).fetchall()
     entries = [_entry(row) for row in rows[:limit]]
     return {
-        'profile': {'type': profile['skin_type'] or '未填写', 'concerns': json.loads(profile['concerns'])}
+        'profile': {'type': profile['skin_type'] or '未填写', 'concerns': saved_tags(profile['concerns'])}
                    if profile else {'type': '未填写', 'concerns': []},
         'entries': entries, 'count': count,
         'next_before': entries[-1]['id'] if len(rows) > limit else None,
@@ -120,6 +138,13 @@ def _plan_task(row) -> dict:
     return task
 
 
+def export_plan_tasks(user_id: int) -> list[dict]:
+    db.ensure_care_tables()
+    rows = db.query(f'SELECT {PLAN_COLUMNS} FROM care_plan_tasks WHERE user_id=? ORDER BY week_start, id',
+                    (user_id,))
+    return [_plan_task(row) for row in rows]
+
+
 def weekly_plan(user_id: int, week_start: str) -> dict:
     db.ensure_care_tables()
     rows = db.query(f'''SELECT {PLAN_COLUMNS} FROM care_plan_tasks
@@ -135,7 +160,8 @@ def add_plan_task(user_id: int, week_start: str, text: str, request_id: str,
                           SELECT ?, ?, ?, ?, ?
                            WHERE ? IS NULL OR EXISTS (
                                SELECT 1 FROM assessments WHERE id = ? AND user_id = ?
-                                 AND is_demo = 0 AND TRIM(COALESCE(suggestion, '')) <> ''
+                                 AND is_demo = 0 AND COALESCE(data_status, '') <> 'legacy_bad'
+                                 AND LENGTH(TRIM(suggestion)) BETWEEN 1 AND 1500
                            )
                           ON CONFLICT(user_id, request_id) DO NOTHING''',
                        (user_id, week_start, text, request_id, assessment_id, assessment_id, assessment_id, user_id))
@@ -199,14 +225,14 @@ def read(user_id, page=1, size=20):
     db.ensure_care_tables()
     with db.read() as conn:
         profile = conn.execute('SELECT skin_type, concerns FROM skin_profiles WHERE user_id=?', (user_id,)).fetchone()
-        sql = f'SELECT {ENTRY_COLUMNS} FROM {ENTRY_TABLES} WHERE d.user_id=? ORDER BY d.id DESC'
+        sql = f'SELECT {ENTRY_COLUMNS} FROM {ENTRY_TABLES} WHERE d.user_id=?' + DIARY_ORDER
         if size is None:
             rows = conn.execute(sql, (user_id,)).fetchall()
         else:
             rows = conn.execute(sql + ' LIMIT ? OFFSET ?', (user_id, size + 1, (page - 1)*size)).fetchall()
     kind = profile['skin_type'] if profile else ''
     return {'profile': {'skin_type': '' if kind == '未填写' else kind,
-                        'concerns': json.loads(profile['concerns']) if profile else []},
+                        'concerns': saved_tags(profile['concerns']) if profile else []},
             'entries': [_entry(row) for row in rows[:size]], 'has_more': size is not None and len(rows) > size}
 
 

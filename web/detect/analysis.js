@@ -146,6 +146,7 @@
     else if (task?.pending) message = '正在读取' + assetTitles[layer.kind] + '…';
     else if (layer.kind && !source) message = '这条记录暂无可用的' + assetTitles[layer.kind] + '。';
     else if (!original && !source && !layer.points) message = '原始照片不可用。';
+    stageMessage.classList.toggle('empty-image', !geometry && !original && !source);
     stageMessage.textContent = message;
     stageMessage.hidden = !message;
   }
@@ -311,7 +312,7 @@
     if (checks.resolution && !checks.resolution.ok) rows.push(['图像尺寸', '建议使用更清晰的照片']);
     const native = visuals.native?.quality;
     if (native) rows.push(['原照有效脸宽', native.face_width+' px'],['两颊亮度差',native.cheek_light_delta ?? '—'],
-      ['有效皮肤保留率',ratio(native.skin_coverage)],['皮肤掩膜',native.mask_source.startsWith('face-parsing:')?'语义分割 + 关键点':'保守关键点掩膜']);
+      ['有效皮肤保留率',ratio(native.skin_coverage)],['皮肤掩膜',!native.mask_source ? '—' : String(native.mask_source).startsWith('face-parsing:') ? '语义分割 + 关键点' : '保守关键点掩膜']);
     const list = document.createElement('dl');
     list.className = 'report-quality-list';
     for (const [label, reading] of rows) {
@@ -342,7 +343,7 @@
       record.frame_count > 1 ? record.frame_count + ' 帧汇总 · 影像来自代表帧' : '',
     ].filter(Boolean).join(' · ');
 
-    $('[data-advice-plan]').href = '../island.html?care=plan&record=' + encodeURIComponent(record.id);
+    $('[data-advice-plan]').href = '../records/?view=plan&record=' + encodeURIComponent(record.id);
     const chatLink = $('[data-advice-chat]');
     if (chatLink) {
       chatLink.href = '../island.html?clinic=rest&record=' + encodeURIComponent(record.id);
@@ -389,16 +390,16 @@
     //    2026-12 起提示词已收紧 + 落库前 3000 字符兜底，新记录不会再出现这种长度。
     const legacy = record.data_status === 'legacy_bad';
     const tooLong = detail.length > MAX_ADVICE_CHARS;
-    renderAdvice(tooLong ? detail.slice(0, MAX_ADVICE_CHARS) + '…' : detail);
+    renderAdvice(tooLong ? detail.slice(0, 240) + '…' : detail);
     adviceStatus.textContent = detail
       ? (fallback ? '日常护理建议 · 可以重新生成'
-        : legacy || tooLong ? '这条记录的建议内容较长，已只显示开头。'
+        : legacy || tooLong ? '这条历史建议可能不完整，建议重新生成。'
           : '已保存的日常护理建议')
       : '可以根据本次检测生成日常护理建议。';
     const regenerate = fallback || legacy || tooLong;
     adviceButton.textContent = regenerate || detail ? '重新生成' : '生成建议';
     adviceButton.hidden = false;
-    $('[data-advice-plan]').hidden = !detail;
+    $('[data-advice-plan]').hidden = !detail || legacy || tooLong || Boolean(record.is_demo);
   }
 
   function renderAdvice(text) {
@@ -521,7 +522,9 @@
     const status = $('[data-reanalysis-status]');
     const reportUrl = id => {
       const url = new URL(api.reportUrl(id), location.origin);
-      if (search.has('from')) url.searchParams.set('from', search.get('from'));
+      for (const key of ['from', 'origin', 'metric', 'days', 'version', 'first', 'second']) {
+        if (search.has(key)) url.searchParams.set(key, search.get(key));
+      }
       return url;
     };
     box.hidden = false;
@@ -548,9 +551,11 @@
 
   function showLogin() {
     const link = document.createElement('a');
-    link.href = '../account/?' + new URLSearchParams({
-      return: 'report', id: recordId, tab: location.hash.slice(1), from: search.get('from') || ''
-    });
+    const query = new URLSearchParams({return:'report', id:recordId, tab:location.hash.slice(1)});
+    for (const key of ['from', 'origin', 'metric', 'days', 'version']) {
+      if (search.has(key)) query.set(key, search.get(key));
+    }
+    link.href = '../account/?' + query;
     link.textContent = '前往登录';
     content.hidden = true;
     notice.hidden = false;
@@ -587,6 +592,7 @@
         if (geometry?.regions[key]) textureReference.add(new Option(label, key));
       }
       regionSelect.hidden = regionSelect.options.length === 1;
+      $('.stage-tools').hidden = !geometry && !original && regionSelect.hidden;
       drawThumbs = portraits.thumbnails($('[data-detail-images]'));
       updateData = window.SkinIsland.reportData.mount(record, geometry);
       showQuality();

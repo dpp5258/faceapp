@@ -211,7 +211,7 @@
       uneven_light:'光照不均', pose:'姿态偏离', occlusion_or_coverage:'有效皮肤面积不足', acne_model_error:'检测模型不可用'};
     const causes = key => {
       const list = key === 'acne' ? evidence.acne.reasons : q[key]?.reasons;
-      return list?.length ? '不可分析 · '+list.map(item=>reason[item] || item).join('、') : '此区域暂无有效结果';
+      return Array.isArray(list) && list.length ? '不可分析 · '+list.map(item=>reason[item] || item).join('、') : '此区域暂无有效结果';
     };
     const card = $('[data-score-card]');
     const header = el('header','report-card-head');
@@ -247,7 +247,7 @@
       }
       chart.replaceChildren();
       const maximum = Math.max(1, ...regions.map(([id])=>evidence.regions[id]?.redness?.area_percent || 0));
-      if (q.redness.ok) {
+      if (q.redness?.ok) {
         const axis = el('div','region-axis');
         axis.append(el('span','','0%'),el('span','', maximum.toFixed(2)+'%'));
         chart.append(axis);
@@ -264,7 +264,7 @@
         row.append(el('span','',label),track,el('strong','',Number.isFinite(value)?value+'%':'—'));
         chart.append(row);
       }
-      if (mode === 'redness' && values.redness?.histogram) {
+      if (mode === 'redness' && Array.isArray(values.redness?.histogram) && Array.isArray(evidence.red_bins)) {
         const histogram = el('div','evidence-histogram');
         histogram.setAttribute('aria-label','区域相对红度直方图');
         const maxCount = Math.max(1,...values.redness.histogram);
@@ -276,7 +276,7 @@
         });
         chart.append(histogram);
       }
-      if (mode === 'pore' && values.pore) {
+      if (mode === 'pore' && Array.isArray(values.pore?.diameter_histogram) && Array.isArray(values.pore.diameter_bins_px)) {
         const bins = values.pore.diameter_bins_px;
         const sizes = values.pore.diameter_histogram.map((count,i) => bins[i]+'–'+bins[i+1]+' px · '+count+' 处');
         metricsBox.append(el('p','report-secondary','密度 '+values.pore.per_megapixel+' 处/兆像素。直径分布：'+sizes.join('，')+'。'));
@@ -285,7 +285,7 @@
       $('[data-candidate-count]').textContent = values.acne?.count ?? '—';
       candidateNote.hidden = false;
       candidateNote.textContent = values.acne
-        ? (evidence.acne.method.startsWith('acne-yolo:') ? '痘痘专用模型候选' : '传统颜色与形态候选，未使用深度模型')
+        ? (/^acne-yolo(?:-v\d+)?:/.test(evidence.acne.method) ? '痘痘专用模型候选' : '传统颜色与形态候选，未使用深度模型')
         : causes('acne');
       const candidateChart = $('[data-candidate-chart]');
       candidateChart.replaceChildren();

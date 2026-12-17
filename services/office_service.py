@@ -1,10 +1,9 @@
 """Personal windmill office. All reads and writes are scoped to the authenticated user."""
-import json
 import time
 from pathlib import Path
 
 from models import db, paths
-from services import auth_service, user_service
+from services import auth_service, care_service, user_service
 
 
 LOGIN = {'login': '登录成功', 'login_failed': '登录失败', 'register': '加入小岛',
@@ -40,9 +39,9 @@ def summary(uid, token):
     active = auth_service._token_hash(token)
     devices = [{'current': row['token_hash'] == active, 'device': auth_service.device_label(row['ua']),
                 'since': row['create_time'].replace(' ', 'T') + 'Z'} for row in sessions]
-    counts = db.query_one("""SELECT
+    counts = db.query_one(f"""SELECT
         (SELECT COUNT(*) FROM assessments WHERE user_id=? AND is_demo=0) reports,
-        (SELECT COUNT(DISTINCT date(created_at,'localtime')) FROM care_diary WHERE user_id=?) days,
+        (SELECT COUNT(DISTINCT date({care_service.DIARY_UTC},'localtime')) FROM care_diary d WHERE user_id=?) days,
         (SELECT COUNT(*) FROM care_diary WHERE user_id=?) entries,
         (SELECT COUNT(*) FROM security_logs WHERE user_id=? AND log_type IN
           ('play_apple','play_blink','play_dodge','play_exercise')) games,
@@ -82,10 +81,10 @@ def activities(uid, group, offset):
         WHERE user_id=? AND log_type IN ({marks})"""
     args = [uid, *labels]
     if group == 'action':
-        query += """ UNION ALL SELECT 'assessment',strftime('%Y-%m-%dT%H:%M:%SZ',create_time,'utc'),'',id
+        query += f""" UNION ALL SELECT 'assessment',strftime('%Y-%m-%dT%H:%M:%SZ',create_time,'utc'),'',id
           FROM assessments WHERE user_id=? AND is_demo=0
-          UNION ALL SELECT 'diary',strftime('%Y-%m-%dT%H:%M:%SZ',created_at),'',id
-          FROM care_diary WHERE user_id=?"""
+          UNION ALL SELECT 'diary',{care_service.DIARY_UTC},'',id
+          FROM care_diary d WHERE user_id=?"""
         args.extend([uid, uid])
     rows = db.query(query + ' ORDER BY stamp DESC, id DESC, kind LIMIT 31 OFFSET ?', (*args, offset))
     return {'items': [{'time': r['stamp'], 'label': labels[r['kind']], 'device': r['device']}
@@ -99,7 +98,7 @@ def export(uid, kind):
             i.source AS photo_source, i.assessment_id FROM care_diary d
             LEFT JOIN care_diary_images i ON i.diary_id=d.id WHERE d.user_id=? ORDER BY d.id''', (uid,))
         for entry in items:
-            entry['feelings'] = json.loads(entry['feelings'])
+            entry['feelings'] = care_service.saved_tags(entry['feelings'])
     else:
         items = db.query('''SELECT id,create_time,skin_score,acne_score,pore_score,redness_score,
             uniform_score,skin_type,suggestion,algorithm_version,analysis_edge,capture_source,
