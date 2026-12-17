@@ -4,7 +4,8 @@
 // 流程：准备 3 秒 → 动作（限时由难度决定）→ 间隔 2 秒 → 下一动作 → 结算
 // score = round(100 * Σ r_i / 6)，r_i = 到位率（保持够了 = 1.0）
 
-import { createHold, clampScore } from '../shared/judge.js';
+import { createHold } from '../shared/judge.js';
+import { exerciseScore } from '../shared/scoring.js';
 import { startGame } from '../shared/session.js';
 
 const $ = (id) => document.getElementById(id);
@@ -111,8 +112,7 @@ function tick(s, ch, dt, now) {
 }
 
 function scoreNow(s) {
-  const sum = s.rates.reduce((a, b) => a + b, 0);
-  return Math.round((100 * sum) / ACTIONS.length);
+  return exerciseScore(s.rates, ACTIONS.length);
 }
 
 // Draw the six cues independently of the player's video and recognition thresholds.
@@ -190,7 +190,7 @@ function draw(s) {
 }
 
 function finish(s) {
-  const score = clampScore(scoreNow(s));
+  const score = scoreNow(s);
   return {
     score,
     raw: { rates: s.rates.map((r) => Math.round(r * 100) / 100) },

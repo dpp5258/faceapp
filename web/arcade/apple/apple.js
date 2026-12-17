@@ -11,7 +11,7 @@
 // 本例用 MediaPipe 的 61/291 号（真实嘴角）代替 YuNet 脸框推算；其余数值同比例换算到 0..1
 // （800×600 → 归一化：40/600=0.0667 半径、15/600=0.025 容差、6/600*30=0.30/秒 速度、45 帧@30fps=1.5s）
 
-import { clampScore } from '../shared/judge.js';
+import { appleScore } from '../shared/scoring.js';
 import { startGame } from '../shared/session.js';
 
 const $ = (id) => document.getElementById(id);
@@ -192,8 +192,8 @@ function draw(s) {
 }
 
 function finish(s) {
-  // 旧算法：吃到一个 +1 分。本局分数 = 吃到数（0–100 上限）
-  const score = clampScore(s.eaten);
+  // 口径见 shared/scoring.js：吃到一个 2 分，满分 = 50 个（约 75 秒零失误）
+  const score = appleScore({ eaten: s.eaten });
   return {
     score,
     raw: { eaten: s.eaten, missed: s.missed, lives: s.lives },
@@ -218,7 +218,7 @@ startGame({
   timerText: (s) => elapsed(s),
   hud: (s) => {
     const scoreEl = $('hud-score');
-    if (scoreEl) scoreEl.textContent = String(Math.min(100, s.eaten));
+    if (scoreEl) scoreEl.textContent = String(appleScore({ eaten: s.eaten }));
     const extra = $('hud-extra');
     if (extra) extra.textContent = `🍎 ${s.eaten} · ❤️ ${s.lives}`;
   },

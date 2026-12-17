@@ -10,7 +10,9 @@
 //   tint         CSS 变量名（coral / mint / gold / purple）
 //   icon         emoji 图标
 
-export const SCORING_VERSION = 'arcade-1.0';
+// arcade-1.1（2026-12-17）：重新标定三款游戏的分数换算，系数集中在 shared/scoring.js
+// ⚠️ 口径一变就升版本：旧口径（arcade-1.0）的成绩不再计入岛民积分（arcade-design.md §9.3）
+export const SCORING_VERSION = 'arcade-1.1';
 
 export const GAMES = [
   {

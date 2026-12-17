@@ -191,7 +191,7 @@ export const GAMES = [
     channels: ['leftBlink','rightBlink'], entry: './blink/', tint: 'purple' },
 ];
 
-export const SCORING_VERSION = 'arcade-1.0';   // 计分口径版本，换算法必须升版本（见 §9.3）
+export const SCORING_VERSION = 'arcade-1.1';   // 计分口径版本，换算法必须升版本（见 §9.3）
 ```
 
 **新增一款游戏**的完整成本 = 新增 `web/arcade/<id>/` 两个文件 + 在 `GAMES` 里加一条。
@@ -407,14 +407,27 @@ leftBrow  0.912   rightBrow  0.915     ← 静态就 0.91，见 §13
 每款游戏**都输出 0–100 的整数**（`score`）+ 一个原始成绩 `raw`（如「吃到 9 个」）。
 统一到 0–100 的好处：卡片墙能横向比，总积分能直接相加；`raw` 保留可核对。
 
-| 游戏 | `raw` | `score` 换算（**以落地实现为准**，2026-12-15 对齐） |
+| 游戏 | `raw` | `score` 换算（**以落地实现为准**，2026-12-17 重新标定 = `arcade-1.1`） |
 |---|---|---|
-| 吃苹果 | 吃到的苹果数 `n`、漏掉 `m`、剩余命 `lives` | `score = clamp(n)` —— 1 个苹果 1 分（初稿写的 `n*10 + c*2 − m*5` 未采用） |
-| 面部操 | 6 个动作各自的到位率 `r_i ∈ [0,1]` | `score = round(100 * Σr_i / 6)` |
-| 摇头赛车 | 里程 `d`（米）、金币 `g`、撞 `c` | `score = clamp(round(d/4 + g*3), 0, 100)` |
-| 眨眼接豆 | 接住 `b`、漏掉 `m` | `score = clamp(round(b*8 - m*4), 0, 100)` |
+| 吃苹果 | 吃到的苹果数 `n`、漏掉 `m`、剩余命 `lives` | `score = clamp(n * 2)` —— 1 个苹果 2 分，满分 = 50 个（约 75 秒零失误） |
+| 面部操 | 6 个动作各自的到位率 `r_i ∈ [0,1]` | `score = round(100 * Σr_i / 6)`（语义本来就是 0–100，未改） |
+| 摇头赛车 | 里程 `d`（米）、金币 `g`、撞 `c` | `score = clamp(round(d/6 + g*2), 0, 100)` —— 满分 = 45 秒不撞（86）+ 约 7 枚金币 |
+| 眨眼接豆 | 接住 `b`、漏掉 `m` | `score = clamp(round(b*5 - m*3), 0, 100)` —— 满分 ≈ 命中率 70%（30 秒约 39 颗豆） |
 
-（这些系数是**初值**，v1 上线后按实际分布再调；调了就要升 `SCORING_VERSION`，见 §9.3。）
+系数**集中在 `web/arcade/shared/scoring.js`**，改系数只改那一个文件，并同步升 `SCORING_VERSION`（§9.3）。
+标定目标：标准难度下新手 ≈ 20–40 分、普通 ≈ 40–60、熟练 ≈ 70–85、高手 100；
+`tests/arcade.test.mjs` 里有对应的校准断言。
+
+**为什么从 `arcade-1.0` 改（实测按实现参数模拟）**：
+
+| 旧系数 | 问题 |
+|---|---|
+| 摇头赛车 `d/4 + g*3` | 45 秒不撞能跑 517.5 米 = 129 分，**36 秒、零金币就封顶 100** —— 金币形同虚设，分数 = 存活时长 |
+| 眨眼接豆 `b*8 − m*4` | 30 秒只生成约 39 颗豆，**命中 60% 就封顶**，后 40% 时间是空的分数空间 |
+| 吃苹果 `clamp(n)` | 满分要 100 个苹果（150 秒零失误），3 条命限制下实际一局 15–40 分 —— 总分实际只由苹果决定 |
+
+> 口径变更记录：`arcade-1.0`（2026-12-15 落地）→ `arcade-1.1`（2026-12-17 重新标定）。
+> 升版本后旧口径成绩**不再计入岛民积分**（`store.js` 按 `scoring` 过滤），这是 §9.3 早已定下的规则。
 
 ### 9.2 汇总规则
 
@@ -426,7 +439,7 @@ leftBrow  0.912   rightBrow  0.915     ← 静态就 0.91，见 §13
 ### 9.3 计分口径版本化
 
 游戏计分也有「口径」，跟皮肤趋势一个道理：**分数只有在同一口径下才能比。**
-`games.js` 导出 `SCORING_VERSION = 'arcade-1.0'`，每条成绩记录都带它；
+`games.js` 导出 `SCORING_VERSION = 'arcade-1.1'`，每条成绩记录都带它；
 排行榜默认只统计**当前版本**的成绩（和 `history_service.TREND_PROTOCOL_FIELDS` 的处理哲学一致）。
 改了换算公式、改了阈值、改了游戏时长 → 升版本号。
 
@@ -437,16 +450,22 @@ leftBrow  0.912   rightBrow  0.915     ← 静态就 0.91，见 §13
 ```json
 {
   "version": 1,
-  "scoring": "arcade-1.0",
+  "scoring": "arcade-1.1",
   "arcadePoints": 279,
   "plays": [
-    { "game": "apple", "score": 93, "raw": { "eaten": 9, "combo": 4, "missed": 1 },
-      "durationMs": 38000, "input": "camera", "at": "2026-12-15T20:11:03" }
-  ]
+    { "game": "apple", "score": 93, "raw": { "eaten": 47, "missed": 1, "lives": 2 },
+      "durationMs": 72000, "input": "camera", "at": "2026-12-17T20:11:03" }
+  ],
+  "totals": { "scoring": "arcade-1.1",
+              "best": { "apple": 93, "exercise": 65, "dodge": 88, "blink": 33 },
+              "counts": { "apple": 5, "exercise": 3, "dodge": 2, "blink": 1 } },
+  "totalPlays": 11
 }
 ```
 
-* 只保留最近 200 局（避免 `localStorage` 涨爆），最高分单独留在汇总字段里，不受淘汰影响
+* 只保留最近 200 局（避免 `localStorage` 涨爆）；**最高分与场次单独记在 `totals` 里，不受淘汰影响**
+  （`totals` 每次 `recordPlay` 只前进一局，不从被截断的 `plays` 反推；`totals.scoring` 与当前口径不符时整份作废）
+* 老存档没有 `totals` 时，首次读取按窗口内的 `plays` 重算一次兜底
 * 页面上**必须写明**：「本机浏览器记录成绩，换设备或清缓存会丢」——不能让用户以为跟账号走
 
 **v2：后端表**（跟账号走、可排行）
@@ -460,7 +479,7 @@ CREATE TABLE arcade_scores (
   raw            TEXT,                    -- JSON：原始成绩，便于复核
   duration_ms    INTEGER NOT NULL,
   input_mode     TEXT    NOT NULL,        -- camera | keyboard
-  scoring_version TEXT   NOT NULL,        -- arcade-1.0
+  scoring_version TEXT   NOT NULL,        -- arcade-1.1
   created_at     TEXT    NOT NULL DEFAULT (datetime('now','localtime')),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
@@ -734,17 +753,17 @@ PATCH /api/arcade/character    { character }   ← 换角色
 // 一局游戏的结果 —— 4 款游戏都必须产出这个形状
 {
   game: 'apple',                    // games.js 里的 id
-  score: 93,                        // 0–100 整数（§9.1：9*10 + 4*2 − 1*5 = 93）
-  raw: { eaten: 9, combo: 4, missed: 1 },
-  durationMs: 38000,
+  score: 94,                        // 0–100 整数（§9.1 arcade-1.1：吃到 47 个 × 2 = 94）
+  raw: { eaten: 47, missed: 1, lives: 2 },
+  durationMs: 72000,
   input: 'camera',                  // camera | keyboard
-  scoring: 'arcade-1.0',            // SCORING_VERSION
-  at: '2026-12-15T20:11:03'
+  scoring: 'arcade-1.1',            // SCORING_VERSION
+  at: '2026-12-17T20:11:03'
 }
 
 // store.js 对外接口（v1 localStorage / v2 HTTP，签名不变）
-summary()            -> { arcadePoints: 279, plays: 11, best: { apple: 93, exercise: 65, dodge: 90, blink: 31 } }
-recordPlay(play)     -> { ok: true, isNewBest: true, best: 93, arcadePoints: 279 }
+summary()            -> { arcadePoints: 279, plays: 11, best: { apple: 94, exercise: 65, dodge: 88, blink: 33 }, counts: {...} }
+recordPlay(play)     -> { ok: true, isNewBest: true, best: 94, arcadePoints: 280 }
 ```
 
 ---
@@ -773,3 +792,4 @@ recordPlay(play)     -> { ok: true, isNewBest: true, best: 93, arcadePoints: 279
 |---|---|---|
 | 2026-12-15 | 0.1 | 初稿：19 节，4 项议题待拍板 |
 | 2026-12-15 | 0.2 | 按建议拍板 4 项（§14）：积分定名「岛民积分」（§3.1 加命名表 + 否决反向方案）、v1 本机存储→v2 后端、v2 形象绑账号、系数按初值上线；挑眉处置写成明确规则（§10.2.1 净上升 <0.30 永久剔除）；执行顺序与验收口径写死（§15）；风险表第 8 条结案 |
+| 2026-12-17 | 0.3 | 分数标定重做（`arcade-1.1`）：三款游戏换系数并集中到 `shared/scoring.js`，写清旧系数为什么不行（§9.1）；`store.js` 把最高分与场次单独记在 `totals` 里，修掉「打满 200 局后最高分被挤掉」（§9.4）；补 4 条 node 测试（口径 + 淘汰窗口 + 旧口径作废） |

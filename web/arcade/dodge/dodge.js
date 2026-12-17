@@ -4,7 +4,7 @@
 // 45 秒到，或撞 3 次。
 // score = clamp(round(distance/4 + coins*3), 0, 100)
 
-import { clampScore } from '../shared/judge.js';
+import { dodgeScore } from '../shared/scoring.js';
 import { startGame } from '../shared/session.js';
 
 const $ = (id) => document.getElementById(id);
@@ -151,7 +151,8 @@ function draw(s) {
 }
 
 function finish(s) {
-  const score = clampScore(s.distance / 4 + s.coins * 3);
+  // 口径见 shared/scoring.js：里程/6 + 金币×2，满分 = 45 秒不撞 + 约 10 枚金币
+  const score = dodgeScore({ distance: s.distance, coins: s.coins });
   return {
     score,
     raw: { distance: Math.round(s.distance), coins: s.coins, crashes: s.crashes },
@@ -170,7 +171,7 @@ startGame({
   draw,
   hud: (s, remaining, duration) => {
     const scoreEl = $('hud-score');
-    if (scoreEl) scoreEl.textContent = String(clampScore(s.distance / 4 + s.coins * 3));
+    if (scoreEl) scoreEl.textContent = String(dodgeScore({ distance: s.distance, coins: s.coins }));
     const extra = $('hud-extra');
     if (extra) extra.textContent = `撞 ${s.crashes} 次 · ${Math.round(s.distance)} 米`;
     const bar = $('hud-progress');

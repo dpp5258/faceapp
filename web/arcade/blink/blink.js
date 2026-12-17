@@ -5,7 +5,8 @@
 // 30 秒到。
 // score = clamp(round(caught*8 - missed*4), 0, 100)
 
-import { createEvent, clampScore } from '../shared/judge.js';
+import { createEvent } from '../shared/judge.js';
+import { blinkScore } from '../shared/scoring.js';
 import { startGame } from '../shared/session.js';
 
 const $ = (id) => document.getElementById(id);
@@ -147,7 +148,8 @@ function draw(s) {
 }
 
 function finish(s) {
-  const score = clampScore(s.caught * 8 - s.missed * 4);
+  // 口径见 shared/scoring.js：接住×5 − 漏掉×3，满分 ≈ 命中率 70%
+  const score = blinkScore({ caught: s.caught, missed: s.missed });
   return {
     score,
     raw: { caught: s.caught, missed: s.missed },
@@ -169,7 +171,7 @@ startGame({
   draw,
   hud: (s, remaining, duration) => {
     const scoreEl = $('hud-score');
-    if (scoreEl) scoreEl.textContent = String(clampScore(s.caught * 8 - s.missed * 4));
+    if (scoreEl) scoreEl.textContent = String(blinkScore({ caught: s.caught, missed: s.missed }));
     const extra = $('hud-extra');
     if (extra) extra.textContent = `接到 ${s.caught} · 漏掉 ${s.missed}`;
     const bar = $('hud-progress');
