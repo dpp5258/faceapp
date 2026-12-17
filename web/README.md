@@ -1,6 +1,6 @@
-# SkinScope · 智能肌肤分析与管理平台
+# SkinScope 前端说明
 
-皮肤检测与长期护理记录平台，包含 Three.js 小岛、医院、小游戏和动画工作室。业务页面使用原生 HTML、CSS、JavaScript 和系统字体，无需 npm 或外部 CDN。
+SkinScope 提供专业版与小岛版。专业版集中展示检测、影像报告、历史对比和护理记录。小岛版通过 Three.js 场景进入同一套检测和护理功能，并提供码头、游戏中心和动画工作室。页面使用原生 HTML、CSS 和 JavaScript，可直接由 FastAPI 托管。
 
 ## 启动与构建
 
@@ -13,11 +13,11 @@ python web/build.py
 
 构建将 `landing.html` 复制为 `index.html`，将 Three.js 场景与岛屿模块组装为 `island.html`。两个成品均随代码提交，`scene.html` 是忽略的中间产物。不需要重启后端。
 
-## 双模式入口
+## 专业版与小岛版
 
-根地址固定显示两个入口。专业版直达专业首页。选择小岛版时乘船登岛，已登录用户靠岸后进入小岛，未登录用户可选择登录、注册或游客体验。开启减少动态效果或关闭登岛动画时会直接靠岸。两个版本内的切换按钮和场景链接直接打开对应页面。
+`/` 是 SkinScope 版本选择页。专业版打开 `/web/`，选择小岛版打开 `/web/island.html?arrival=boat`，可播放一次登岛动画。已登录用户靠岸后进入场景，访客可登录、注册或先体验。减少动态效果、关闭登岛动画或直接打开小岛深链接时，可直接进入场景。
 
-小岛检测记录先展示简明报告。专业工作台和简明报告按同一个记录编号读取数据，切换视图不发起检测。肌肤状态和快捷栏的收起状态单独保存在当前浏览器。
+专业版与小岛版共用账号、会话、报告、肌肤档案、日记和计划。小岛医院先展示简明报告，切换到专业版时用同一个记录编号打开详细报告。肌肤状态和快捷栏的收起状态保存在当前浏览器。
 
 本机服务启动后，可在装有 Chrome 和 Python Playwright 的环境运行 `python scripts/check_dual_mode.py`，模拟账号及检测数据验证页面往返。安装后端依赖后，可在仓库根目录运行 `python -m scripts.check_dual_care`。它用临时数据库和模拟检测报告验证跨模式读写、身份卡同步、活动日志、会话退出、账号隔离及影像对比登录回跳。
 
@@ -31,7 +31,9 @@ python web/build.py
 
 | 地址 | 用途 |
 |---|---|
-| `/web/` | 最近检测、肌肤趋势提示和日常护理入口 |
+| `/` | 选择专业版或小岛版 |
+| `/web/` | 专业版首页，显示最近检测、趋势提示和护理入口 |
+| `/connect/` | 设备连接、诊断和扫码入口 |
 | `/web/account/` | 登录、切换账号、头像、昵称、签名、登录名和手机号 |
 | `/web/account/?view=security` | 查看登录会话、退出其他会话和修改密码 |
 | `/web/account/?view=activity` | 登录、操作与灯塔日志，支持查看更早的活动 |
@@ -44,7 +46,8 @@ python web/build.py
 | `/web/records/?view=plan` | 本周事项、执行备注和往周计划，可携带 `&record=编号` 选择报告建议 |
 | `/web/account/?view=profile` | 最近检测、近 30 天日记统计与自述肤质 |
 | `/web/care/?view=diary`、`/web/care/?view=profile` | 旧地址，跳转到肌肤记录或个人中心 |
-| `/web/island.html` | 3D 小岛和医院，提供检测与记录的场景入口 |
+| `/web/island.html` | 小岛版首页，含医院、码头、护理木屋、灯塔和风车 |
+| `/web/arcade/` | 岛民游戏中心 |
 | `/web/studio/` | 摄像头驱动岛民动画、角色切换与 GIF 导出 |
 
 首页 → 检测 → 未登录时进入个人中心 → 检测 → 独立报告 → 历史记录。小岛的检测按钮和医院检测台打开诊室弹窗。点击「专业检测」可进入完整检测页，并返回诊室。旧的 `/web/?view=detect` 打开首页，`/web/?view=records` 仍可打开肌肤记录。
@@ -69,14 +72,16 @@ python web/build.py
 - 检测拍照、面部游戏和动画捕捉在申请摄像头前调用 `FaceCamera.claim`，关闭摄像头、取消或失败时释放。临时让出摄像头期间不计入守护计时。支持 `BroadcastChannel` 的浏览器还能协调同源标签页，其他标签页拍摄期间先遮挡本页。
 - 使用 `python -m scripts.check_dual_guard` 可在临时数据库与 Chrome 合成视频流上验证本地模型加载、分级遮挡、密码解锁、摄像头交接和手动暂停。人数变化由测试模拟，不评估真实人脸识别准确率。
 
-### 小岛新增互动
+### 小岛版场景与游戏
 
-岛民码头提供登岛动画、登录、注册和切换账号。风车事务所管理身份卡、会话、活动、浏览器环境设置和数据，系统信息可打开 `/connect` 设备连接页。雷雨和观景模式在岛上切换。护理木屋保留同一账号的日记和护理计划，医院的完整影像对比使用独立对比工作台。普通首页仍在 `/web/`，小岛深链接使用 `/web/island.html`，例如 `/web/island.html?office=1`。
+岛民码头提供登岛动画、登录、注册和切换账号。风车事务所管理身份卡、会话、活动、浏览器环境设置和数据，系统信息可打开 `/connect` 设备连接页。雷雨和观景模式在岛上切换。护理木屋保留同一账号的日记和护理计划，医院的完整影像对比使用独立对比工作台。小岛深链接可携带场景参数，例如 `/web/island.html?office=1`。
+
+岛民游戏中心包含吃苹果、面部操、摇头赛车和眨眼接豆。面部操使用摄像头跟练，另三款也支持按键。`arcade-1.1` 更新了吃苹果、摇头赛车和眨眼接豆的分数换算。当前口径最高分单独保存，最近 200 局明细滚动时仍保留各游戏最高分。积分存于当前浏览器，按当前计分口径计算。[游戏设计](../docs/arcade-design.md)
 
 ## 接口与数据约定
 
 - `POST /api/user/register`、`/api/user/login`：账号入口。
-- `POST /api/assessments` 与 `/api/assessments/burst` 分别接受单张照片和连拍帧。连拍的可视化及质量提示来自代表帧，评分来自有效帧汇总。
+- `POST /api/assessments` 接收单张原照，最多 24 MiB、长边 8000 像素、4000 万像素。`POST /api/assessments/burst` 支持最多 8 帧，每帧最多 8 MiB，总量最多 24 MiB。连拍的可视化及质量提示来自代表帧，评分通过有效帧逐项取中位数。
 - `POST /api/assessments/quality` 返回清晰度、曝光及可用的姿态检查，不存储原图或创建报告。
 - `GET /api/assessments/{id}`：完整报告。全脸字段为 `redness_score` / `uniform_score`，分区字段为 `red_score` / `even_score`。
 - `GET /api/assessments/{id}/image`：受保护原图，以带 Bearer 的 fetch 获取 blob。
@@ -88,14 +93,12 @@ python web/build.py
 
 旧记录里缺失的图像分析和质量检查会在报告中标明。`quality_flag=ok` 表示该评分版本的分区指标完整。报告详情及图像接口校验记录归属。
 
-> 原先的「面相分析小摊」入口已在 2026-12 改建为「岛民动画工作室」。
-> 面相解读本身仍未实现，需求见课程文档 `01 需求分析` 的 FR-06。
-
 ## 源文件
 
 | 文件 | 用途 |
 |---|---|
-| `landing.html`、`platform/landing.css`、`platform/landing.js` | 网站介绍首页、护肤主题人像 |
+| `entry.html`、`assets/brand/` | SkinScope 版本选择页与品牌资源 |
+| `landing.html`、`platform/landing.css`、`platform/landing.js` | 专业版首页源文件 |
 | `platform/platform.css`、`platform/platform.js` | 共享字体、配色、控件、可折叠导航和页脚 |
 | `account/` | 账号管理和登录注册 |
 | `detect/index.html`、`workspace.css`、`workspace.js` | 完整检测工作台 |
@@ -104,7 +107,7 @@ python web/build.py
 | `records/`、`account/` | 检测历史、护理日记、护理计划、账号设置和肌肤档案 |
 | `base-scene.html`、`enhance.py`、`build.py` | 动画小岛场景与组装 |
 | `skin-home.js` / `.css` | 岛屿界面和业务页面跳转 |
-| `districts.js` / `.css` | 建筑入口和苹果小游戏 |
+| `districts.js` / `.css`、`arcade/` | 场景入口和岛民游戏中心 |
 | `interior.js` / `.css`、`staff.js` | 三维诊室与动物医护 |
 | `nature.js`、`atmosphere.js`、`ocean.js` | 花园、动物、天空和海水 |
 | `studio/` | 岛民绘制、相机追踪、GIF 导出 |

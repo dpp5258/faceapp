@@ -1,24 +1,24 @@
-# 肌肤小岛 · 皮肤健康检测网站（faceapp）
+# SkinScope 面部皮肤智能检测与状态追踪平台
 
-> **一个以皮肤检测为中心的皮肤健康网站：拍一张，看分数，追踪变化。**
-> 检测有严格的口径标准（同一份算法、同一套标定、按口径分组才画趋势），
-> 目的是让人能**追踪并记录自己的皮肤状态**，而不只是玩一次就忘。
-> 另有一组基于面部扫描的趣味功能（3D 小岛、小游戏、面相分析），负责把使用门槛降下来。
->
-> 本仓库同时包含**后端**（算法 / 业务 / 数据 / HTTP，Python）与**前端**（`web/`，Three.js）。
-> 启动后端后打开 `http://<电脑IP>:8000/`，选择专业版或小岛版。
-> 早期桌面端（PyQt6）与手机端（Flutter）已归档到 tag，见[版本锚点](#版本锚点)。
+SkinScope 通过面部影像测量痘痘、毛孔、泛红和均匀度，保存检测报告与护理记录。用户可以复测、查看同口径趋势，并在两次报告之间对比影像和分区变化。
+
+| 入口 | 功能 |
+|---|---|
+| `/` | 选择专业版或小岛版 |
+| `/web/` | 专业版。检测工作台、详细报告、影像对比、肌肤记录和个人中心 |
+| `/web/island.html` | 小岛版。可从医院、护理木屋、码头、灯塔、风车、游戏中心和动画工作室进入对应功能 |
+| `/connect/` | 局域网地址、连接诊断和指向专业版的二维码 |
+
+两版共用账号、登录会话、检测报告、护理日记和每周计划。专业版适合集中查看影像和数据，小岛版提供基于场景的入口。早期 PyQt6 桌面端与 Flutter 手机端已归档，见[版本锚点](#版本锚点)。
 
 ## 定位
 
-**一句话**：以皮肤检测为中心、关注皮肤健康的网站——检测要严格标准，状态要能追踪，外加基于面部扫描的趣味功能。
-
-| 层次 | 内容 | 主/辅 |
-|---|---|---|
-| **核心** | 皮肤检测：痘痘 / 毛孔 / 泛红 / 均匀度四项指标 + 0–100 综合分，五区域加权 | 主体 |
-| **核心** | 追踪：按**口径**分组的历史曲线 | 主体——"关注健康"靠它落地 |
-| **外壳** | 3D 童话小岛与卡通医院：让检测不像体检表 | 降低门槛 |
-| **趣味** | 基于面部扫描的小游戏、面相分析 | 附加价值，不是卖点 |
+| 范围 | 当前功能 |
+|---|---|
+| 皮肤测量 | 五个面部分区、四项参考分和综合分，报告展示原图、质量与可用影像证据 |
+| 记录与护理 | 同口径趋势、影像对比、规则或 AI 护肤建议、肌肤档案、配图日记和每周计划 |
+| 小岛互动 | 乘船登岛、场景探索、四款面部交互游戏和摄像头驱动的动画工作室 |
+| 隐私与账号 | 账号会话、活动日志、个人资料及可选的灯塔守护。两版均可使用隐私保护 |
 
 **边界（写死的，不要模糊）**：分数是计算机视觉算法的测量结果，**不是医学诊断**，
 不能作为就医依据。这句话写在报告页脚和前端免责声明里。
@@ -71,35 +71,27 @@
 
 ## 这是什么
 
-本项目是一个**皮肤健康网站**，架构上是**瘦客户端**：浏览器只负责拍照上传与展示，
-**人脸检测、区域分割、评分、趋势口径、AI 建议全部在服务端完成**。
-这一节描述的是服务端（也就是本仓库的主要部分）的能力。
+FastAPI 同源托管网页与 API。服务端负责皮肤检测、评分、归档和护肤建议。游戏、动画工作室和隐私守护在浏览器内使用 MediaPipe，视频帧在本地处理。
 
 | 能力 | 说明 |
 |---|---|
 | 皮肤分析 | MediaPipe 478 关键点 → 五区域掩膜（额头/左右颊/下巴/鼻部）→ 痘痘、毛孔、泛红、均匀度 → 0–100 综合分 |
 | 多帧连拍 | 收 3–5 帧逐项取中位数降噪；任意一帧出现多脸则**整组拒绝** |
-| 图像质量门禁 | 曝光/模糊/人脸过小/多脸 → 可执行的中文提示（当前策略：只告警不拦截） |
+| 图像质量 | 采集预检返回质量提示，正式检测拦截非法图像和多脸，高清测量按有效区域和质量阈值输出可用分项 |
 | 护肤建议 | 规则模式（离线、可解释）+ 在线 AI 增强（OpenAI 兼容、SSE 流式、失败自动退回规则） |
 | 趋势 | 按**口径**分组：算法版本、分析长边、帧数、来源、质量标记五项一致才是同一条曲线 |
 | 账号 | 注册 / 登录 / 改密 / 改资料；PBKDF2-HMAC-SHA256（200,000 次）；令牌落库（**重启不掉线**）；改密后旧令牌全部失效 |
 | 数据 | 历史分页、详情、原图、删除、JSON 导出、zip 备份与还原 |
 | 审计 | 登录、改密、改资料、导出、删除全部写 `security_logs` |
 
-**为什么客户端可以很薄**：算力与信任都被切到服务端，客户端没有模型、没有业务库、没有 API Key。
-
 ---
 
 ## 分层与依赖方向
 
 ```
-features/          纯算法：零 Qt、零网络、零 SQL
-    ↑
-services/          业务编排：任何宿主都能调
-    ↑
-backend/routers/   只做 HTTP 边界：解析入参 → 调 service → 组装响应
-    ↑
-models/            唯一 SQL 出口（models/db.py）
+web/ → backend/routers/ → services/
+                              ├── features/  图像分析与评分
+                              └── models/    SQLite 与持久化
 ```
 
 铁律（详见 [`CONTRIBUTING.md`](CONTRIBUTING.md)）：
@@ -109,61 +101,33 @@ models/            唯一 SQL 出口（models/db.py）
 | `features/` 不许 import `services/` / `backend/` / PyQt6 | 两条测试守着：`tests/test_layering.py`（AST 静态查真实 import）、`tests/test_p2_services.py`（**全新解释器的子进程**里 import 服务层，拉起 Qt 就失败） |
 | `services/` 不许 import `backend/` | 服务层要能被任何宿主复用（归档的桌面端当年调的就是它）；`tests/test_layering.py` 守着 |
 | `backend/routers/` 不许写业务逻辑 | 路由里出现业务 `if` 就是写错层了 |
-| 所有 SQL 只走 `models/db.py` | 禁止任何地方再出现 `sqlite3.connect(...)` |
+| 业务数据访问使用 `models/db.py` | 统一连接、事务和 SQLite 路径配置 |
 
 ---
 
 ## 目录结构
 
-```
+```text
 faceapp/
-├── backend/                    1,523   HTTP 外壳
-│   ├── main.py                        FastAPI 应用 + 落地页
-│   ├── auth.py                        令牌依赖 + **管理员远程拒绝**
-│   ├── qr.py                          局域网 IP 探测 + 二维码（指向 /web/）
-│   ├── config.py                      路径、上传上限、允许格式
-│   └── routers/                       auth / assessment / ai / trend / export / system
-│
-├── services/                   2,298   业务层（唯一实现）
-│   ├── assessment_service.py          分析主链：质量门禁 → CV → 打分 → 入库
-│   ├── user_service.py                改用户名/手机号（校验 + 查重 + 审计）
-│   ├── auth_service.py                PBKDF2 / 明文兼容升级 / 令牌落库 + 滑动续期
-│   ├── history_service.py             历史、详情、趋势口径分组
-│   ├── quality_service.py             拍摄质量判定（只告警不拦截）
-│   ├── recommendation_service.py      规则模式 + AI 增强双模
-│   ├── export_service.py              JSON 导出（递归擦除凭据）
-│   └── backup_service.py              zip 备份 / 校验 / 还原
-│
-├── features/                   1,308   算法层（零 Qt）
-│   └── skin_analysis/
-│       ├── analyzer.py                CV 引擎：掩膜 → LAB/HSV/DoG → 四项原始指标
-│       ├── calibration.py             锚点映射：原始值 → 0–100
-│       ├── calibration.json           人群锚点（p10/p90）
-│       ├── config.py                  权重、区域权重、算法版本、归一化长边
-│       ├── agent.py                   LLM 建议（OpenAI 兼容流式）
-│       └── schemas.py                 共享类型
-│
-├── models/                       179   数据层
-│   ├── db.py                          **唯一 SQL 出口**（绝对路径 + WAL + busy_timeout）
-│   └── assessments_model.py           检测记录读写
-│
-├── scripts/                    1,933   运维与数据脚本
-│   ├── create_tables.py               建表（幂等）
-│   ├── create_user.py                 建账号（--random-password 不回显）
-│   ├── migrate_v2…v8.py               逐版迁移（**仅老库升级**，新环境用 create_tables；v7 已删）
-│   ├── schema_check.py                实库 vs 规格 体检
-│   ├── calibrate.py                   重新标定锚点
-│   ├── backup.py                      备份 / 恢复
-│   └── set_ai_key.py                  交互式写 Key（getpass）
-│
-├── tests/                             自动化测试与回归基线
-├── docs/                              设计与实施文档（见文档索引）
-├── databases/                         运行库（已 gitignore）
-├── uploads/                           用户原图（已 gitignore）
-└── .github/workflows/ci.yml           CI：pytest
+├── backend/                   FastAPI 应用、路由、双版入口和连接页
+├── services/                  检测、历史对比、建议、账号、护理和其他业务
+├── features/
+│   ├── skin_analysis/        皮肤指标、高清分析、分区和图层
+│   └── model_assets/          MediaPipe 人脸关键点模型
+├── models/                    SQLite 连接、路径与检测记录读写
+├── web/
+│   ├── entry.html             专业版与小岛版选择页
+│   ├── platform/              专业版样式和共享导航
+│   ├── detect/ report/        检测工作台和详细报告
+│   ├── records/ compare/      记录、护理日记、计划与影像对比
+│   ├── account/ shared/       个人中心及两版共用业务
+│   ├── island.html            小岛版入口，由 build.py 生成
+│   ├── harbor/ lighthouse/    码头与灯塔
+│   └── office/ arcade/ studio/  风车、游戏中心和工作室
+├── scripts/                   初始化、迁移、校验、备份和模型实验
+├── tests/                     Python 与 JavaScript 自动化测试
+└── docs/                      技术说明与课程项目材料
 ```
-
-**合计 64 个 `.py` / 11,184 行。**
 
 ---
 
@@ -173,8 +137,8 @@ faceapp/
 
 | 闸 | 判据 | 不通过 |
 |---|---|---|
-| 格式 / 体积 | 扩展名白名单；`MAX_UPLOAD_BYTES` = 8 MB | 400 |
-| 像素规模 | 长边 ≤ `MAX_IMAGE_EDGE` = 8000 | 413 |
+| 格式 / 体积 | 单张原照最多 24 MiB。辅助连拍最多 8 帧，每帧最多 8 MiB，总量最多 24 MiB | 格式 400，体积 413 |
+| 像素规模 | 最长边 8000 像素，总像素不超过 4000 万 | 413 |
 | 解码 | 实际能解出图像 | 400 `DECODE_FAILED` |
 | **人脸数量** | 检测上限 `DETECT_NUM_FACES` = **3**；检出 >1 张直接拒 | **422 `MULTIPLE_FACES`** |
 | 人脸 / 区域尺寸 | 区域有效像素 < `MIN_REGION_PIXELS` | 422 |
@@ -200,8 +164,7 @@ faceapp/
 | | | | 鼻部 `nose` | 0.10 |
 
 `scripts/calibrate.py` 取有效参考样本各指标的 p10/p90，写进 `calibration.json`。50 分对应两个锚点的中点。
-当前算法版本为 `cv-1.7.0`。影响分数的改动需要先升版本、再重标定，
-见 `features/skin_analysis/CALIBRATION_NOTES.md`。
+评分口径为 `cv-1.7.0`。高清影像证据使用独立的 `native-1.0.0`，在原照坐标上生成有效皮肤掩膜和局部测量图。可自行配置被 Git 忽略的 SegFormer-B0 ONNX 权重。未配置或加载失败时，使用 MediaPipe 关键点生成皮肤掩膜。配置和模型来源见[高清分析说明](docs/native-analysis.md)。评分口径变更流程见[标定说明](features/skin_analysis/CALIBRATION_NOTES.md)。
 
 ### 3. 趋势口径
 
@@ -235,7 +198,7 @@ faceapp/
 ```
 
 **管理员能力从不进入网络**，靠的是**传输边界**而不是设备识别。
-所以在当前只保留后端的仓库里：管理员既拿不到令牌，也没有管理界面。
+管理员账号由本机脚本维护，Web 登录接口仅为普通用户签发会话。
 
 | 项 | 实现 |
 |---|---|
@@ -244,22 +207,11 @@ faceapp/
 | 令牌 | 落 `sessions` 表（只存 sha256），12 小时**空闲**窗口，滑动续期，**后端重启不掉线** |
 | 强制下线 | 改密后 `token_version` 递增，旧令牌立即作废 |
 
-### 6. 扫码打开网页版
+### 6. 进入专业版或小岛版
 
-```
-二维码内容 = http://<当前局域网IP>:8000/web/（每次请求实时计算 ⇒ DHCP 换 IP 也不会指向旧地址）
-落地页      = http://<当前局域网IP>:8000/        （显示地址 + 「打开网页版」按钮）
-```
+打开 [本机版本选择页](http://127.0.0.1:8000/) 可选择专业版或小岛版。专业版首页可直接进入检测、肌肤记录与个人中心。选小岛版时可播放登岛动画，直达 `/web/island.html` 可进入小岛场景。两版内均可切换，并按账号读取相同的检测记录。
 
-手机用**系统相机**扫终端里打印的二维码 → 直接进网页版 → 右上角「个人中心」登录或注册 → 检测。
-
-平台首页为 `/web/`，完整检测工作台为 `/web/detect/`，独立报告为 `/web/report/?id=编号`，历史记录与趋势为 `/web/records/`；原有动画小岛保留在 `/web/island.html`。`python web/build.py` 同时生成平台首页和小岛页面。`web/platform/` 提供共享玻璃样式与导航。
-
-个人中心地址为 `/web/account/`，支持注册后自动登录、修改用户名、修改密码和退出登录。检测页不展示账号卡片，未登录时点击检测会跳转个人中心；历史记录仍按账号隔离。
-
-> 2026-12 删掉了手机端遗留的 `faceapp://connect` 深链与「在 App 中打开」按钮：
-> 手机 App 已归档（tag `mobile-v0.5.0`），没有任何东西响应那个 scheme，
-> 手机上点它毫无反应。现在二维码与落地页都直接指向 `/web/`。
+设备连接页 `/connect/` 显示局域网地址及二维码，扫码可直达专业版 `/web/`。桌面浏览器可通过 localhost 或 127.0.0.1 使用摄像头，其他设备访问时摄像头需 HTTPS。页面路径和构建命令见[前端说明](web/README.md)。
 
 ### 7. 导出与备份
 
@@ -280,7 +232,16 @@ faceapp/
 | `users` | id, username, password, phone, face_vector, role, status, create_time, token_version | `password` 为 PBKDF2 哈希；`face_vector` 已不再写入 |
 | `assessments` | id, user_id, 综合分与四指标、`region_metrics`、口径字段、`data_status`、`image_path` | 一条检测记录 |
 | `security_logs` | id, user_id, log_type, details, create_time | 登录 / 改密 / 改资料 / 导出 / 删除 |
-| `sessions` | token_hash, user_id, create_time, last_seen, expires_at, token_version, ua, ip | 登录会话（**只存 sha256**，删用户级联删除） |
+| `sessions` | token_hash, user_id, create_time, last_seen, expires_at, token_version, ua, ip | 登录会话，令牌以哈希形式保存 |
+| `assessment_visuals` | assessment_id, payload | 分区、质量与可视化数据 |
+| `assessment_visual_assets` | assessment_id, kind, image | 报告图层与派生图像 |
+| `skin_profiles` | user_id, skin_type, concerns | 用户自述的肤质和关注点 |
+| `care_diary`、`care_diary_images` | user_id, diary_id, note, photo, assessment_id | 护理日记、上传图片或关联的检测照片 |
+| `care_plan_tasks` | user_id, week_start, text, completed, assessment_id | 周计划、完成状态与关联报告 |
+| `office_cards` | user_id, nickname, avatar, signature | 风车和个人中心共用的身份卡 |
+| `lighthouse_preferences` | user_id, preferences | 随账号保存的隐私保护选项 |
+
+旧库可能保留用于迁移历史日记的 `care_entries`。游戏成绩和岛民积分保存于当前浏览器。
 
 遗留表 `announcements` / `user_posts` 已于 2026-12-03 从实库删除
 （一次性脚本用后已删除，被删内容归档在 `backups/legacy_tables_archive_*.json`）。
@@ -289,13 +250,13 @@ faceapp/
 
 ## HTTP 接口
 
-全部挂在 `0.0.0.0:8000`。除登录 / 注册 / 心跳 / 二维码外都需要 `Authorization: Bearer <token>`。
-在线文档：`http://<IP>:8000/docs`。
+账号私有数据使用 `Authorization: Bearer <token>` 并校验归属。OpenAPI 文档位于 `/docs`。
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| `GET` | `/` | 落地页（局域网地址 + 「打开网页版」按钮） |
-| `GET` | `/web/` | **网页版首页**（平台介绍、检测和小岛入口） |
+| `GET` | `/` | SkinScope 版本选择页 |
+| `GET` | `/web/` · `/web/island.html` | 专业版与小岛版首页 |
+| `GET` | `/connect/` | 设备连接信息和二维码 |
 | `GET` | `/api/ping` · `/api/info` · `/api/connection` | 心跳 / 诊断 / 连接信息 |
 | `GET` | `/api/qr.png` · `/api/qr.svg` | 连接二维码（内容 = `/web/` 地址） |
 | `POST` | `/api/user/login` | 登录（**管理员 → 403**） |
@@ -309,7 +270,11 @@ faceapp/
 | `GET` `DELETE` | `/api/assessments/{id}` | 详情 / 删除（越权一律 404） |
 | `GET` | `/api/assessments/{id}/image` | 原图（需令牌 → 客户端要用 blob，不能裸 `<img src>`） |
 | `POST` | `/api/assessments/{id}/ai` | 生成建议（SSE 流式；`EventSource` 带不了头，用 fetch 读流） |
-| `GET` | `/api/trend` | 趋势：口径 + 点 + 无法出图的原因 |
+| `POST` | `/api/assessments/quality` | 图片预检，返回质量提示 |
+| `GET` | `/api/assessments/compare?first=编号&second=编号` | 对比两条检测记录，返回可比性与可用结果 |
+| `GET` | `/api/trend` | 趋势数据与测量口径 |
+| 多种 | `/api/care` · `/api/care/diary/with-image` · `/api/care/plan` | 肌肤档案、护理日记、配图和周计划 |
+| 多种 | `/api/office` · `/api/lighthouse/settings` · `/api/lighthouse/unlock` | 身份卡与活动、隐私保护配置和解锁 |
 | `GET` | `/api/export` | 本人全部数据 JSON |
 
 错误统一为 `{"detail": {"code": "...", "message": "..."}}`。
@@ -373,9 +338,7 @@ python scripts/create_user.py --list
 python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 ```
 
-启动后终端打印当前局域网地址与该地址的**二维码**（手机相机一扫直接进网页版）。
-浏览器打开 `http://<电脑IP>:8000/web/` 就是完整网站；`/` 是落地页；
-`/docs` 是接口文档。
+本机打开 [SkinScope](http://127.0.0.1:8000/) 选择专业版或小岛版。局域网设备可通过 `/connect/` 查看连接信息和二维码。接口文档位于 `/docs`。
 
 > 局域网访问需要在 Windows 防火墙放行 8000 端口；网络若开了"客户端隔离"，其它设备看不到这台机器。
 
@@ -385,11 +348,12 @@ python -m uvicorn backend.main:app --host 0.0.0.0 --port 8000
 
 ```bash
 python -m pytest tests/ -q
+node --test tests/*.test.mjs
 ```
 
 | 项 | 结果 |
 |---|---|
-| 本地（有真人样本） | **208 passed / 2 xfailed**（含 `tests/test_layering.py` 的 4 条分层守卫） |
+| 具备本地基准样本 | 执行同人复拍、亮度扰动和分数冻结等用例 |
 | 新克隆 / CI（无本地照片） | 依赖本地照片的用例自动跳过 |
 
 **CI**：`.github/workflows/ci.yml` 在 push / PR 到 `develop`、`main` 时跑 pytest。
@@ -459,7 +423,7 @@ feat/<模块>-<简述>     fix/<问题>-<简述>  →  PR 到 develop  →  CI �
 |---|---|---|
 | 1 | 同一人分数稳定性不足 | 见两个 xfail，光照敏感 |
 | 2 | 额头区域偏差 | 实测约 30.8，成因未定位 |
-| 3 | 质量门禁不拦截 | 阈值是暂定值，缺真实坏样本 |
+| 3 | 质量阈值需要更广的样本验证 | 高清分项按质量和可用皮肤区域筛选，未达到条件时可重拍 |
 | 4 | **管理能力目前没有入口** | 原桌面管理端已随 `desktop-final` 归档；要恢复得重建前端或做 Web 管理端 |
 | 5 | 运行库仍在仓库目录内 | 靠 `.gitignore` + 纪律，尚未彻底挪出 |
 | 6 | 用户名长度不一致 | 注册 1–6 位，改名 2–20 位 |
@@ -472,7 +436,10 @@ feat/<模块>-<简述>     fix/<问题>-<简述>  →  PR 到 develop  →  CI �
 |---|---|
 | `docs/environment.md` | **环境配置手册**：Python 3.9.25 / conda `faceapp` / 49 个依赖 / 一键验证 |
 | `CONTRIBUTING.md` | 开发约定：分层铁律、新增接口 5 步、测试要求、8 条数据红线 |
-| `web/README.md` | **前端说明**：怎么打开、检测流程、仍是原型的部分 |
+| [前端说明](web/README.md) | 双版本入口、页面路径、摄像头协调和构建 |
+| [高清分析](docs/native-analysis.md) | 评分与高清影像口径、可选模型和配置 |
+| [游戏设计](docs/arcade-design.md) | 游戏玩法、难度和 `arcade-1.1` 计分 |
+| [开题报告](docs/课程项目文档/开题报告.docx) · [开题汇报](docs/课程项目文档/开题汇报.pptx) | 需求、架构、阶段目标和团队分工 |
 | `features/skin_analysis/CALIBRATION_NOTES.md` | 评分锚点怎么来的、重标定流程、版本历史 |
 | `docs/face-region-landmark-template.md` | 五区域掩膜的关键点下标与几何约定 |
 
