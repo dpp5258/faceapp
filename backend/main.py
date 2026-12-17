@@ -26,7 +26,7 @@ from starlette.types import Scope
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend import config                                   # noqa: E402
-from backend.routers import ai, assessment, auth, care, care_cottage, chat, export, lighthouse, office, system, trend  # noqa: E402
+from backend.routers import admin, ai, assessment, auth, care, care_cottage, chat, export, lighthouse, office, system, trend  # noqa: E402
 from models.paths import FACE_LANDMARKER_PATH                  # noqa: E402
 
 app = FastAPI(
@@ -53,6 +53,8 @@ app.include_router(assessment.router)
 app.include_router(ai.router)
 app.include_router(trend.router)
 app.include_router(export.router)
+# 管理接口：仅本机回环 + 管理员令牌（见 backend/auth.py 的 current_admin）
+app.include_router(admin.router)
 
 # ── 静态前端 ──────────────────────────────────────────────────────────
 # 把 web/ 挂到 /web，手机/电脑打开 http://<电脑IP>:8000/web/ 即可用。

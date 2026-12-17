@@ -193,12 +193,19 @@ faceapp/
 ### 5. 认证与管理边界
 
 ```
-桌面端（已归档）──► services.auth_service.login() ──► 本地直连 SQLite（不经网络）
-远程客户端 ──────► POST /api/user/login ──────────► role=admin ? 403 ADMIN_LOCAL_ONLY
+本机（127.0.0.1）──► POST /api/admin/login ──► role=admin ? 管理员令牌 : 403 ADMIN_ONLY
+                    其他 /api/admin/* ─────► 只认「本机回环 + 管理员令牌」
+局域网/手机 ──────► POST /api/user/login ──► role=admin ? 403 ADMIN_LOCAL_ONLY
+                    POST /api/admin/* ────► 403 ADMIN_LOCAL_ONLY（先判来源，再查库）
 ```
 
-**管理员能力从不进入网络**，靠的是**传输边界**而不是设备识别。
-管理员账号由本机脚本维护，Web 登录接口仅为普通用户签发会话。
+**管理员能力不进入局域网、也不进入手机**，靠的是**传输边界**而不是设备识别：
+管理接口挂在 `/api/admin/*`，只接受本机回环（127.0.0.1 / ::1）**并且**要管理员令牌；
+`/api/user/login` 从来不为管理员签发令牌。管理接口清单见 `docs/admin-api.md`，
+接口总表可以直接问 `/api/admin/endpoints`（读 FastAPI 路由表，新增接口自动出现）。
+
+管理员账号仍可由本机脚本维护（`scripts/create_user.py`），两条路径并存：
+批量/离线操作走脚本，交互式操作走本机管理接口。
 
 | 项 | 实现 |
 |---|---|
@@ -276,6 +283,15 @@ faceapp/
 | 多种 | `/api/care` · `/api/care/diary/with-image` · `/api/care/plan` | 肌肤档案、护理日记、配图和周计划 |
 | 多种 | `/api/office` · `/api/lighthouse/settings` · `/api/lighthouse/unlock` | 身份卡与活动、隐私保护配置和解锁 |
 | `GET` | `/api/export` | 本人全部数据 JSON |
+| `POST` | `/api/admin/login` | 管理员登录（**仅本机回环**；普通账号 → 403 `ADMIN_ONLY`） |
+| `GET` `POST` | `/api/admin/users` | 账号列表（分页/搜索/筛选，**不返回密码**）/ 建账号 |
+| `GET` `PATCH` | `/api/admin/users/{id}` | 账号详情 / 改资料·角色·状态（不能改自己、不能撤掉最后一个管理员） |
+| `POST` | `/api/admin/users/{id}/password` | 重置密码（`token_version+1`，该账号已登录会话全部作废） |
+| `GET` | `/api/admin/endpoints` | 接口清单（读 FastAPI 路由表，标注每条需要什么鉴权） |
+| `GET` | `/api/admin/system` | 系统状态（数据库体检 + 计数 + 算法口径 + AI 配置） |
+| `GET` | `/api/admin/logs` · `/logs/summary` | 用户日志（登录 / 操作 / 灯塔三分类，可筛选分页）/ 分类计数 |
+
+`/api/admin/*` 全部要求「本机回环 + 管理员令牌」，详见 `docs/admin-api.md`。
 
 错误统一为 `{"detail": {"code": "...", "message": "..."}}`。
 
@@ -424,7 +440,7 @@ feat/<模块>-<简述>     fix/<问题>-<简述>  →  PR 到 develop  →  CI �
 | 1 | 同一人分数稳定性不足 | 见两个 xfail，光照敏感 |
 | 2 | 额头区域偏差 | 实测约 30.8，成因未定位 |
 | 3 | 质量阈值需要更广的样本验证 | 高清分项按质量和可用皮肤区域筛选，未达到条件时可重拍 |
-| 4 | **管理能力目前没有入口** | 原桌面管理端已随 `desktop-final` 归档；要恢复得重建前端或做 Web 管理端 |
+| 4 | **管理端只有后端接口，还没有界面** | 原桌面管理端已随 `desktop-final` 归档；管理能力现由 `/api/admin/*`（仅本机回环 + 管理员令牌）提供，见 `docs/admin-api.md`，前端未接 |
 | 5 | 运行库仍在仓库目录内 | 靠 `.gitignore` + 纪律，尚未彻底挪出 |
 | 6 | 用户名长度不一致 | 注册 1–6 位，改名 2–20 位 |
 
@@ -439,6 +455,7 @@ feat/<模块>-<简述>     fix/<问题>-<简述>  →  PR 到 develop  →  CI �
 | [前端说明](web/README.md) | 双版本入口、页面路径、摄像头协调和构建 |
 | [高清分析](docs/native-analysis.md) | 评分与高清影像口径、可选模型和配置 |
 | [游戏设计](docs/arcade-design.md) | 游戏玩法、难度和 `arcade-1.1` 计分 |
+| [管理接口](docs/admin-api.md) | `/api/admin/*`：本机边界、用户管理、接口清单、用户日志（登录/操作/灯塔） |
 | [开题报告](docs/课程项目文档/开题报告.docx) · [开题汇报](docs/课程项目文档/开题汇报.pptx) | 需求、架构、阶段目标和团队分工 |
 | `features/skin_analysis/CALIBRATION_NOTES.md` | 评分锚点怎么来的、重标定流程、版本历史 |
 | `docs/face-region-landmark-template.md` | 五区域掩膜的关键点下标与几何约定 |

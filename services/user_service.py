@@ -6,8 +6,11 @@
     职责                          不归这里管
     ─────────────────────────     ────────────────────────────────────────
     get_profile(user_id)          密码        → auth_service.change_password
-    update_username(...)          状态/封禁    → 无（管理端已随桌面端归档，见 tag desktop-final）
+    update_username(...)          角色/状态    → admin_service.set_user_role / set_user_status
     update_phone(...)             注册/登录    → auth_service
+
+管理端（`services/admin_service.py`）**复用**这两个改资料函数并传入 `operator_id`，
+所以「用户自己改」和「管理员代改」走同一份校验、同一条审计口径。
 
 为什么下沉（历史背景）：
     · 这段逻辑原本在 `Controllers/user_controller.py`（桌面端表皮，2026-12-04 随桌面端归档）；
