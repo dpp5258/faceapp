@@ -6,7 +6,7 @@ const game = findGame(document.body.dataset.game);
 const apple = game.id === 'apple';
 const stats = summary();
 const record = stats.counts[game.id] ? '最高 ' + stats.best[game.id] + ' 分' : '还没有标准成绩';
-const actions = ['张嘴','微笑','向左转','向右转','抬头','歪头'];
+const actions = ['抬眉','闭眼','耸鼻','示齿','鼓腮','撅嘴'];
 
 function stage(overlay) {
   return `<canvas id="stage" class="${overlay?'game-overlay':'game-canvas'}" width="520" height="420"
@@ -29,6 +29,15 @@ document.body.insertAdjacentHTML('beforeend', `
         <h1>${game.name}</h1>
         <p class="tagline">${game.tagline}</p>
         ${game.controls ? '' : `<ol class="action-list">${actions.map((a,i)=>'<li><b>'+(i+1)+'</b>'+a+'</li>').join('')}</ol>`}
+        ${game.id === 'exercise' ? `<div class="game-difficulty" id="routine-options">
+          <strong>选择课程</strong>
+          <div class="difficulty-row" role="group" aria-label="选择课程">
+            <button type="button" data-routine="rehab" aria-pressed="true">康复六动作<small>面神经康复</small></button>
+            <button type="button" data-routine="yoga" aria-pressed="false">面部瑜伽<small>外观保养</small></button>
+            <button type="button" data-routine="omt" aria-pressed="false">口面肌功能<small>口呼吸 / 吞咽</small></button>
+          </div>
+          <p id="routine-description"></p>
+        </div>` : ''}
         <div class="game-difficulty" id="difficulty-options" hidden>
           <strong>选择难度</strong>
           <div class="difficulty-row" role="group" aria-label="选择难度">

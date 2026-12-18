@@ -24,9 +24,10 @@ export function createDebugFeed(schedule) {
       const part = schedule(t) || {};
       return {
         yaw: 0, pitch: 0, roll: 0,
-        leftBlink: 0, rightBlink: 0,
-        leftBrow: 0, rightBrow: 0, jaw: 0,
-        gazeX: 0, gazeY: 0, smile: 0,
+        leftBlink: 0, rightBlink: 0, blink: 0,
+        leftBrow: 0, rightBrow: 0, brow: 0,
+        jaw: 0, gazeX: 0, gazeY: 0, smile: 0,
+        nose: 0, puff: 0, pucker: 0, eyeWide: 0,
         ...part,
       };
     },
@@ -46,7 +47,8 @@ export function createTunePanel() {
   document.body.appendChild(el);
 
   const keys = ['yaw', 'pitch', 'roll', 'jaw', 'smile',
-    'leftBlink', 'rightBlink', 'leftBrow', 'rightBrow', 'gazeX', 'gazeY'];
+    'leftBlink', 'rightBlink', 'blink', 'leftBrow', 'rightBrow', 'brow',
+    'nose', 'puff', 'pucker', 'eyeWide', 'gazeX', 'gazeY'];
 
   return {
     update(pose) {

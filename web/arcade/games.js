@@ -33,11 +33,10 @@ export const GAMES = [
   {
     id: 'exercise',
     name: '面部操', place: '表情训练馆', coach: '柯基', length: '6 个动作',
-    tagline: '跟着提示完成微笑、张嘴和转头等 6 个动作。',
+    tagline: '跟着提示做表情肌训练。三套课程：康复六动作（面神经康复 / 面肌训练）、面部瑜伽（外观保养 / 面颊提拉）、口面肌功能（口呼吸 / 吞咽 / 打鼾）。',
     needsCamera: true,
-    // 6 个动作实际用到：jaw / smile / yaw（左右）/ pitch / roll。
-    // 挑眉（brow）按设计文档 §10.2.1 的结论**没有**进动作表，这里也不再列。
-    channels: ['smile', 'jaw', 'yaw', 'pitch', 'roll'],
+    // 表情肌六动作（面神经康复常规六动作）：brow / blink / nose / smile / puff / pucker
+    channels: ['brow', 'blink', 'nose', 'smile', 'puff', 'pucker'],
     entry: './exercise/',
     tint: 'mint',
     icon: '🤸',

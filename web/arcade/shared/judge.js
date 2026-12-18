@@ -11,7 +11,7 @@
  *   dir: 'high' → v；'low' → -v（用于"向左转头"）；'abs' → |v|
  *   feed(channels, dtMs) → { value, progress(0..1), holding, done }
  */
-export function createHold({ channel, low = 0.35, high = 0.6, holdMs = 2000, dir = 'high' }) {
+export function createHold({ channel, low = 0.35, high = 0.6, holdMs = 2000, dir = 'high', read = null }) {
   const tf = (v) => (dir === 'low' ? -v : dir === 'abs' ? Math.abs(v) : v);
   let elapsed = 0;
   let holding = false;
@@ -21,7 +21,8 @@ export function createHold({ channel, low = 0.35, high = 0.6, holdMs = 2000, dir
     get progress() { return Math.min(1, elapsed / holdMs); },
     reset() { elapsed = 0; holding = false; done = false; },
     feed(channels, dtMs) {
-      const value = tf(channels[channel] ?? 0);
+      const raw = read ? read(channels) : (channels[channel] ?? 0);
+      const value = tf(raw);
       if (done) return { value, progress: 1, holding: false, done: true };
 
       if (holding) {
