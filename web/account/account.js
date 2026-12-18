@@ -53,15 +53,11 @@
     const expired = () => showAuth('login','登录已过期，请重新登录。');
     form.reset();
     form.querySelector('fieldset').disabled = true;
-    get('profile-diary').textContent = '正在读取…';
     showLatest(active, expired);
     message('profile-message','正在读取肌肤档案…',true);
     try {
-      const data = await api.careOverview(50);
-      await SkinCare.careEntriesThrough(data, api, active, SkinCare.careStart(30));
+      const profile = await api.skinProfile();
       if (!active()) return;
-      const {profile} = data;
-      get('profile-diary').textContent = SkinCare.careSummary(data.entries);
       get('skin-type').value = profile.type;
       get('profile-concerns').querySelectorAll('input').forEach(input => input.checked = profile.concerns.includes(input.value));
       form.querySelector('fieldset').disabled = false;
@@ -69,10 +65,7 @@
       message('profile-message','',true);
     } catch (error) {
       if (error.status === 401) expired();
-      else if (active()) {
-        get('profile-diary').textContent = '暂时无法读取日记。';
-        message('profile-message',api.friendly(error));
-      }
+      else if (active()) message('profile-message',api.friendly(error));
     }
   }
   for (const button of settingButtons) button.onclick = () => {
@@ -173,11 +166,10 @@
         location.assign('../compare/?' + pair);
       } else if (destination === 'detect' || destination === 'records') {
         location.assign('../' + destination + '/' + from);
-      } else if (['diary','profile','plan'].includes(destination)) {
-        const query = new URLSearchParams({view:destination});
-        if (['plan','care','clinic','island'].includes(source)) query.set('from',source);
-        if (destination === 'plan' && /^[1-9]\d*$/.test(reportId || '')) query.set('record',reportId);
-        location.assign((destination === 'profile' ? '../account/?' : '../records/?') + query);
+      } else if (destination === 'profile') {
+        const query = new URLSearchParams({view:'profile'});
+        if (['cottage-profile','clinic','island'].includes(source)) query.set('from',source);
+        location.assign('../account/?' + query);
       } else if (['summary','report'].includes(destination) && /^[1-9]\d*$/.test(reportId || '')) {
         const summary = destination === 'summary';
         const query = new URLSearchParams(summary ? {record:reportId} : {id:reportId});

@@ -45,6 +45,7 @@ def test_self_service(office):
 def test_history_and_download(office):
     c, a, b, _ = office
     care_service.add_diary(1, ['干燥'], 'private', 'one')
+    care_service.add_plan_task(1, '2026-12-14', 'private plan', 'one', assessment_id=None)
     for kind in ['guard_away', 'play_apple']:
         assert c.post('/api/office/events', headers=a, json={'kind':kind}).is_success
     assert c.post('/api/office/events', headers=a, json={'kind':'login'}).status_code == 422
@@ -55,6 +56,10 @@ def test_history_and_download(office):
     assert not c.get('/api/office/activities?group=guard', headers=b).json()['items']
     assert 'private' in c.get('/api/office/export/diary', headers=a).text
     assert 'private' not in c.get('/api/office/export/diary', headers=b).text
+    island = c.get('/api/office/activities?group=action', headers=a).json()['items']
+    platform = c.get('/api/office/activities?group=action&include_care=false', headers=a).json()['items']
+    assert {'写下了护理日记', '添加了护理计划', '导出了护理日记'} <= {item['label'] for item in island}
+    assert [item['label'] for item in platform] == ['完成了吃苹果']
 
 
 def test_photos_and_account(office, tmp_path):

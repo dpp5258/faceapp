@@ -32,6 +32,8 @@ def test_profile_and_diary_are_private_and_persist(accounts):
     assert client.get('/api/care', headers=alice).json()['profile'] == {'type': '未填写', 'concerns': []}
     profile = {'type': '混合性', 'concerns': ['泛红']}
     assert client.put('/api/care/profile', headers=alice, json=profile).json() == profile
+    assert client.get('/api/care/profile').status_code == 401
+    assert client.get('/api/care/profile', headers=bob).json() == {'type': '未填写', 'concerns': []}
     diary = {'feelings': ['紧绷'], 'note': '  晚间小记  ', 'request_id': 'test-write-1'}
     first = client.post('/api/care/diary', headers=alice, json=diary).json()
     assert first['note'] == '晚间小记'
@@ -46,6 +48,9 @@ def test_profile_and_diary_are_private_and_persist(accounts):
     assert second['profile'] == profile
     assert second['entries'] == [first]
     assert second['count'] == 1
+    response = client.get('/api/care/profile', headers=alice)
+    assert response.headers['Cache-Control'] == 'no-store'
+    assert response.json() == profile
 
 
 def test_care_validates_input_and_upgrades_existing_database(accounts):

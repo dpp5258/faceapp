@@ -527,6 +527,7 @@
       first: first, second: second
     })).then(function (r) { return r.data; }); },
     careOverview,
+    skinProfile: () => request('/api/care/profile').then(result => result.data),
     saveSkinProfile: payload => saveCare('profile', 'PUT', payload),
     addCottageEntry,
     weeklyCarePlan: week => request('/api/care/plan?week_start=' + encodeURIComponent(week)).then(result => result.data),

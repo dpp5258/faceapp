@@ -73,7 +73,7 @@
   .settings-nav button { text-align: center; font-size: 12px; padding-inline: 5px; }
 }
 
-.profile-observations { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.profile-observations { margin-bottom: 16px; }
 .profile-observations section { background: var(--material-panel); border: 1px solid var(--surface-edge); border-radius: 12px; padding: 12px; font-size: 13px; }
 .profile-observations p { margin: 6px 0 0; }
 .profile-observations small { color: var(--muted); font-size: 12px; }

@@ -105,15 +105,6 @@ body:has(#storybook-island) > #guard-badge {top:84px}
 }
 
 
-/* Professional pages keep their own palette and use a single sidebar control. */
-body[data-page] .nav-privacy { position:relative; text-align:left; min-height:52px; width:100%; color:var(--ink); }
-.nav-privacy svg { align-self:center; }
-.nav-privacy small { display:block; margin-top:3px; font-size:11px; font-weight:400; color:var(--muted); }
-.nav-privacy small::before, .nav-collapsed .nav-privacy::after {
-  content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--signal);
-}
-.nav-privacy small::before { margin-right:6px; vertical-align:1px; }
-.nav-collapsed .nav-privacy::after { position:absolute; left:calc(50% + 4px); top:28px; box-shadow:0 0 0 2px var(--obsidian); }
 body[data-page] .guard-dialog, body[data-page] #guard-toast {
   background:var(--overlay-surface); color:var(--ink); box-shadow:var(--dialog-shadow); border:1px solid var(--surface-edge);
   backdrop-filter:blur(26px); border-radius:20px; font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;

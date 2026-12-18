@@ -48,8 +48,8 @@ def logout_others(user: dict = Depends(current_user), authorization: str = Heade
 
 @router.get('/activities')
 def activities(group: Literal['login', 'action', 'guard'], offset: int = Query(0, ge=0),
-               user: dict = Depends(current_user)):
-    return office.activities(user['id'], group, offset)
+               user: dict = Depends(current_user), include_care: bool = True):
+    return office.activities(user['id'], group, offset, include_care)
 
 
 @router.post('/events')

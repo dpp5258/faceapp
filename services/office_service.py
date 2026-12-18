@@ -20,6 +20,7 @@ ACTIONS = {'change_password': '修改了密码', 'update_phone': '更新了手�
            'export': '导出了个人数据', 'export_diary': '导出了护理日记',
            'export_reports': '导出了检测报告', 'delete_photo': '删除了照片',
            'assessment': '完成了皮肤检测', 'diary': '写下了护理日记', **GAMES}
+CARE_ACTIONS = {'diary', 'export_diary', 'plan_add', 'plan_edit', 'plan_copy'}
 
 
 def log(uid, kind):
@@ -71,9 +72,11 @@ def revoke_others(uid, token):
     return count
 
 
-def activities(uid, group, offset):
+def activities(uid, group, offset, include_care=True):
     db.ensure_care_tables()
     labels = {'login': LOGIN, 'guard': GUARD, 'action': ACTIONS}[group]
+    if not include_care and group == 'action':
+        labels = {kind: label for kind, label in labels.items() if kind not in CARE_ACTIONS}
     marks = ','.join('?' for _ in labels)
     query = f"""SELECT log_type kind, strftime('%Y-%m-%dT%H:%M:%SZ',create_time) stamp,
         CASE WHEN log_type IN ('login','login_failed') AND details LIKE 'device:%'
@@ -81,11 +84,13 @@ def activities(uid, group, offset):
         WHERE user_id=? AND log_type IN ({marks})"""
     args = [uid, *labels]
     if group == 'action':
-        query += f""" UNION ALL SELECT 'assessment',strftime('%Y-%m-%dT%H:%M:%SZ',create_time,'utc'),'',id
-          FROM assessments WHERE user_id=? AND is_demo=0
-          UNION ALL SELECT 'diary',{care_service.DIARY_UTC},'',id
-          FROM care_diary d WHERE user_id=?"""
-        args.extend([uid, uid])
+        query += """ UNION ALL SELECT 'assessment',strftime('%Y-%m-%dT%H:%M:%SZ',create_time,'utc'),'',id
+          FROM assessments WHERE user_id=? AND is_demo=0"""
+        args.append(uid)
+        if include_care:
+            query += f""" UNION ALL SELECT 'diary',{care_service.DIARY_UTC},'',id
+              FROM care_diary d WHERE user_id=?"""
+            args.append(uid)
     rows = db.query(query + ' ORDER BY stamp DESC, id DESC, kind LIMIT 31 OFFSET ?', (*args, offset))
     return {'items': [{'time': r['stamp'], 'label': labels[r['kind']], 'device': r['device']}
                       for r in rows[:30]], 'more': len(rows) > 30}
