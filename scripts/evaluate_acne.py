@@ -86,10 +86,11 @@ def evaluate(photo, voc, model, confidence, ablate, include_rejected):
         return {'not_evaluated': ['no_valid_face_mask']}
     crop, labels, data = prepared
     quality = data['quality']
+    gate = native_features.model_acne_quality(quality)
     row = {'skin_coverage': quality['skin_coverage'], 'mask_source': quality['mask_source'],
-           'face_width': quality['face_width'], 'acne_gate': quality['acne']}
-    if not quality['acne']['ok']:
-        row['not_evaluated'] = quality['acne']['reasons']
+           'face_width': quality['face_width'], 'acne_gate': gate}
+    if not gate['ok']:
+        row['not_evaluated'] = gate['reasons']
         if not include_rejected:
             return row
     left, top, width, height = data['bounds']

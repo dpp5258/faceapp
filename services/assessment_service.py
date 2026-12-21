@@ -369,6 +369,7 @@ def preview_quality(raw):
         prepared = native_skin.prepare(native, image, labels, landmarks) if labels is not None else None
         if prepared is not None:
             report['native'] = prepared[2]['quality']
+            report['native']['acne'] = native_features.preview_acne_quality(report['native'])
     return report
 
 

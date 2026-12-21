@@ -23,6 +23,9 @@ numpy>=1.24,<2
 mediapipe>=0.10.7
 protobuf>=3.20,<4.0
 
+# 可选的本地 YOLOv8s 和 SegFormer-B0 使用 onnxruntime 做 CPU 推理。
+# 按 Python 版本锁定的安装项见 requirements.vision.txt，安装步骤见 docs/native-analysis.md。
+
 # ── HTTP 服务（对外 API）──
 fastapi>=0.110
 uvicorn>=0.29

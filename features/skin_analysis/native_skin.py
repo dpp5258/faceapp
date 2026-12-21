@@ -20,10 +20,18 @@ REGISTRATION_POINTS = (33, 133, 362, 263, 168, 6, 1, 98, 327, 234, 454, 10, 152)
 PROJECT = Path(__file__).resolve().parents[2]
 
 
-@lru_cache(maxsize=2)
 def model_identity(path):
+    # A model can be replaced in place while the service is running.
+    stat = Path(path).stat()
+    return _file_digest(path, stat.st_size, stat.st_mtime_ns, stat.st_ino)
+
+
+@lru_cache(maxsize=2)
+def _file_digest(path, size, mtime_ns, inode):
     with Path(path).open('rb') as stream:
-        digest = hashlib.file_digest(stream, 'sha256') if hasattr(hashlib, 'file_digest') else hashlib.sha256(stream.read())
+        digest = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
     return digest.hexdigest()
 
 
@@ -39,8 +47,12 @@ def configured_face_parser():
     return path, digest
 
 
-@lru_cache(maxsize=2)
 def onnx_model(path):
+    return _load_onnx(path, model_identity(path))
+
+
+@lru_cache(maxsize=2)
+def _load_onnx(path, digest):
     """Prefer the optional CPU runtime. Simple compatible graphs also run through OpenCV."""
     try:
         import onnxruntime as ort

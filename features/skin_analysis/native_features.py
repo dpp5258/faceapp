@@ -18,7 +18,9 @@ RED_BINS = [-128, -8, -4, -2, 0, 2, 4, 6, 10, 16, 128]
 MAP_LIMIT = 1100
 TILE = 640
 HALO = 96
-ACNE_CONFIDENCE = .4
+ACNE_CONFIDENCE = .25
+ACNE_MAX_EDGE = 1280
+ACNE_MODEL_MIN_FOCUS = 12.
 
 
 def _tiles(shape):
@@ -41,7 +43,10 @@ def _objects_from_model(image, path, confidence=ACNE_CONFIDENCE):
     prediction = native_skin.infer(path, tensor)
     if prediction.ndim != 3 or prediction.shape[0] != 1 or prediction.shape[1] != 5:
         raise ValueError(f'Expected one-class YOLO [1,5,N], got {prediction.shape}')
-    valid = np.isfinite(prediction[0]).all(axis=0) & (prediction[0, 4] >= confidence)
+    finite = np.isfinite(prediction[0]).all(axis=0)
+    if not finite.any():
+        raise ValueError('Acne detector returned no finite predictions')
+    valid = finite & (prediction[0, 4] >= confidence)
     raw = prediction[0, :, valid]
     for cx, cy, width, height, score in raw:
         if not (0 <= cx < w and 0 <= cy < h and 2 <= min(width, height) <= max(width, height) <= 160
@@ -64,7 +69,14 @@ def _object_tiles(shape):
 
 
 def detect_acne_objects(image, labels, path, confidence=ACNE_CONFIDENCE):
-    """Run the same native tiling, skin filtering and suppression used by reporting."""
+    """Limit CPU work to nine overlapping windows and return native crop coordinates."""
+    h, w = labels.shape
+    if max(h, w) > ACNE_MAX_EDGE:
+        factor = ACNE_MAX_EDGE / max(h, w)
+        size = max(1, round(w * factor)), max(1, round(h * factor))
+        image = cv2.resize(image, size, interpolation=cv2.INTER_AREA)
+        labels = cv2.resize(labels, size, interpolation=cv2.INTER_NEAREST)
+    sx, sy = w / labels.shape[1], h / labels.shape[0]
     boxes, scores = [], []
     for x, y, window in _object_tiles(labels.shape):
         mask = labels[window] > 0
@@ -74,7 +86,7 @@ def detect_acne_objects(image, labels, path, confidence=ACNE_CONFIDENCE):
             cx, cy = int(left+width/2), int(top+height/2)
             supported = mask[int(top):int(np.ceil(top+height)), int(left):int(np.ceil(left+width))]
             if mask[cy, cx] and supported.size and supported.mean() >= .7:
-                boxes.append([x+left, y+top, width, height])
+                boxes.append([(x+left)*sx, (y+top)*sy, width*sx, height*sy])
                 scores.append(score)
     kept = cv2.dnn.NMSBoxes(boxes, scores, confidence, .30) if boxes else []
     return [
@@ -84,24 +96,71 @@ def detect_acne_objects(image, labels, path, confidence=ACNE_CONFIDENCE):
     ]
 
 
-def _acne(image, labels, width, quality):
-    if not quality['acne']['ok']:
-        return 'unavailable', [], quality['acne']['reasons']
-    path = os.environ.get('SKINSCOPE_ACNE_ONNX')
-    reasons = []
-    if path:
+def _configured_acne():
+    value = os.environ.get('SKINSCOPE_ACNE_ONNX', '').strip()
+    if not value:
+        return None
+    path = str((native_skin.PROJECT / Path(value).expanduser()).resolve())
+    identity = native_skin.model_identity(path)
+    manifest = json.loads(Path(path + '.json').read_text(encoding='utf-8'))
+    if (not isinstance(manifest, dict) or manifest.get('target') != 'acne'
+            or manifest.get('sha256') != identity
+            or manifest.get('validation_only')
+            or not manifest.get('dataset') or not manifest.get('license')):
+        raise ValueError('Acne model is validation-only or its provenance is missing or does not match')
+    confidence = float(os.environ.get('SKINSCOPE_ACNE_CONFIDENCE') or ACNE_CONFIDENCE)
+    if not 0 < confidence < 1:
+        raise ValueError('SKINSCOPE_ACNE_CONFIDENCE must be between 0 and 1')
+    # Spatial comparison only matches points from identical detector settings.
+    method = f'acne-yolo-v3:{identity}:conf={confidence}:edge={ACNE_MAX_EDGE}'
+    return path, confidence, method
+
+
+def warm_up_acne():
+    model = _configured_acne()
+    if model is None:
+        return 'cv-candidates'
+    path, confidence, method = model
+    list(_objects_from_model(np.full((TILE, TILE, 3), 114, np.uint8), path, confidence))
+    return method
+
+
+def model_acne_quality(quality):
+    """Only the detector may use moderately sharp skin. Keep every other veto."""
+    gate = quality['acne']
+    if gate.get('reasons') == ['focus'] and quality.get('focus', 0) >= ACNE_MODEL_MIN_FOCUS:
+        return {'ok': True, 'reasons': [], 'requires_model': True}
+    return gate
+
+
+def preview_acne_quality(quality):
+    gate = model_acne_quality(quality)
+    if gate.get('requires_model'):
         try:
-            path = str((native_skin.PROJECT / Path(path).expanduser()).resolve())
-            identity = native_skin.model_identity(path)
-            manifest = json.loads(Path(path + '.json').read_text(encoding='utf-8'))
-            if (manifest.get('target') != 'acne' or manifest.get('sha256') != identity
-                    or manifest.get('validation_only')
-                    or not manifest.get('dataset') or not manifest.get('license')):
-                raise ValueError('Acne model is validation-only or its provenance is missing or does not match')
-            return 'acne-yolo-v2:' + identity, detect_acne_objects(image, labels, path), []
+            if warm_up_acne() != 'cv-candidates':
+                return gate
         except Exception as error:
-            LOG.warning('Acne model unavailable: %s', error)
-            reasons.append('acne_model_error')
+            LOG.warning('Acne model unavailable at preview: %s', error)
+    return quality['acne']
+
+
+def _acne(image, labels, width, quality):
+    gate = model_acne_quality(quality)
+    if not gate['ok']:
+        return 'unavailable', [], gate['reasons']
+    reasons = []
+    try:
+        model = _configured_acne()
+        if model is not None:
+            path, confidence, method = model
+            points = detect_acne_objects(image, labels, path, confidence)
+            quality['acne'] = gate
+            return method, points, []
+    except Exception as error:
+        LOG.warning('Acne model unavailable: %s', error)
+        reasons.append('acne_model_error')
+    if not quality['acne']['ok']:
+        return 'unavailable', [], quality['acne']['reasons'] + reasons
     return 'cv-candidates', acne_candidates(image, labels, width), reasons
 
 

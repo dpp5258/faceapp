@@ -1,4 +1,5 @@
 import hashlib
+import json
 
 import cv2
 import numpy as np
@@ -146,6 +147,126 @@ def test_yolo_uses_native_edge_windows_and_filters_before_global_nms(monkeypatch
     result = native_features.detect_acne_objects(image, labels, 'mock-model')
     assert calls == [0, 180]
     assert result == [{'xy': [300., 212.], 'box': [280., 200., 40., 24.], 'confidence': .85}]
+
+
+def test_large_acne_crop_limits_work_and_restores_original_coordinates(monkeypatch):
+    # The three 640px windows start at 0, 448, 640 in a 1280x640 detector view.
+    image = np.zeros((1280, 2560, 3), np.uint8)
+    mask = np.ones(image.shape[:2], np.uint8)
+    output = np.array([[[100], [200], [40], [20], [.9]]], np.float32)
+    monkeypatch.setattr(native_skin, 'infer', lambda *args: output)
+    found = native_features.detect_acne_objects(image, mask, 'detector')
+    assert sorted(point['xy'] for point in found) == [[200, 400], [1096, 400], [1480, 400]]
+    assert min(item['box'] for item in found) == [160, 380, 80, 40]
+
+
+@pytest.fixture
+def acne_detector(tmp_path, monkeypatch):
+    model = tmp_path / 'test.onnx'
+    model.write_bytes(b'test model')
+    manifest = {'target': 'acne', 'dataset': 'fixture', 'license': 'test',
+                'sha256': hashlib.sha256(model.read_bytes()).hexdigest()}
+    model.with_suffix('.onnx.json').write_text(json.dumps(manifest), encoding='utf-8')
+    monkeypatch.setenv('SKINSCOPE_ACNE_ONNX', str(model))
+    monkeypatch.delenv('SKINSCOPE_ACNE_CONFIDENCE', raising=False)
+    output = np.array([[[100, 300], [100, 200], [20, 12], [18, 12], [.29, .23]]], np.float32)
+    monkeypatch.setattr(native_skin, 'infer', lambda *args: output)
+    return model
+
+
+def test_acne_threshold_changes_results_and_comparison_identity(acne_detector, monkeypatch):
+    image = np.zeros((400, 400, 3), np.uint8)
+    args = image, np.ones(image.shape[:2], np.uint8), 600, {'acne': {'ok': True}}
+    method, points, reasons = native_features._acne(*args)
+    assert [point['xy'] for point in points] == [[100, 100]]
+    assert not reasons
+    assert method.startswith('acne-yolo-v3:')
+    assert hashlib.sha256(acne_detector.read_bytes()).hexdigest() in method
+    monkeypatch.setenv('SKINSCOPE_ACNE_CONFIDENCE', '0.20')
+    changed, more, reasons = native_features._acne(*args)
+    assert changed != method
+    assert [point['confidence'] for point in more] == [.29, .23]
+    assert not reasons
+
+
+def test_changed_acne_weights_are_rejected_after_first_load(acne_detector):
+    image = np.zeros((400, 400, 3), np.uint8)
+    args = image, np.ones(image.shape[:2], np.uint8), 600, {'acne': {'ok': True}}
+    assert native_features._acne(*args)[0].startswith('acne-yolo')
+    acne_detector.write_bytes(b'not the verified model')
+    assert native_features._acne(*args) == ('cv-candidates', [], ['acne_model_error'])
+
+
+def test_warmup_verifies_the_same_detector_as_the_report(acne_detector, monkeypatch):
+    image = np.zeros((400, 400, 3), np.uint8)
+    args = image, np.ones(image.shape[:2], np.uint8), 600, {'acne': {'ok': True}}
+    assert native_features.warm_up_acne() == native_features._acne(*args)[0]
+    invalid = np.full((1, 5, 2), np.nan, np.float32)
+    monkeypatch.setattr(native_skin, 'infer', lambda *args: invalid)
+    with pytest.raises(ValueError):
+        native_features.warm_up_acne()
+    assert native_features._acne(*args) == ('cv-candidates', [], ['acne_model_error'])
+    monkeypatch.delenv('SKINSCOPE_ACNE_ONNX')
+    assert native_features.warm_up_acne() == 'cv-candidates'
+
+
+def test_model_only_focus_gate_agrees_with_preview_and_never_relaxes_cv(acne_detector, monkeypatch):
+    image = np.zeros((400, 400, 3), np.uint8)
+    mask = np.ones(image.shape[:2], np.uint8)
+    raw = {'focus': 16., 'acne': {'ok': False, 'reasons': ['focus']}}
+    quality = raw.copy()
+    source, points, reasons = native_features._acne(image, mask, 600, quality)
+    assert source.startswith('acne-yolo') and len(points) == 1 and not reasons
+    assert quality['acne'] == native_features.preview_acne_quality(raw)
+    assert quality['acne']['ok']
+
+    for gate in (dict(raw, focus=5.), dict(raw, acne={'ok': False, 'reasons': ['focus', 'pose']})):
+        assert not native_features.preview_acne_quality(gate)['ok']
+        assert native_features._acne(image, mask, 600, gate) == ('unavailable', [], gate['acne']['reasons'])
+
+    monkeypatch.setattr(native_skin, 'infer', lambda *args: np.zeros((1, 6, 3), np.float32))
+    assert not native_features.preview_acne_quality(raw)['ok']
+    assert native_features._acne(image, mask, 600, raw) == (
+        'unavailable', [], ['focus', 'acne_model_error'])
+    assert not raw['acne']['ok']
+    monkeypatch.delenv('SKINSCOPE_ACNE_ONNX')
+    assert not native_features.preview_acne_quality(raw)['ok']
+    assert native_features._acne(image, mask, 600, raw) == ('unavailable', [], ['focus'])
+
+
+def test_malformed_manifest_cannot_break_quality_preview(acne_detector):
+    acne_detector.with_suffix('.onnx.json').write_text('[]', encoding='utf-8')
+    quality = {'focus': 20., 'acne': {'ok': False, 'reasons': ['focus']}}
+    assert not native_features.preview_acne_quality(quality)['ok']
+
+
+def test_offline_evaluation_uses_model_focus_gate_and_native_boxes(acne_detector, monkeypatch):
+    from scripts import evaluate_acne
+
+    photo = np.full((400, 400, 3), 140, np.uint8)
+    mask = np.ones((400, 400), np.uint8)
+    quality = {'focus': 18., 'acne': {'ok': False, 'reasons': ['focus']},
+               'skin_coverage': 1., 'mask_source': 'test', 'face_width': 600}
+    monkeypatch.setattr(assessment_service, 'score', lambda img: {
+        'image': img, 'region_mask': mask, 'landmarks': np.zeros((478, 2))})
+    monkeypatch.setattr(native_skin, 'prepare', lambda *args: (
+        photo, mask, {'quality': quality, 'bounds': [0, 0, 400, 400]}))
+    row = evaluate_acne.evaluate(photo, ((400, 400), [(90, 91, 110, 109)]),
+                                 str(acne_detector), .25, False, False)
+    assert row['acne_gate']['ok']
+    assert row['yolo']['center_matches'] == 1
+
+
+@pytest.mark.parametrize('threshold', ['0', '1.5', 'nan', 'bad'])
+def test_invalid_acne_config_falls_back_instead_of_silently_counting_zero(
+        acne_detector, monkeypatch, threshold):
+    monkeypatch.setenv('SKINSCOPE_ACNE_CONFIDENCE', threshold)
+    image = np.zeros((200, 200, 3), np.uint8)
+    mask = np.ones(image.shape[:2], np.uint8)
+    assert native_features._acne(image, mask, 600, {'acne': {'ok': True}}) == (
+        'cv-candidates', [], ['acne_model_error'])
+    assert native_features._acne(image, mask, 600, {'acne': {'ok': False, 'reasons': ['focus']}}) == (
+        'unavailable', [], ['focus'])
 
 
 def test_acne_validation_model_keeps_traditional_candidates(tmp_path, monkeypatch):

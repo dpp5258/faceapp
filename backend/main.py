@@ -213,6 +213,11 @@ def warm_up_model():
         print(f'[startup] 有效皮肤掩膜: {native_skin.warm_up_face_parser()}')
     except Exception as e:                       # noqa: BLE001
         print(f'[startup] 人脸语义分割不可用，检测保留关键点掩膜: {e}')
+    try:
+        from features.skin_analysis import native_features
+        print(f'[startup] 痘痘点位检测: {native_features.warm_up_acne()}')
+    except Exception as e:                       # noqa: BLE001
+        print(f'[startup] 痘痘专用模型不可用，检测保留传统候选: {e}')
 
 
 if __name__ == "__main__":
