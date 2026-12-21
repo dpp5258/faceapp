@@ -14,11 +14,6 @@
     return element;
   }
 
-  function paths(polygons) {
-    return polygons.filter(points => points.length > 2)
-      .map(points => 'M' + points.map(point => point.join(',')).join('L') + 'Z').join(' ');
-  }
-
   function placeImage(image, source) {
     if (!source) {
       image.setAttribute('visibility', 'hidden');
@@ -43,7 +38,8 @@
       return null;
     }
 
-    const face = paths([geometry.face_outline]);
+    const contours = window.SkinIsland.faceContours(geometry);
+    const face = contours.face;
     const bounds = geometry.face_bounds || [0, 0, ...geometry.size];
     const svg = svgNode('svg', { class: 'report-portrait', 'aria-label': '可交互面部影像' });
     const defs = svgNode('defs');
@@ -73,8 +69,7 @@
     for (const [key, , name] of regions) {
       const area = geometry.regions[key];
       if (!area) continue;
-      const zone = svgNode('path', {
-        d: paths(area.outlines), 'fill-rule': 'evenodd', 'vector-effect': 'non-scaling-stroke',
+      const zone = contours.zone(key, {
         class: 'portrait-zone', 'data-zone': key, 'data-face-hit': key,
       });
       regionPaths.set(key, zone);
@@ -109,7 +104,7 @@
         callout.hidden = true;
         return;
       }
-      const zone = shape.getBBox();
+      const zone = shape.querySelector('.region-hit').getBBox();
       const center = new DOMPoint(selectedPoint?.x ?? zone.x + zone.width / 2,
         selectedPoint?.y ?? zone.y + zone.height / 2).matrixTransform(matrix);
       const frame = callout.parentElement.getBoundingClientRect();

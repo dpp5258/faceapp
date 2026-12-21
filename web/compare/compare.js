@@ -88,10 +88,10 @@
     const geometry = record.geometry;
     if (geometry?.size) {
       const [sx, sy] = record.size.map((size, i) => size / geometry.size[i]);
-      for (const [key, area] of Object.entries(geometry.regions)) {
-        const d = area.outlines.filter(poly => poly.length > 2).map(poly =>
-          'M' + poly.map(([x,y]) => [x*sx,y*sy].join(',')).join('L') + 'Z').join(' ');
-        g.append(svgNode('path', {d, class:'compare-zone', 'fill-rule':'evenodd', 'data-zone':key}));
+      const contours = window.SkinIsland.faceContours(geometry);
+      for (const key of Object.keys(geometry.regions)) {
+        g.append(contours.zone(key, {class:'compare-zone', 'data-zone':key,
+          transform: 'scale(' + sx + ' ' + sy + ')'}));
       }
     }
     g.append(marks);

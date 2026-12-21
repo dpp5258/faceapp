@@ -15,11 +15,6 @@
     return node;
   }
 
-  function outlinePaths(polygons) {
-    return polygons.filter(polygon => polygon.length > 2)
-      .map(polygon => 'M' + polygon.map(point => point.join(',')).join('L') + 'Z').join(' ');
-  }
-
   function hasGeometry(visual) {
     return Boolean(visual && visual.version === 1 && visual.regions
       && visual.size && visual.face_outline);
@@ -36,7 +31,8 @@
       return null;
     }
     const [width, height] = visual.size;
-    const outline = outlinePaths([visual.face_outline]);
+    const contours = window.SkinIsland.faceContours(visual);
+    const outline = contours.face;
     const svg = svgNode('svg', {
       viewBox: (visual.face_bounds || [0, 0, width, height]).join(' '),
       role: 'img', 'aria-label': '额头、两侧脸颊、鼻部和下巴的分区图'
@@ -57,10 +53,7 @@
     for (const [key, label] of REGIONS) {
       const area = visual.regions[key];
       if (!area) continue;
-      const shape = svgNode('path', {
-        class: 'report-face-zone', 'data-region': key,
-        d: outlinePaths(area.outlines), 'fill-rule': 'evenodd', 'vector-effect': 'non-scaling-stroke'
-      });
+      const shape = contours.zone(key, {class: 'report-face-zone', 'data-region': key});
       const title = svgNode('title', {});
       title.textContent = label;
       shape.append(title);
@@ -90,6 +83,7 @@
 
     const [width, height] = visual.size;
     const areas = visual.regions;
+    const contours = window.SkinIsland.faceContours(visual);
     const names = new Map(REGIONS);
     let region;
     const controls = document.createElement('div');
@@ -153,18 +147,13 @@
 
       const paths = [svgNode('path', {
         class: 'detect-acne-outline',
-        d: outlinePaths([visual.face_outline]),
+        d: contours.face,
         'vector-effect': 'non-scaling-stroke'
       })];
       const spots = [];
       for (const [name, area] of Object.entries(areas)) {
         if (current && name !== key) continue;
-        const shape = svgNode('path', {
-          class: 'detect-acne-region-outline',
-          d: outlinePaths(area.outlines),
-          'fill-rule': 'evenodd',
-          'vector-effect': 'non-scaling-stroke'
-        });
+        const shape = contours.zone(name, { class: 'detect-acne-region-outline' });
         if (all) {
           shape.classList.add('is-target');
           shape.addEventListener('click', () => select(name));

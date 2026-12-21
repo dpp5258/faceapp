@@ -67,6 +67,7 @@
 
   function render(box, { geometry, asset, picture, original, alternate, title, regional, compareContainer }) {
     const id = 'report-raster-clip-' + (++rasterCount);
+    const contours = regional ? window.SkinIsland.faceContours(geometry).paths : {};
     const svg = node('svg', { class: 'report-raster-canvas', role: 'img', 'aria-label': title });
     const defs = node('defs', {});
     const clip = node('clipPath', { id });
@@ -259,8 +260,7 @@
       pan = [0, 0];
       updateViewport();
       ['x', 'y', 'width', 'height'].forEach((name, index) => rect.setAttribute(name, viewport[index]));
-      outline.setAttribute('d', area ? area.outlines.filter(path => path.length > 2)
-        .map(path => 'M' + path.map(point => point.join(',')).join('L') + 'Z').join(' ') : '');
+      outline.setAttribute('d', area ? contours[key] : '');
       if (regional) {
         label.textContent = key !== 'all' && !area
           ? '该区域没有可用图像，当前显示全脸。' : '';
