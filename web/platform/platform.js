@@ -13,9 +13,8 @@
     if (state.has(key)) clinicTrend.set(key, state.get(key));
   }
   const scenes = {
-    profile:'account/?view=profile', 'records-plan':'records/?view=plan', 'records-diary':'records/?view=diary',
+    profile:'account/?view=profile',
     clinic: islandPath + '&scene=clinic', island: islandPath,
-    care: islandPath + '&care=diary', plan: islandPath + '&care=plan',
     'clinic-records': islandPath + '&clinic=records', 'clinic-trend': islandPath + '&' + clinicTrend
   };
   if (page === 'account') {
@@ -46,6 +45,7 @@
     { page: 'home', path: '', label: '首页', icon: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-6H10v6H4a1 1 0 0 1-1-1z"/>' },
     { page: 'detect', path: 'detect/', label: '皮肤检测', icon: '<path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="8.5"/>' },
     { page: 'records', path: 'records/', label: '肌肤记录', icon: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/><path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20M8 7h8M8 10h8"/>' },
+    { page: 'island', path: 'island.html', label: '小岛模式', icon: '<path d="M3 16c2.4-2.5 5.5-3.5 9-3.5s6.6 1 9 3.5c-2.4 2.5-5.5 3.5-9 3.5s-6.6-1-9-3.5Z"/><path d="M10 12.5V6l3-2 3 2v7M10 8.5h6M2 21h3m14 0h3"/>' },
   ];
 
   function icon(path) {
@@ -62,13 +62,12 @@
   const header = document.querySelector('[data-platform-header]');
   if (header) {
     const links = navigation.map(({page, path, label, icon:shape}) =>
-      '<a class="nav-link" href="' + base + path + '"' + (page === current ? ' aria-current="page"' : '') + ' aria-label="' + label + '">' + icon(shape) + '<span>' + label + '</span></a>'
+      '<a class="nav-link" href="' + base + path + '"' + (page === current ? ' aria-current="page"' : '')
+      + (page === 'island' ? ' data-switch-mode="island"' : '') + ' aria-label="' + label + '">' + icon(shape) + '<span>' + label + '</span></a>'
     ).join('');
-    const switchMode = '<a class="nav-link island-switch" data-switch-mode="island" href="' + base + 'island.html" aria-label="进入小岛模式" title="进入小岛模式">'
-      + '<img src="' + base + 'assets/brand/island.svg" alt=""><span>小岛模式 ↗</span></a>';
     header.className = 'site-header';
     header.innerHTML = '<div class="header-inner"><a class="wordmark" href="' + base + '" aria-label="SkinScope 首页">' + mark + '<span class="wordmark-label">SkinScope</span></a>'
-      + '<nav class="site-nav" aria-label="主导航">' + links + '</nav>' + switchMode
+      + '<nav class="site-nav" aria-label="主导航">' + links + '</nav>'
       + '<div class="nav-bottom"><button type="button" class="nav-toggle">' + icon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/>') + '<span></span></button>'
       + '<skin-theme-toggle></skin-theme-toggle>'
       + '<a class="nav-account" href="' + base + 'account/"' + (current === 'account' ? ' aria-current="page"' : '') + '>' + icon('<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>') + '<span class="nav-account-label"></span></a></div></div>';
@@ -125,7 +124,7 @@
     const link = document.createElement('a');
     link.className = 'text-link scene-return no-print';
     link.href = base + scene;
-    link.textContent = ({office:'← 返回风车事务所','cottage-profile':'← 返回护理木屋',compare:'← 返回影像对比',profile:'← 返回肌肤档案','records-plan':'← 返回护理计划','records-diary':'← 返回护理日记',summary:'← 返回简明报告',clinic:'← 返回小岛医院', island:'← 返回小岛', care:'← 返回护理日记', plan:'← 返回护理计划','clinic-records':'← 返回小岛医院记录','clinic-trend':'← 返回小岛医院趋势'})[source];
+    link.textContent = ({office:'← 返回风车事务所','cottage-profile':'← 返回护理木屋',compare:'← 返回影像对比',profile:'← 返回肌肤档案',summary:'← 返回简明报告',clinic:'← 返回小岛医院', island:'← 返回小岛','clinic-records':'← 返回小岛医院记录','clinic-trend':'← 返回小岛医院趋势'})[source];
     document.querySelector('main')?.prepend(link);
   }
 

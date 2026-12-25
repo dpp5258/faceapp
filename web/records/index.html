@@ -11,22 +11,17 @@
 <script src="../platform/theme.js?v=20261216-light"></script>
 <link rel="stylesheet" href="../platform/platform.css?v=20261216-glass"><link rel="stylesheet" href="./records.css?v=20261216-glass">
 <script defer src="../detect/api.js?v=20261216-upstream"></script><script defer src="../shared/mode.js"></script>
-  <script defer src="../shared/care.js"></script>
-  <script defer src="../shared/care-plan.js"></script>
-  <script defer src="../shared/care-editor.js"></script>
   <script defer src="../platform/platform.js?v=20261216-upstream"></script><script defer src="../platform/series.js?v=20261215-2"></script><script defer src="./records.js?v=20261216-native"></script>  <script type="module" src="../lighthouse/guard.mjs"></script>
 </head>
 <body data-page="records"><header data-platform-header></header>
 <main class="page-shell records-page">
-  <div class="page-heading"><div><h1>肌肤记录</h1><p>回看检测报告，记录日常护理与每周进度。</p></div><a class="button primary" href="../detect/">新建检测</a></div>
+  <div class="page-heading"><div><h1>肌肤记录</h1><p>回看检测报告，比较评分趋势和面部影像。</p></div><a class="button primary" href="../detect/">新建检测</a></div>
   <p id="records-status" class="note" role="status"></p>
   <div id="records-content" hidden>
     <div class="records-toolbar">
-      <div class="segmented" aria-label="记录类型"><button id="show-history" type="button" aria-pressed="true">检测历史</button><button id="show-diary" type="button" aria-pressed="false">护理日记</button><button id="show-plan" type="button" aria-pressed="false">护理计划</button></div>
-      <a class="text-link" id="cottage-link" hidden></a>
-      <label id="time-filter">时间范围 <select class="field" id="days"><option value="">全部时间</option><option value="30">最近 30 天</option><option value="90">最近 90 天</option><option value="365">最近一年</option></select></label>
+      <label>时间范围 <select class="field" id="days"><option value="">全部时间</option><option value="30">最近 30 天</option><option value="90">最近 90 天</option><option value="365">最近一年</option></select></label>
     </div>
-    <div id="history-panel" class="history-workspace">
+    <div class="history-workspace">
     <section class="surface trend-panel">
       <div class="records-section-heading"><h2>评分趋势</h2><label>指标 <select class="field" id="trend-metric"></select></label></div>
       <div id="trend-chart" class="series-chart"></div><p class="note" id="trend-note" role="status"></p>
@@ -38,26 +33,6 @@
       <div class="pagination" id="pagination" hidden><button class="button small" type="button" id="previous">上一页</button><span id="page-number"></span><button class="button small" type="button" id="next">下一页</button></div>
     </section>
     </div>
-    <section id="plan-panel" hidden>
-      <div id="plan-body"></div>
-      <p class="note" id="plan-status" role="status"></p>
-    </section>
-    <section id="diary-panel" hidden>
-      <div class="records-section-heading"><h2>护理日记</h2><button class="button primary" id="open-diary" type="button">记录护理</button></div>
-      <p class="note" id="diary-status" role="status"></p>
-      <div class="surface diary-timeline" id="diary-list"></div>
-      <button class="button small" type="button" id="diary-more" hidden>查看更早日记</button>
-    </section>
   </div>
-  <dialog id="diary-editor"><div class="records-section-heading"><h2>记录今天的护理</h2></div>
-    <form id="diary-form"><fieldset><legend>肌肤感受</legend><div class="diary-feelings" id="diary-feelings"></div>
-      <label class="diary-note-label" for="diary-note">护理备注</label><textarea class="field" id="diary-note" name="note" rows="3" maxlength="500" placeholder="今天使用了哪些产品？肌肤有什么变化？"></textarea>
-      <div data-photo-controls></div>
-      <p class="message" id="diary-message" role="status"></p>
-    </fieldset><div class="dialog-actions"><button type="button" class="button" id="cancel-diary">取消</button><button class="button primary" id="save-diary" type="submit">保存日记</button></div></form>
-  </dialog>
-  <dialog id="diary-zoom" aria-label="日记照片"><form method="dialog">
-    <img alt="日记照片"><button class="button small">关闭</button>
-  </form></dialog>
   <dialog id="confirm-delete"><form method="dialog"><h2>删除检测记录</h2><p>报告和对应照片会从肌肤记录中移除。删除后无法恢复。</p><div class="dialog-actions"><button class="button" value="cancel">取消</button><button class="button danger" value="delete">删除记录</button></div></form></dialog>
 </main></body></html>

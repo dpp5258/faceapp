@@ -87,7 +87,7 @@ function setupMember(api, submit, message) {
       get('signature').value = card.signature;
       get('card-form').elements.avatar.value = card.avatar;
       get('card-form').querySelector('fieldset').disabled = false;
-      for (const key of ['reports','entries','days']) get('stat-' + key).textContent = data.stats[key];
+      get('stat-reports').textContent = data.stats.reports;
       get('member-stats').hidden = false;
       sessions(data.devices);
     } catch (error) {
@@ -161,7 +161,7 @@ function setupMember(api, submit, message) {
     status.textContent = '正在读取活动…';
     more.hidden = true;
     try {
-      const data = await api.office('/activities?' + new URLSearchParams({group, offset}));
+      const data = await api.office('/activities?' + new URLSearchParams({group, offset, include_care: 'false'}));
       if (request !== logRequest) return;
       for (const item of data.items) {
         row(list, item.label, [item.device, date(item.time)].filter(Boolean).join(' · '));
@@ -182,19 +182,13 @@ function setupMember(api, submit, message) {
 
   function select(view) {
     const link = get('office-link');
-    if (view === 'profile') {
-      link.textContent = '在护理木屋查看档案 ↗';
-      link.href = '../island.html?care=profile&from=account';
-    } else {
-      const section = SkinIdentity.section(view);
-      link.href = '../island.html?' + new URLSearchParams({office:'1', section, from:'account'});
-      link.textContent = ({security:'在风车查看账号安全', activity:'在风车查看活动纪事',
-        privacy:'在风车管理照片和账号'})[view] || '在风车查看身份卡';
-      link.textContent += ' ↗';
-    }
+    const section = SkinIdentity.section(view);
+    link.href = '../island.html?' + new URLSearchParams({office:'1', section, from:'account'});
+    link.textContent = (({security:'在风车查看账号安全', activity:'在风车查看活动纪事',
+      privacy:'在风车管理照片和账号'})[view] || '在风车查看身份卡') + ' ↗';
     const params = new URLSearchParams(location.search);
-    const matchingOffice = params.get('from') === 'office' && params.get('section') === SkinIdentity.section(view);
-    link.hidden = view === 'profile' ? params.get('from') === 'cottage-profile' : matchingOffice;
+    const matchingOffice = params.get('from') === 'office' && params.get('section') === section;
+    link.hidden = view === 'profile' || matchingOffice;
     if (view === 'activity') activity(SkinIdentity.logGroup(params.get('group')));
   }
   function contactUpdated(user) {

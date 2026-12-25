@@ -54,13 +54,24 @@ def _entry(row) -> dict:
     }
 
 
+def _read_profile(conn, user_id: int) -> dict:
+    row = conn.execute('SELECT skin_type, concerns FROM skin_profiles WHERE user_id = ?', (user_id,)).fetchone()
+    if row is None:
+        return {'type': '未填写', 'concerns': []}
+    return {'type': row['skin_type'] or '未填写', 'concerns': saved_tags(row['concerns'])}
+
+
+def get_profile(user_id: int) -> dict:
+    db.ensure_care_tables()
+    with db.read() as conn:
+        return _read_profile(conn, user_id)
+
+
 def overview(user_id: int, limit: int, before: int | None = None) -> dict:
     db.ensure_care_tables()
     with db.read() as conn:
         conn.execute('BEGIN')
-        profile = conn.execute(
-            'SELECT skin_type, concerns FROM skin_profiles WHERE user_id = ?', (user_id,),
-        ).fetchone()
+        profile = _read_profile(conn, user_id)
         count = conn.execute('SELECT COUNT(*) FROM care_diary WHERE user_id = ?', (user_id,)).fetchone()[0]
         sql = f'SELECT {ENTRY_COLUMNS} FROM {ENTRY_TABLES} WHERE d.user_id = ?'
         args = [user_id]
@@ -73,8 +84,7 @@ def overview(user_id: int, limit: int, before: int | None = None) -> dict:
         rows = conn.execute(sql + DIARY_ORDER + ' LIMIT ?', (*args, limit + 1)).fetchall()
     entries = [_entry(row) for row in rows[:limit]]
     return {
-        'profile': {'type': profile['skin_type'] or '未填写', 'concerns': saved_tags(profile['concerns'])}
-                   if profile else {'type': '未填写', 'concerns': []},
+        'profile': profile,
         'entries': entries, 'count': count,
         'next_before': entries[-1]['id'] if len(rows) > limit else None,
     }

@@ -51,7 +51,7 @@ html { scrollbar-gutter: stable; }
 .home-personal-head h2 { margin: 0; font-size: clamp(17px, 1.7vw, 22px); }
 .home-personal-head .note { margin: 4px 0 0; }
 .home-personal-head .button { flex: none; }
-.home-insights, .home-routine {
+.home-insights {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
@@ -77,26 +77,6 @@ html { scrollbar-gutter: stable; }
 .home-report-link { display: inline-block; margin-top: 5px; color: var(--secondary-ink); }
 .home-latest:hover .home-report-link { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 #home-chart { height: 104px; margin-top: 6px; }
-@media (min-width: 681px) { .home-routine { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.home-routine-entry {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 11px;
-  border: 1px solid var(--surface-edge);
-  border-radius: var(--control-radius);
-  background: var(--material-raised);
-  box-shadow: var(--control-shadow);
-  transition: filter var(--ease-material), transform var(--ease-material);
-}
-.home-routine-entry:hover { filter: brightness(var(--button-brightness)); transform: translateY(-1px); }
-.home-routine-entry:active { transform: translateY(1px); }
-.home-routine-entry strong, .home-routine-entry small { display: block; }
-.home-routine-entry strong { font-size: 13px; }
-.home-routine-entry small { margin-top: 2px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.home-routine-entry > span:last-child { color: var(--secondary-ink); }
-
 @media (max-width: 860px) {
   .home-hero { --hero-height: clamp(265px, 47vw, 385px); }
 }

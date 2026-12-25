@@ -1,5 +1,5 @@
 .records-page { max-width: 1240px; }
-.records-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 19px; }
+.records-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 19px; }
 .records-toolbar label,.records-section-heading label { display: flex; align-items: center; gap: 7px; font-size: 12px; }
 .records-toolbar .field,.records-section-heading .field { width: auto; min-height: 34px; max-width: 145px; font-size: 12px; }
 .records-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 0 0 10px; }
@@ -46,67 +46,5 @@ dialog h2 { margin: 0 0 12px; font-size: 20px; }
 .record-menu button { position: absolute; right: 0; top: calc(100% + 3px); min-width: 92px; z-index: 2; color: var(--danger); }
 .history-empty { padding: 14px; color: var(--ink); background: var(--material-well); border-radius: 11px; box-shadow: var(--well-shadow); }
 .history-empty p { color: var(--muted); margin: 4px 0 0; font-size: 13px; }
-#diary-panel { max-width: 820px; }
-.diary-timeline { padding: 12px; }
-.diary-date { padding: 12px; }
-.diary-date + .diary-date { border-top: 1px solid var(--panel-divider); }
-.diary-date header { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
-.diary-date h3 { margin: 0; font-size: 15px; }
-.diary-date a { font-size: 12px; }
-.diary-date article { display: flex; align-items: center; gap: 16px; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--material-well); box-shadow: var(--well-shadow); }
-.diary-date article time { color: var(--muted); margin-right: 7px; font-size: 12px; }
-.diary-date article strong { font-size: 13px; }
-.diary-date article p { overflow-wrap: anywhere; white-space: pre-wrap; margin: 4px 0 0; }
-#diary-editor, #diary-zoom {
-  width: min(92vw, 528px); padding: 24px; border: 1px solid var(--surface-edge); border-radius: 20px;
-  background: var(--surface); box-shadow: var(--dialog-shadow); color: var(--ink); font-size: 14px;
-}
-#diary-editor::backdrop, #diary-zoom::backdrop { background: #10101469; backdrop-filter: blur(6px); }
-#diary-editor .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
-.care-photo-picker { margin-top: 14px; }
-.care-photo-tools { display: flex; gap: 8px; margin-top: 8px; }
-.skin-session-note, .skin-form-description { font-size: 12px; color: var(--muted); }
-.care-diary-photo { display: block; margin: 10px 0; max-width: 100%; max-height: 155px; border-radius: 9px; }
-.diary-info { min-width: 0; }
-.diary-info a { display: block; margin-top: 6px; }
-.diary-photo { flex: 0 0 90px; font-size: 12px; color: var(--muted); }
-.diary-photo button { padding: 0; background: none; border: none; cursor: zoom-in; }
-.diary-photo img { display: block; width: 90px; height: 90px; object-fit: cover; border-radius: 10px; }
-#diary-zoom { width: fit-content; padding: 12px; }
-#diary-zoom img { display: block; margin-bottom: 10px; max-width: 84vw; max-height: 75vh; border-radius: 10px; }
-.diary-feelings { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 14px; }
-.diary-feelings label { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 7px; background: var(--material-well); font-size: 13px; }
-.diary-note-label { display: block; margin-bottom: 5px; }
-#diary-note { resize: vertical; }
-#diary-editor .dialog-actions,#diary-more { margin-top: 12px; }
 @media(max-width: 920px) { .history-workspace { grid-template-columns: 1fr; } .trend-panel { position: static; } }
 @media(max-width: 480px) { .record-main { grid-template-columns: 77px minmax(0,1fr); gap: 8px; } .record-thumb { width: 77px; height: 69px; } .records-toolbar { flex-wrap: wrap; } .records-page .page-heading .button { min-height: 34px; } }
-
-/* Shared plan controls, using the professional page's materials. */
-.care-plan { font-size: 14px; overflow-wrap: anywhere; }
-.care-plan-heading, .care-history-actions { display: flex; align-items: center; gap: 14px; }
-.care-plan-heading { margin: 0 0 16px; }
-.care-plan-heading h3 { font-size: 18px; margin: 0; }
-.care-plan-heading p { color: var(--muted); margin: 0; font-size: 13px; }
-.care-plan-heading button { margin-left: auto; }
-.care-plan-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr); align-items: start; gap: 20px; }
-.care-plan .surface { padding: 22px; border-radius: 18px; min-width: 0; }
-.care-plan h4, .care-add > summary { font-size: 16px; font-weight: 600; margin: 0; }
-.care-plan progress { width: 100%; height: 8px; accent-color: var(--series-total); margin-top: 12px; }
-.care-plan [data-plan-items], .care-plan [data-plan-history-items] { margin-top: 15px; color: var(--muted); }
-.care-plan-item, .care-history-item { padding: 14px 0; color: var(--ink); border-top: 1px solid var(--panel-divider); }
-.care-plan-item:last-child, .care-history-item:last-child { padding-bottom: 0; }
-.care-plan-check { display: flex; gap: 10px; align-items: start; cursor: pointer; font-weight: 600; }
-.care-plan-check input { flex-shrink: 0; margin: 3px 0 0; width: 16px; height: 16px; }
-.care-plan-item.is-completed .care-plan-check span { text-decoration: line-through; color: var(--muted); }
-.care-plan-item details, .care-plan-item a { display: block; margin: 6px 0 0 26px; }
-.care-plan summary { cursor: pointer; }
-.care-plan-item summary, .care-history-item p { font-size: 13px; color: var(--muted); }
-.care-plan a { text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
-.care-plan .care-more { background: var(--material-raised); padding: 7px 12px; font-size: 13px; border-radius: 9px; border: 1px solid var(--control-edge); box-shadow: var(--control-shadow); }
-.care-plan .care-more:hover { filter: brightness(var(--button-brightness)); }
-.skin-field { display: grid; gap: 7px; margin: 14px 0; font-size: 13px; min-width: 0; }
-.skin-field select { min-width: 0; text-overflow: ellipsis; }
-.skin-field textarea { resize: vertical; }
-.care-plan-item input[name=note] { width: 100%; border-radius: 8px; background: var(--material-well); padding: 8px; border: 1px solid var(--control-edge); }
-@media (max-width: 840px) { .care-plan-layout { grid-template-columns: 1fr; } }

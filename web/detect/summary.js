@@ -210,8 +210,10 @@
     }
     adviceText.hidden = !detail;
     const planLink = $('[data-advice-plan]');
-    planLink.hidden = !detail || legacy || tooLong || Boolean(record.is_demo);
-    planLink.href = './island.html?care=plan&record=' + encodeURIComponent(record.id);
+    if (planLink) {
+      planLink.hidden = !detail || legacy || tooLong || Boolean(record.is_demo);
+      planLink.href = './island.html?care=plan&record=' + encodeURIComponent(record.id);
+    }
     adviceStatus.textContent = detail
       ? (fallback ? '基础护理建议 · 可让柯基医生重看一次'
         : legacy || tooLong ? '这条历史建议可能不完整，建议重新生成。'
@@ -366,6 +368,8 @@
       back.textContent = '← 返回' + name;
     }
     if (source === 'professional') {
+      $('[data-advice-plan]').remove();
+      pro.searchParams.set('origin', source);
       const back = $('.report-back');
       back.href = api.reportUrl(id);
       back.textContent = '← 返回专业报告';

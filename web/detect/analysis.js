@@ -343,7 +343,6 @@
       record.frame_count > 1 ? record.frame_count + ' 帧汇总 · 影像来自代表帧' : '',
     ].filter(Boolean).join(' · ');
 
-    $('[data-advice-plan]').href = '../records/?view=plan&record=' + encodeURIComponent(record.id);
     const chatLink = $('[data-advice-chat]');
     if (chatLink) {
       chatLink.href = '../island.html?clinic=rest&record=' + encodeURIComponent(record.id);
@@ -356,7 +355,7 @@
       heading.textContent = '本次影像依据';
       const note = document.createElement('p');
       note.textContent = [full.acne && full.acne.count+' 处疑似候选', full.redness && '相对高红度面积 '+full.redness.area_percent+'%']
-        .filter(Boolean).join(' · ') || '本次局部特征不足，建议可结合自述和护理日记。';
+        .filter(Boolean).join(' · ') || '本次局部特征不足，建议可结合肌肤档案中的自述。';
       focus.append(heading,note);
       return;
     }
@@ -399,7 +398,6 @@
     const regenerate = fallback || legacy || tooLong;
     adviceButton.textContent = regenerate || detail ? '重新生成' : '生成建议';
     adviceButton.hidden = false;
-    $('[data-advice-plan]').hidden = !detail || legacy || tooLong || Boolean(record.is_demo);
   }
 
   function renderAdvice(text) {

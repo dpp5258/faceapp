@@ -76,16 +76,9 @@ function openCareCottage(initialTab = 'home', sourceRecord = null) {
     shell.querySelector('[data-welcome]').textContent = cottageGreeting(api);
     const expired = () => { if (active()) choose(tab, '登录已过期，请重新登录。', compose); };
     const link = shell.querySelector('[data-pro-care]');
-    const origin = new URLSearchParams(location.search).get('from');
-    const returning = (origin === 'records' && ['diary','plan'].includes(initialTab)) ||
-      (origin === 'account' && initialTab === 'profile');
-    const view = returning ? initialTab : tab;
-    link.hidden = view === 'home';
-    const target = new URLSearchParams({view});
-    if (!returning) target.set('from', {profile:'cottage-profile',diary:'care',plan:'plan'}[view] || 'island');
-    if (view === 'plan' && sourceRecord) target.set('record',sourceRecord);
-    link.href = (view === 'profile' ? './account/?' : './records/?') + target;
-    link.textContent = returning ? '← 返回专业版' : '专业版查看 ↗';
+    link.hidden = tab !== 'profile';
+    link.href = './account/?view=profile&from=cottage-profile';
+    link.textContent = '在个人中心查看 ↗';
     const version = ++renderVersion;
     const active = () => isOpen() && version === renderVersion;
     for (const button of tabs) button.setAttribute('aria-pressed', String(button.dataset.careTab === tab));

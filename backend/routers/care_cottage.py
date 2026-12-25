@@ -107,6 +107,11 @@ def overview(limit: int = Query(20, ge=1, le=50), before: Optional[int] = Query(
     return care_service.overview(user['id'], limit, before)
 
 
+@router.get('/profile')
+def get_profile(user: dict = Depends(current_user)):
+    return care_service.get_profile(user['id'])
+
+
 @router.put('/profile')
 def save_profile(payload: ProfileInput, user: dict = Depends(current_user)):
     return care_service.save_profile(user['id'], payload.type, payload.concerns)

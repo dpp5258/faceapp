@@ -2,12 +2,11 @@
 <html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SkinScope</title><script src="../platform/theme.js?v=20261216-light"></script><link rel="stylesheet" href="../platform/palette.css?v=20261216-glass"><style>html{background:var(--obsidian);color:var(--ink)}</style></head><body>
 <script>
 const params = new URLSearchParams(location.search);
-const view = ['profile','plan'].includes(params.get('view')) ? params.get('view') : 'diary';
-const forward = new URLSearchParams({view});
-if (view === 'plan' && params.has('record')) forward.set('record', params.get('record'));
+const profile = params.get('view') === 'profile';
+const forward = new URLSearchParams(profile ? {view:'profile'} : {});
 const source = params.get('from');
 if (source === 'clinic' || source === 'island') forward.set('from', source);
-location.replace((view === 'profile' ? '../account/?' : '../records/?') + forward);
+location.replace((profile ? '../account/' : '../records/') + (forward.size ? '?' + forward : ''));
 </script>
-<noscript><a href="../records/?view=diary">护理日记</a> · <a href="../account/?view=profile">肌肤档案</a></noscript>
+<noscript><a href="../records/">肌肤记录</a> · <a href="../account/">个人中心</a></noscript>
 </body></html>

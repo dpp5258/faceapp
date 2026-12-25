@@ -84,14 +84,15 @@ def check(browser):
 
     try:
         page.goto(BASE+'/web/')
-        at('.nav-privacy').wait_for()
+        expect(at('[data-switch-mode=island]')).to_be_visible()
+        expect(at('.nav-privacy')).to_have_count(0)
         assert page.evaluate('cameraTracks.length') == 0
         page.evaluate("""auth => {
             sessionStorage.setItem('faceapp.token',auth.token);
             sessionStorage.setItem('faceapp.user',JSON.stringify(auth.user));
         }""", auth)
-        page.reload()
-        at('.nav-privacy').click()
+        page.goto(BASE+'/web/island.html')
+        at('.district-marker.lighthouse').click()
         at('#guard-panel [data-mode=strict]').click()
         expect(at('#guard-panel [data-mode=strict]')).to_have_attribute('aria-pressed','true')
         shot('privacy-panel')
@@ -109,9 +110,9 @@ def check(browser):
             close() {}
           })};
         """))
-        page.goto(BASE+'/web/records/?view=diary')
+        page.goto(BASE+'/web/records/')
         active()
-        at('#open-diary').click()
+        page.evaluate("document.getElementById('confirm-delete').showModal()")
         page.evaluate('people = 2')
         expect(at('#guard-count')).to_have_text('2 人')
         page.evaluate('offset += 6000')
@@ -120,10 +121,10 @@ def check(browser):
         expect(at('#guard-warning')).to_be_visible()
         page.evaluate('offset += 5000')
         expect(at('html')).to_have_attribute('data-guard','blur')
-        expect(at('#diary-editor')).to_have_css('filter','blur(14px)')
+        expect(at('#confirm-delete')).to_have_css('filter','blur(14px)')
         page.evaluate('offset += 16000')
         expect(at('#guard-lock')).to_be_visible()
-        expect(at('#diary-editor')).to_be_hidden()
+        expect(at('#confirm-delete')).to_be_hidden()
         page.reload()
         expect(at('#guard-lock')).to_be_visible()
         expect(at('main')).to_be_hidden()
@@ -147,7 +148,8 @@ def check(browser):
         at('#camera-mode').click()
         at('#open-camera').click()
         expect(at('#take-burst')).to_be_visible()
-        expect(at('.nav-privacy small')).to_contain_text('已暂停')
+        expect(at('#guard-status')).to_contain_text('已暂停')
+        expect(at('#guard-badge')).to_be_hidden()
         shot('privacy-handoff')
         at('#take-burst').click()
         expect(at('#photo-preview')).to_be_visible()
@@ -202,16 +204,18 @@ def check(browser):
         page.evaluate("cameraTracks.at(-1).dispatchEvent(new Event('ended'))")
         expect(at('#guard-lock')).to_be_visible()
         unlock()
-        expect(at('.nav-privacy small')).to_have_text('已暂停')
-        at('.nav-privacy').click()
+        expect(at('#guard-status')).to_have_text('已暂停')
+        page.goto(BASE+'/web/island.html')
+        at('.district-marker.lighthouse').click()
         at('#guard-toggle').click()
         active()
         at('#guard-toggle').click()
         expect(at('#guard-status')).to_have_text('已暂停')
         page.goto(BASE+'/web/report/?id=7')
-        expect(at('.nav-privacy small')).to_have_text('已暂停')
+        expect(at('#guard-status')).to_have_text('已暂停')
         assert page.evaluate('cameraTracks.length') == 0
-        at('.nav-privacy').click()
+        page.goto(BASE+'/web/island.html')
+        at('.district-marker.lighthouse').click()
         page.evaluate('window.denyCamera = true')
         at('#guard-toggle').click()
         expect(at('#guard-message')).to_contain_text('没有摄像头权限')
@@ -222,8 +226,9 @@ def check(browser):
         page.goto(BASE+'/web/account/')
         at('#logout').click()
         expect(at('#auth')).to_be_visible()
-        expect(at('.nav-privacy small')).to_have_text('未开启')
-        at('.nav-privacy').click()
+        expect(at('#guard-status')).to_have_text('未开启')
+        page.goto(BASE+'/web/island.html')
+        at('.district-marker.lighthouse').click()
         expect(at('#guard-settings [data-mode=standard]')).to_have_attribute('aria-pressed','true')
         assert page.evaluate('cameraTracks.length') == 0
         assert not errors, errors

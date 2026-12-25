@@ -70,20 +70,6 @@ document.body.insertAdjacentHTML('beforeend', `
 export const el = key => document.getElementById('guard-' + key);
 const panel = el('panel');
 const badge = el('badge');
-const nav = document.querySelector('.nav-bottom');
-let shield;
-if (professional && nav) {
-  shield = document.createElement('button');
-  shield.type = 'button';
-  shield.className = 'nav-link nav-privacy';
-  shield.setAttribute('aria-haspopup','dialog');
-  shield.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 2.5 4 6v5c0 5 3.4 8.2 8 10.5 4.6-2.3 8-5.5 8-10.5V6Z"/><path d="m8.7 11.7 2.3 2.2 4.6-4.8"/></svg>
-    <span>隐私保护<small></small></span>`;
-  nav.prepend(shield);
-  shield.onclick = () => panel.showModal();
-  el('title').prepend(shield.querySelector('svg').cloneNode(true));
-}
 badge.onclick = () => panel.showModal();
 el('close').onclick = () => panel.close();
 el('lock').oncancel = event => event.preventDefault();
@@ -144,15 +130,7 @@ export function showLock(reason, signedIn) {
 
 export function showStatus(status, color, count, seconds, events, active, starting, enabled, busy) {
   if (badge.textContent !== status) badge.textContent = el('status').textContent = status;
-  badge.hidden = !!shield || status === '未开启';
-  if (shield && (shield.dataset.state !== status || shield.dataset.color !== color)) {
-    shield.dataset.state = status;
-    shield.dataset.color = color;
-    shield.title = '隐私保护 · ' + status;
-    shield.setAttribute('aria-label',shield.title);
-    shield.querySelector('small').textContent = status;
-    shield.style.setProperty('--signal',color);
-  }
+  badge.hidden = professional || status === '未开启';
   badge.style.setProperty('--signal', color);
   el('status').style.setProperty('--signal', color);
   el('count').textContent = count == null ? '—' : (count >= 4 ? '4+' : count) + ' 人';
