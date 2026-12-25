@@ -54,8 +54,7 @@
 ```
 tests/fixtures/
 ├── README.md                       # 本文件
-├── baselines/                      # 每次算法变更后的基线快照
-│   └── baseline_v9_cv160.json     # 当前冻结基线（测试只读字典序最后一个）
+├── baselines/                      # 冻结基线快照（当前为空：cv-1.7.0 尚未生成）
 ├── same_person/                    # 同人同场景连续多张（测重复性）
 └── lighting/                       # 同人不同光照（待采集）
     ├── normal/  dark/  bright/
@@ -63,8 +62,8 @@ tests/fixtures/
     ├── phone_a/  phone_b/
 ```
 
-`baseline_v0` ～ `baseline_v8` 共 9 个历史快照已于 2026-12 从工作区移除——
-测试只读字典序最后的那一个，它们没有任何代码在读。要复现某一版的口径时从 git 历史取：
+历史快照（`baseline_v0` ～ `baseline_v9`）已于 2026-12 从工作区移除，只保留当前版本的那一个；
+当前 `cv-1.7.0` 的基线还没生成，所以 `frozen_baseline` 夹具会 skip。要复现某一版的口径时从 git 历史取：
 
 ```bash
 git log --oneline --diff-filter=D -- 'tests/fixtures/baselines/*'

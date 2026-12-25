@@ -9,15 +9,15 @@
 
 ```jsonc
 {
-  "algorithm_version": "cv-1.4.0",
-  "sample_count": 3863,
-  "source": "temp\archive\skin_type_classification_dataset (3863 张四区域完整样本)",
-  "created_at": "2026-12-02 23:58:48",
+  "algorithm_version": "cv-1.7.0",
+  "sample_count": 3179,
+  "source": "Kaggle: killa92/facial-skin-analysis-and-type-classification（3179 张五区域完整样本）",
+  "created_at": "2026-12-15 22:43:39",
   "metrics": {
-    "acne": { "good": 0.1158, "bad": 6.2943 },   // p10 → 100 分，p90 → 0 分
-    "pore": { "good": 0.8185, "bad": 2.2885 },
-    "red":  { "good": 7.3981, "bad": 18.7314 },
-    "even": { "good": 14.9944, "bad": 38.3985 }
+    "acne": { "good": 0.2268, "bad": 6.2875 },   // p10 → 100 分，p90 → 0 分
+    "pore": { "good": 33.1871, "bad": 48.6871 },
+    "red":  { "good": 7.1974, "bad": 17.5783 },
+    "even": { "good": 9.0618, "bad": 32.1804 }
   }
 }
 ```
@@ -48,7 +48,7 @@
 流程：
 
 ```powershell
-# 1) 先改 features/skin_analysis/config.py 的 ALGORITHM_VERSION（例如 cv-1.4.0 → cv-1.5.0）
+# 1) 先改 features/skin_analysis/config.py 的 ALGORITHM_VERSION（例如 cv-1.7.0 → cv-1.8.0）
 # 2) 再重跑标定（数据集路径换成你自己的）
 python scripts/calibrate.py --dir <数据集目录> --source "Kaggle: killa92/facial-skin-analysis-and-type-classification" --p-good 10 --p-bad 90 --seed 42
 # 3) 校验落库口径与新锚点
@@ -61,19 +61,13 @@ python scripts/schema_check.py
 
 ---
 
-## 四、版本史（摘自 `config.py`）
+## 四、当前版本
 
-| 版本 | 变更 |
+| 版本 | 状态 |
 |---|---|
-| cv-1.0.0 | 初版 |
-| cv-1.1.0 | 修白平衡、区域掩膜统计含黑边、异常返回 0 被判满分、额头按脸宽缩放、分辨率归一化 |
-| cv-1.2.0 | 四项指标改为相对/归一化度量；评分改数据标定锚点映射 |
-| cv-1.3.0 | 锚点改用**人群分布**（p10/p90），不再需要 K 旋钮 |
-| cv-1.4.0 | **区域掩膜扣掉嘴唇**（嘴唇又红又暗命中痘痘/泛红判据，导致下巴痘痘分恒为 0）；锚点随之重标定 |
+| `cv-1.7.0` | 在用：鼻部独立计算四项指标及综合分，以 10% 权重计入全脸分；按五个评分区域重新标定（3,179 张） |
 
-| cv-1.5.0 / cv-1.5.1 | 更新四个评分区域，新增独立鼻区并修正左颊边界；重新标定 |
-| cv-1.6.0 | 排除饱和高光，痘痘和泛红使用连续像素权重，毛孔使用细纹理与较粗纹理的响应比；重新标定 |
-| cv-1.7.0 | 鼻部独立计算四项指标及综合分，以 10% 权重计入全脸分；按五个评分区域重新标定 |
+只有当前版本的锚点随仓库分发，旧版本锚点与冻结基线已归档、不再入库。
+改动算法的版本规则见第三节：**先升版本号，再重标定**，顺序不能反。
 
-`tests/fixtures/baselines/baseline_v9_cv160.json` 对应 `cv-1.6.0`。测试按实际评分版本匹配冻结基线。
 标定后的分数随算法版本保存。Web 趋势只比较同一口径的记录。
